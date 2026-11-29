@@ -16,12 +16,17 @@ import {
   adviceFollowups,
   allowance,
   clampSleep,
+  correctionFollowups,
+  correctionKeys,
   markPromised,
   missedPromises,
+  namePairs,
   normalizeTheme,
+  properNames,
   readDepthSection,
   reopenable,
   scoreBreakdown,
+  selfCitedFollowups,
   trimOpenQuestions,
 } from "../src/lib/server/ashi/legs/guard.ts";
 import {
@@ -470,6 +475,122 @@ test("持ち主に言ったことのうち、拠ったノートと同じテー�
       later: [{ id: "aaaaaaa2", title: "題 aaaaaaa2" }],
     },
   ]);
+  // 前回の内省の後の返事は、拠ったノートが無くても並べ、そのあとのノートを添える(9820c811)
+  expect(adviceFollowups(chats, notes, 2, "2026-10-03T12:00:00Z")).toEqual([
+    {
+      at: "2026-10-04T00:00:00Z",
+      question: "q",
+      reply: "r",
+      later: [
+        { id: "aaaaaaa2", title: "題 aaaaaaa2" },
+        { id: "aaaaaaa3", title: "題 aaaaaaa3" },
+      ],
+      recent: true,
+    },
+    {
+      at: "2026-10-03T00:00:00Z",
+      question: "寝る前のスマホは?",
+      reply: "やめたほうがいい",
+      later: [{ id: "aaaaaaa2", title: "題 aaaaaaa2" }],
+    },
+  ]);
+});
+
+test("まだ渡していない訂正に、置いた日より後に書いた、同じ番号や ID を含むノートを添える(f2277d78)", () => {
+  const note = (id: string, title: string, at: string) => ({
+    id,
+    title,
+    theme: "t",
+    questionId: "x",
+    summary: "",
+    createdAt: at,
+  });
+  const notes = [
+    note("c0000001", "#45799 の前の様子", "2026-11-10T00:00:00Z"),
+    note("c3317268", "#45799 は 11-17 に閉じられた", "2026-11-20T00:00:00Z"),
+    note("c0000003", "関係のない話", "2026-11-21T00:00:00Z"),
+    note("c0000004", "本文だけに番号がある", "2026-11-22T00:00:00Z"),
+  ];
+  const bodies: Record<string, string> = { c0000004: "#45799 を見直した" };
+  const pending = [
+    {
+      id: "5b37cd99",
+      text: "#45799 は 11-16 時点でも止まったまま",
+      at: "2026-11-19T00:00:00Z",
+    },
+    { id: "aaaaaaaa", text: "番号の無い訂正", at: "2026-11-01T00:00:00Z" },
+  ];
+  expect(correctionFollowups(pending, notes, (id) => bodies[id])).toEqual({
+    "5b37cd99": [
+      { id: "c3317268", title: "#45799 は 11-17 に閉じられた" },
+      { id: "c0000004", title: "本文だけに番号がある" },
+    ],
+  });
+  expect(
+    correctionKeys({
+      id: "5b37cd99",
+      text: "5b37cd99 と #12 と deadbeef",
+      questionId: "q1234567",
+    }).sort(),
+  ).toEqual(["#12", "deadbeef", "q1234567"].sort());
+});
+
+test("自己記述が ID で引いているノートに、後のノートが触れていれば行と並べる(4ab10051)", () => {
+  const note = (id: string, title: string, at: string) => ({
+    id,
+    title,
+    theme: "t",
+    questionId: "x",
+    summary: "",
+    createdAt: at,
+  });
+  const notes = [
+    note("a55e1e6d", "どの段が残るか", "2026-11-01T00:00:00Z"),
+    note("51c134e1", "a55e1e6d は要旨の読み違い", "2026-11-10T00:00:00Z"),
+    note("b0000001", "引かれているが後の言及なし", "2026-11-02T00:00:00Z"),
+  ];
+  const self =
+    "- どの段が残るかは例によって逆だった(a55e1e6d)\n- 別の行(b0000001)\n- 知らない ID(ffffffff)";
+  expect(selfCitedFollowups(self, notes, () => undefined)).toEqual([
+    {
+      id: "a55e1e6d",
+      title: "どの段が残るか",
+      line: "- どの段が残るかは例によって逆だった(a55e1e6d)",
+      later: [{ id: "51c134e1", title: "a55e1e6d は要旨の読み違い" }],
+    },
+  ]);
+});
+
+test("確かめの借りと、同じ固有名を含むほかの開いた問いを組の候補にする(5affddd8)", () => {
+  const debt1 = q({
+    id: "6c4ce254",
+    text: "Scholze はパーフェクトイド空間で受賞したと言った",
+    verify: true,
+  });
+  const debt2 = q({
+    id: "228b5688",
+    text: "Scholze のフィールズ賞は2018年だと言った",
+    verify: true,
+  });
+  const old = q({
+    id: "51b7e365",
+    text: "Scholze の仕事は数論幾何で何を変えたか",
+  });
+  const other = q({ id: "99999999", text: "The Journal の話" });
+  const closed = q({
+    id: "88888888",
+    text: "Scholze の話",
+    status: "answered",
+  });
+  const pairs = namePairs([debt1, debt2, old, other, closed]);
+  expect(pairs.map(([a, b, n]) => [a.id, b.id, n])).toEqual([
+    ["6c4ce254", "51b7e365", "Scholze"],
+    ["228b5688", "6c4ce254", "Scholze"],
+    ["228b5688", "51b7e365", "Scholze"],
+  ]);
+  expect([
+    ...properNames("The Journal と Lucherk ら 2017 と『正解の圧縮』"),
+  ]).toEqual(["Lucherk", "正解の圧縮"]);
 });
 
 test("型の当たり率を累計し、95% の幅を出す。ログから足し上げるときは本数を記録する前の測り方を除く", () => {

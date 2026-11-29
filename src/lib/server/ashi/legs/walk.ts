@@ -71,6 +71,7 @@ import {
   clampSleep,
   closeByNote,
   closeHints,
+  correctionFollowups,
   debtLedger,
   dropShownDelivered,
   groupCorrections,
@@ -78,6 +79,7 @@ import {
   latestNoteByQuestion,
   markPromised,
   missedPromises,
+  namePairs,
   nextMidnight,
   normalizeIntentions,
   ownerHandles,
@@ -88,6 +90,7 @@ import {
   relatedOpen,
   reopenable,
   SELF_MAX,
+  selfCitedFollowups,
   selfEvolution,
   shownCloseHints,
   similarPairs,
@@ -875,6 +878,7 @@ export async function step(legs: Legs): Promise<StepOutcome> {
           {
             questions: store.questions(),
             similar: similarPairs(store.questions()),
+            names: namePairs(store.questions()),
             pull: ownerPull(store.questions(), ownerHandles(cfg)),
             notes: latestNoteByQuestion(store.notes()),
           },
@@ -892,11 +896,21 @@ export async function step(legs: Legs): Promise<StepOutcome> {
                 ownerChats,
                 store.questions(),
               ),
+              later: correctionFollowups(
+                handoffs.pending,
+                store.notes(),
+                (id) => store.noteBody(id),
+              ),
               mode: cfg.ownerCorrections,
             },
             closeHints: shownCloseHints(hints),
             chats: store.recentChats(5),
-            followups: adviceFollowups(store.recentChats(30), store.notes()),
+            followups: adviceFollowups(
+              store.recentChats(30),
+              store.notes(),
+              2,
+              w.lastSelf?.at,
+            ),
             stances: (store.walk().stances ?? []).slice(0, 10),
             landing: strangerLanding(store.questions(), ownerHandles(cfg)),
             trail: (() => {
@@ -915,6 +929,9 @@ export async function step(legs: Legs): Promise<StepOutcome> {
             blind: blindComparison(store.notes(), store.questions()),
             evolution: selfEvolution(store.selfHistory()),
             lastSelf: w.lastSelf,
+            selfCited: selfCitedFollowups(store.self(), store.notes(), (id) =>
+              store.noteBody(id),
+            ),
             baseline: recentBaselines(store.recentLog(1000), 2),
             baselineTotals:
               store.walk().baselineTotals ??

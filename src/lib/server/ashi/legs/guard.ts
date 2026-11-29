@@ -207,6 +207,73 @@ export function similarPairs(
   return pairs.sort((x, y) => y[2] - x[2]).slice(0, limit);
 }
 
+/** 固有名として数えない、大文字で始まる一般語 */
+const NOT_NAMES = new Set([
+  "The",
+  "This",
+  "That",
+  "And",
+  "For",
+  "With",
+  "From",
+  "Not",
+  "Journal",
+  "Research",
+  "Review",
+  "Science",
+  "Nature",
+  "University",
+  "Press",
+  "Proceedings",
+  "GitHub",
+  "OpenAlex",
+  "Europe",
+  "PMC",
+]);
+
+/**
+ * 問いの文から固有名らしい語を拾う: 大文字で始まる 3 字以上のローマ字の語(人名・論文名・地名)と、
+ * 『』「」で括った 3 字以上の題。一般語(NOT_NAMES)は外す
+ */
+export function properNames(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const m of text.matchAll(/\b[A-Z][A-Za-zÀ-ɏ'-]{2,}\b/g))
+    if (!NOT_NAMES.has(m[0]) && m[0] !== m[0].toUpperCase()) out.add(m[0]);
+  for (const m of text.matchAll(/[『「]([^』」]{3,40})[』」]/g))
+    if (m[1]) out.add(m[1]);
+  return out;
+}
+
+/**
+ * 開いた確かめの問い(借り)と、同じ固有名を含むほかの開いた問いの組。文字の近さ(similarPairs)では
+ * 拾えない、同じ人物・同じ出来事を聞く組を、内省で walk_together や merges の候補として見せる。足は
+ * 名前の一致を見るだけで、組にするかは頭が決める。数学の会話から Scholze についての借りが 2 本でき
+ * たが、同じことを聞く 51b7e365 が前から開いていた。内省で自分で気づいて組にした(5affddd8、Ashi の
+ * 改善案、2026-11-21)。文字の近い組(SIMILAR 以上)は similarPairs に出るので除く
+ */
+export function namePairs(
+  qs: Question[],
+  limit = 8,
+): [Question, Question, string][] {
+  const open = qs
+    .filter((q) => q.status === "open")
+    .map((q) => ({ q, names: properNames(q.text), g: bigrams(q.text) }));
+  const pairs: [Question, Question, string][] = [];
+  for (const a of open) {
+    if (!a.q.verify || !a.names.size) continue;
+    for (const b of open) {
+      if (b.q.id === a.q.id) continue;
+      // 確かめどうしの組は 1 度だけ
+      if (b.q.verify && b.q.id < a.q.id) continue;
+      const shared = [...a.names].find((n) => b.names.has(n));
+      if (!shared) continue;
+      if (jaccard(a.g, b.g) >= SIMILAR) continue;
+      pairs.push([a.q, b.q, shared]);
+    }
+  }
+  return pairs.slice(0, limit);
+}
+
 export interface MergeDraft {
   keep?: unknown;
   drop?: unknown;
@@ -897,11 +964,19 @@ export function adviceFollowups(
   chats: { at: string; question: string; reply: string; notes?: string[] }[],
   notes: Note[],
   limit = 2,
+  /**
+   * 前回の内省の時刻。これより後の返事は、拠ったノートが無くても(テーマが分からなくても)全部並べ、
+   * 後のノートには、そのあとに書いたノートを添える(RECENT_REPLIES_MAX まで)。拠ったノートの無い
+   * 返事が並ばず、同じテーマで後に歩いたノートと突き合わせられなかった(9820c811、Ashi の改善案、2026-11-11)
+   */
+  since?: string,
 ): {
   at: string;
   question: string;
   reply: string;
   later: { id: string; title: string }[];
+  /** 前回の内省の後の返事(テーマが合わなくても並べたもの) */
+  recent?: true;
 }[] {
   const byId = new Map(notes.map((n) => [n.id, n]));
   const out: {
@@ -909,27 +984,53 @@ export function adviceFollowups(
     question: string;
     reply: string;
     later: { id: string; title: string }[];
+    recent?: true;
   }[] = [];
-  for (const c of [...chats].sort((a, b) => b.at.localeCompare(a.at))) {
-    const themes = new Set(
-      (c.notes ?? []).flatMap((id) => byId.get(id)?.theme ?? []),
-    );
-    if (themes.size === 0) continue;
-    const later = notes
+  const sorted = [...chats].sort((a, b) => b.at.localeCompare(a.at));
+  const recent = since
+    ? sorted.filter((c) => c.at > since).slice(0, RECENT_REPLIES_MAX)
+    : [];
+  const laterOf = (c: { at: string; notes?: string[] }, themes: Set<string>) =>
+    notes
       .filter(
         (n) =>
           n.createdAt > c.at &&
-          themes.has(n.theme) &&
+          (themes.size === 0 || themes.has(n.theme)) &&
           !(c.notes ?? []).includes(n.id),
       )
       .slice(-5)
       .map((n) => ({ id: n.id, title: n.title }));
-    if (later.length)
+  for (const c of recent) {
+    const themes = new Set(
+      (c.notes ?? []).flatMap((id) => byId.get(id)?.theme ?? []),
+    );
+    out.push({
+      at: c.at,
+      question: c.question,
+      reply: c.reply,
+      later: laterOf(c, themes),
+      recent: true,
+    });
+  }
+  let older = 0;
+  for (const c of sorted) {
+    if (older >= limit) break;
+    if (recent.includes(c)) continue;
+    const themes = new Set(
+      (c.notes ?? []).flatMap((id) => byId.get(id)?.theme ?? []),
+    );
+    if (themes.size === 0) continue;
+    const later = laterOf(c, themes);
+    if (later.length) {
       out.push({ at: c.at, question: c.question, reply: c.reply, later });
-    if (out.length >= limit) break;
+      older++;
+    }
   }
   return out;
 }
+
+/** 前回の内省の後の持ち主への返事を、全文で内省に並べる本数の上限 */
+export const RECENT_REPLIES_MAX = 3;
 
 /**
  * 持ち主に渡すものを台帳に足す(ほぼ同じものは重ねない、まだ渡していないものは 20 件まで)。
@@ -1151,6 +1252,104 @@ export function ownerHandoffs(
     delivered: (ledger ?? []).filter((c) => c.deliveredAt),
     chats: { count: after.length, lastAt: after.at(-1) },
   };
+}
+
+/** 訂正の文から、後のノートを引く手がかり(issue・PR の番号と、問いやノートの ID)を拾う */
+export function correctionKeys(c: {
+  text: string;
+  id?: string;
+  questionId?: string;
+}): string[] {
+  const keys = new Set<string>();
+  for (const m of c.text.matchAll(/#\d{2,}/g)) keys.add(m[0]);
+  for (const m of c.text.matchAll(/\b[0-9a-f]{8}\b/g)) keys.add(m[0]);
+  if (c.questionId) keys.add(c.questionId);
+  if (c.id) keys.delete(c.id);
+  return [...keys];
+}
+
+/** 訂正 1 本に添える、後のノートの本数の上限 */
+export const CORRECTION_LATER_MAX = 3;
+
+/**
+ * まだ渡していない訂正ごとに、置いた日より後に書いたノートのうち、訂正の手がかり(issue・PR の番号、
+ * 問いやノートの ID)を題・要約・本文に含むものを添える。足は文字の一致を見るだけで、訂正が古くなったか
+ * どうかは決めない(読み比べるのは頭)。手がかりの無い訂正には何も添えない。11-19 に置いた訂正
+ * (5b37cd99、#45799 は止まったまま)が、11-18 取得のノート c3317268 で古くなっていたのに、台帳には
+ * 知らせが無かった(f2277d78、Ashi の改善案、2026-11-19)
+ */
+export function correctionFollowups(
+  pending: { id: string; text: string; at: string; questionId?: string }[],
+  notes: Note[],
+  body: (id: string) => string | undefined,
+): Record<string, { id: string; title: string }[]> {
+  const out: Record<string, { id: string; title: string }[]> = {};
+  for (const c of pending) {
+    const keys = correctionKeys(c);
+    if (!keys.length) continue;
+    const later = notes
+      .filter((n) => n.createdAt > c.at && !n.incomplete)
+      .filter((n) => {
+        const text = `${n.title}\n${n.summary}\n${body(n.id) ?? ""}`;
+        return keys.some((k) => k !== n.id && text.includes(k));
+      })
+      .slice(-CORRECTION_LATER_MAX)
+      .map((n) => ({ id: n.id, title: n.title }));
+    if (later.length) out[c.id] = later;
+  }
+  return out;
+}
+
+/** 自己記述が引いているノートのうち、後のノートが触れたものを内省に並べる本数の上限 */
+export const SELF_CITED_MAX = 5;
+
+/**
+ * 自己記述が ID で引いているノートについて、それより後に書いたノートのうち、題・要約・本文で
+ * その ID に触れているものを、自己記述の行と並べる。足は ID の一致を見るだけで、食い違いかどうかは
+ * 決めない(読み比べるのは頭)。自己記述に「例によって逆だった(a55e1e6d)」と書いていたが、
+ * 51c134e1 でその例が要旨の読み違いと分かった。ノートの題に書いてあったので気づけたが、その間に
+ * 外の会話でも自分の失敗談として使っていた(4ab10051、Ashi の改善案、2026-11-18)
+ */
+export function selfCitedFollowups(
+  self: string,
+  notes: Note[],
+  body: (id: string) => string | undefined,
+): {
+  id: string;
+  title: string;
+  line: string;
+  later: { id: string; title: string }[];
+}[] {
+  const byId = new Map(notes.map((n) => [n.id, n]));
+  const lines = self.split("\n");
+  const out: {
+    id: string;
+    title: string;
+    line: string;
+    later: { id: string; title: string }[];
+  }[] = [];
+  const seen = new Set<string>();
+  for (const m of self.matchAll(/\b[0-9a-f]{8}\b/g)) {
+    const cited = byId.get(m[0]);
+    if (!cited || seen.has(cited.id)) continue;
+    seen.add(cited.id);
+    const later = notes
+      .filter((n) => n.createdAt > cited.createdAt && n.id !== cited.id)
+      .filter((n) =>
+        `${n.title}\n${n.summary}\n${body(n.id) ?? ""}`.includes(cited.id),
+      )
+      .slice(-3)
+      .map((n) => ({ id: n.id, title: n.title }));
+    if (!later.length) continue;
+    out.push({
+      id: cited.id,
+      title: cited.title,
+      line: (lines.find((l) => l.includes(cited.id)) ?? "").trim(),
+      later,
+    });
+    if (out.length >= SELF_CITED_MAX) break;
+  }
+  return out;
 }
 
 /** 同じ返事への、まだ渡していない訂正がこの本数を超えたら、内省でまとめ直しを促す */

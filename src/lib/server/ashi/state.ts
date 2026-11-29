@@ -1001,6 +1001,13 @@ export interface Dialogue {
   }[];
   /** Ashi の返事に、自己記述や直前のよそ者との会話と同じ言い回しが出たもの(legs/style.ts の carriedPhrases) */
   carried?: { reply: number; phrase: string; from: string }[];
+  /** 返事の文の冒頭が、自己記述の行と文字の組で近いもの(legs/style.ts の nearOpenings。lead は返事の最初の文) */
+  carriedNear?: {
+    reply: number;
+    sentence: string;
+    line: string;
+    lead: boolean;
+  }[];
   /** 足が拾った、総称・全称・確度の語を含む Ashi の発言(legs/style.ts の SWEEPING) */
   sweeping?: string[];
   /** 足がさいころで選んだ Ashi の言い切った文と、頭が取り出した確かめる事実(無ければ空) */

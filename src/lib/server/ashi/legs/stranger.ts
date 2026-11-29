@@ -22,7 +22,12 @@ import {
   sameClaim,
   trimOpenQuestions,
 } from "./guard.ts";
-import { carriedPhrases, SWEEPING, sweepingSentences } from "./style.ts";
+import {
+  carriedPhrases,
+  nearOpenings,
+  SWEEPING,
+  sweepingSentences,
+} from "./style.ts";
 
 /**
  * よそ者との対話。内省のたびに、持ち主の地図を知らない別のモデルと短く話し、個性の問いの種にする。
@@ -403,6 +408,11 @@ export async function talkWithStranger(opts: {
         })),
     ],
   );
+  // 文字が少し違っても、返事の文の冒頭が自己記述の行に近ければ拾う(0d80a74d)
+  const carriedNear = nearOpenings(
+    turns.filter((t) => t.by === "ashi").map((t) => t.text),
+    store.self(),
+  );
   // 型の言葉は、全部の返事についても数える(最初の返事だけだと、後の返事に並べた型が見えなかった)
   const byReply = patternsByReply(turns, store.walk().selfPatterns ?? []);
   const dialogue: Dialogue = {
@@ -417,6 +427,7 @@ export async function talkWithStranger(opts: {
     ...(pushedBack.length ? { pushedBack } : {}),
     ...(retracted.length ? { retracted } : {}),
     ...(carried.length ? { carried } : {}),
+    ...(carriedNear.length ? { carriedNear } : {}),
     ...(sweeping.length ? { sweeping } : {}),
     ...(spot
       ? {

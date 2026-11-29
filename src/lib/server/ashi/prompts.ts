@@ -895,6 +895,8 @@ export interface ReflectTalk {
     }[];
     /** まだ渡していないものを、指している持ち主への返事ごとに束ねたもの(legs/guard.ts の groupCorrections) */
     groups?: CorrectionGroup[];
+    /** 訂正の ID ごとに、置いた日より後に書いた同じ件のノート(legs/guard.ts の correctionFollowups) */
+    later?: Record<string, { id: string; title: string }[]>;
     delivered: {
       id: string;
       text: string;
@@ -913,12 +915,16 @@ export interface ReflectTalk {
     string,
     { id: string; title: string; sourced: boolean; near: number }
   >;
-  /** 持ち主に言ったことのうち、拠ったノートと同じテーマで後からノートが書かれたもの(返事は全文) */
+  /**
+   * 持ち主に言ったことのうち、前回の内省の後の返事(recent)と、拠ったノートと同じテーマで後から
+   * ノートが書かれたもの(返事は全文)
+   */
   followups?: {
     at: string;
     question: string;
     reply: string;
     later: { id: string; title: string }[];
+    recent?: true;
   }[];
   stances: { at: string; text: string }[];
   /**
@@ -976,6 +982,13 @@ export interface ReflectTalk {
   };
   /** 同じ著者の論文を、ノートごとに違う年や査読の状態で書いているもの(legs/citations.ts) */
   citations?: CitationConflict[];
+  /** 自己記述が ID で引いているノートに、後のノートが触れているもの(legs/guard.ts の selfCitedFollowups) */
+  selfCited?: {
+    id: string;
+    title: string;
+    line: string;
+    later: { id: string; title: string }[];
+  }[];
   /** 直前の内省で、自己記述がどうなったか */
   lastSelf?: {
     at: string;
@@ -997,6 +1010,23 @@ export interface ReflectTalk {
 }
 
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
+
+/**
+ * 自己記述が引いているノートに、後のノートが触れているもの。足は ID の一致を見るだけ
+ * (4ab10051、Ashi の改善案、2026-11-18)
+ */
+function selfCitedText(s: ReflectTalk["selfCited"]): string {
+  if (!s?.length) return "";
+  return `
+自己記述が ID で引いているノートに、後から書いたノートが触れているもの(足は ID の一致を見ただけ。後のノートがその例を覆していないか読み比べ、覆していれば自己記述の行を直してください):
+${s
+  .map(
+    (c) =>
+      `- 自己記述の行: ${cut(c.line, 200)}\n  引いているノート: [${c.id}] ${cut(c.title, 80)}\n  後のノート: ${c.later.map((n) => `[${n.id}] ${cut(n.title, 80)}`).join(" / ")}`,
+  )
+  .join("\n")}
+`;
+}
 
 function lastSelfText(l: ReflectTalk["lastSelf"]): string {
   if (!l) return "";
@@ -1262,8 +1292,14 @@ function handoffsText(h: ReflectTalk["handoffs"]): string {
   const pending = h.pending.slice(-PENDING_SHOWN);
   const older = h.pending.length - pending.length;
   const delivered = h.delivered.slice(-DELIVERED_SHOWN);
+  const laterOf = (id: string) => {
+    const l = h.later?.[id];
+    return l?.length
+      ? `\n  → 後のノートあり(同じ番号や ID を含む。古くなっていないか読み比べてください): ${l.map((n) => `[${n.id}] ${cut(n.title, 60)}`).join(" / ")}`
+      : "";
+  };
   const line = (c: CorrectionGroup["items"][number]) =>
-    `- ${day(c.at)} [${c.id}] ${c.kind === "answer" ? "(確かめた答え)" : c.questionId ? "(足が確かめた訂正)" : ""}${c.guessed ? "(指す返事の記録が無く、足が文字の近さだけでここに寄せた)" : ""}${cut(c.text, 200)}`;
+    `- ${day(c.at)} [${c.id}] ${c.kind === "answer" ? "(確かめた答え)" : c.questionId ? "(足が確かめた訂正)" : ""}${c.guessed ? "(指す返事の記録が無く、足が文字の近さだけでここに寄せた)" : ""}${cut(c.text, 200)}${laterOf(c.id)}`;
   // 指している返事ごとに束ねて並べる。同じ返事への訂正が言い換えで積み重なっても、並びからは
   // 見えにくかった(Ashi の改善案、2026-11-11)。束が無ければ(古い呼び方)置いた順に並べる
   const shown = new Set(pending.map((c) => c.id));
@@ -1342,6 +1378,10 @@ function talkBlock(t: ReflectTalk): string {
                 ? `\n前から持ち込んだ言い回し(同じ文字の並び): ${d.carried.map((c) => `${c.reply} 番目の返事の「${c.phrase}」← ${c.from}`).join(" / ")}`
                 : ""
             }${
+              d.carriedNear?.length
+                ? `\n文の冒頭が自己記述の行に近いもの(文字の組の重なりだけ。言い換えた持ち込みか、たまたまかは読んで判断): ${d.carriedNear.map((c) => `${c.reply} 番目の返事${c.lead ? "の書き出し" : ""}「${c.sentence}」← 自己記述「${c.line}」`).join(" / ")}`
+                : ""
+            }${
               d.retracted?.length
                 ? `\n相手の言葉で引っ込めたこと(両方を確かめの問いにした。「見方」と付いたものは、確かめる事実が無いと申告したので問いにしていない): ${d.retracted.map((r) => `「${r.mine}」← 「${r.because}」${r.backing ? `(相手が添えていたもの: ${r.backing})` : ""}${r.checkable === false ? "(見方。記録だけ)" : ""}`).join(" / ")}`
                 : ""
@@ -1383,18 +1423,18 @@ ${dialogues}
 
 よそ者から来た個性の問い ${t.landing.total} 本のうち、持ち主由来のテーマに着地したもの: ${t.landing.home} 本、前からあった自分のテーマに着地したもの: ${t.landing.own} 本、新しいテーマ: ${t.landing.total - t.landing.home - t.landing.own} 本${t.landing.verify ? `(確かめの借り ${t.landing.verify} 本は着地の数に入れていない。借りは足がテーマ「確かめること」に入れるので、着地の物差しにならない)` : ""}
 持ち主由来が高ければ、相手の話を持ち主の関心へ引き戻しています。自分のテーマが高ければ、自分の型に引き戻しています。どちらも、よそ者は効いていません。
-${lastSelfText(t.lastSelf)}${shallowText(t.shallowNotes)}${debtsText(t.debts)}${citationsText(t.citations)}${trailText(t.trail)}${closeHintsText(t.closeHints)}${blindText(t.blind)}${evolutionText(t.evolution)}${baselineText(t.baseline, t.baselineTotals)}
+${lastSelfText(t.lastSelf)}${selfCitedText(t.selfCited)}${shallowText(t.shallowNotes)}${debtsText(t.debts)}${citationsText(t.citations)}${trailText(t.trail)}${closeHintsText(t.closeHints)}${blindText(t.blind)}${evolutionText(t.evolution)}${baselineText(t.baseline, t.baselineTotals)}
 
 持ち主との最近の対話:
 ${chats}${handoffsText(t.handoffs)}
 ${
   t.followups?.length
     ? `
-持ち主に言ったことと、そのあと同じテーマで書いたノート(返事は全文。言い切った助言が、後のノートと合っているかを見てください。違っていたら owner_corrections に):
+持ち主に言ったことと、そのあとのノート(返事は全文。前回の内省の後の返事は全部、それより前の返事は同じテーマで後にノートを書いたものだけ。言い切った助言が、後のノートと合っているかを見てください。違っていたら owner_corrections に):
 ${t.followups
   .map(
     (f) =>
-      `### ${localStamp(f.at)}\n持ち主: ${cut(f.question, 600)}\nあなた: ${cut(f.reply, 4000)}\nそのあとのノート: ${f.later.map((n) => `[${n.id}] ${n.title}`).join(" / ")}`,
+      `### ${localStamp(f.at)}${f.recent ? "(前回の内省の後)" : ""}\n持ち主: ${cut(f.question, 600)}\nあなた: ${cut(f.reply, 4000)}\nそのあとのノート: ${f.later.length ? f.later.map((n) => `[${n.id}] ${n.title}`).join(" / ") : "(まだ無い)"}`,
   )
   .join("\n\n")}
 `
@@ -1460,6 +1500,8 @@ export function reflectPrompt(
   shelf?: {
     questions: Question[];
     similar: [Question, Question, number][];
+    /** 確かめの借りと、同じ固有名を含むほかの開いた問いの組(legs/guard.ts の namePairs) */
+    names?: [Question, Question, string][];
     pull: { fromOwner: number; known: number; total: number };
     notes?: Record<string, { id: string; title: string }>;
   },
@@ -1528,7 +1570,19 @@ ${
         )
         .join("\n")
     : "(無い)"
-}
+}${
+          shelf.names?.length
+            ? `
+
+足が見つけた、確かめの借りと同じ固有名(人名・論文名など)を含む開いた問いの組(足は名前の一致を見ただけ。同じ人物や出来事を聞いているなら walk_together か merges に、別のことなら放っておいてよい):
+${shelf.names
+  .map(
+    ([a, b, name]) =>
+      `- 「${name}」 [${a.id}] ${a.text.slice(0, 60)} / [${b.id}] ${b.text.slice(0, 60)}`,
+  )
+  .join("\n")}`
+            : ""
+        }
 
 個性(self)の開いた問いのうち、持ち主から生まれたもの(親が先回りの問い・持ち主の地図・持ち主との対話・X で持ち主と話して): ${shelf.pull.fromOwner} / ${shelf.pull.known}(親をたどって出どころの分かる ${shelf.pull.known} 本のうち。問い探しから生まれたもの・記録の無いものは分からないに数え、${shelf.pull.total - shelf.pull.known} 本)
 個性が持ち主の写しになっていないかの目安です。高ければ、次の個性の問いは持ち主の話から離れたところから探してください。

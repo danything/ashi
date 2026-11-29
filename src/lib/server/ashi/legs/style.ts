@@ -136,6 +136,75 @@ export function carriedPhrases(
   return out.slice(0, 10);
 }
 
+/** 文の冒頭として比べる字数 */
+export const OPENING_N = 15;
+/** 冒頭と自己記述の行が、漢字・カタカナを含む 2 字の組でこの割合以上重なったら拾う */
+export const NEAR_OPENING = 0.5;
+
+/** 漢字かカタカナを含む 2 字の組(ひらがなだけの組は、言い回しの手がかりにならないので数えない) */
+const strongBigrams = (t: string) => {
+  const s = t.replace(/[\s。、,.!?!?「」『』()()・\-*]/g, "");
+  const out = new Set<string>();
+  for (let i = 0; i + 2 <= s.length; i++) {
+    const g = s.slice(i, i + 2);
+    if (/[一-鿿゠-ヿ]/.test(g)) out.add(g);
+  }
+  return out;
+};
+
+/**
+ * 返事の文の冒頭(OPENING_N 字)が、自己記述の行と文字の組で近いものを拾う。carriedPhrases は
+ * CARRY_N 字の完全一致だけで、言い回しを変えて冒頭に貼り付いた規則の文(「二択のまま答える」と
+ * 「二択で答えるなら」)を拾えなかった(0d80a74d、Ashi の改善案、2026-11-13)。近さは、漢字・カタカナを
+ * 含む 2 字の組の重なり(少ない側で割る)が NEAR_OPENING 以上で、重なりが 2 組以上。返事の最初の文なら
+ * lead を付ける。足は近さを測るだけで、型の持ち込みかどうかは頭が読み分ける。閾値は作った例で決めた
+ * もので、本番の精度は分からない。1 つの返事と自己記述の行の組で 1 つ、全部で 10 まで
+ */
+export function nearOpenings(
+  replies: string[],
+  self: string,
+): { reply: number; sentence: string; line: string; lead: boolean }[] {
+  // 行を文に割って比べる(行ごとだと、長い行の他の文の組で割られて近さが薄まった)
+  const lines = self
+    .split("\n")
+    .map((l) => l.replace(/^[\s\-*・#\d.)]+/, "").trim())
+    .flatMap((l) => l.split(/(?<=[。!?!?])/).map((x) => x.trim()))
+    .filter((l) => l.length >= 6)
+    .map((l) => ({ l, g: strongBigrams(l.slice(0, 40)) }))
+    .filter((x) => x.g.size >= 2);
+  const out: {
+    reply: number;
+    sentence: string;
+    line: string;
+    lead: boolean;
+  }[] = [];
+  replies.forEach((r, i) => {
+    const seen = new Set<string>();
+    sentences(r).forEach((s, k) => {
+      const g = strongBigrams(s.slice(0, OPENING_N));
+      if (g.size < 2) return;
+      for (const x of lines) {
+        if (seen.has(x.l)) continue;
+        let shared = 0;
+        for (const b of g) if (x.g.has(b)) shared++;
+        if (
+          shared >= 2 &&
+          shared / Math.min(g.size, x.g.size) >= NEAR_OPENING
+        ) {
+          seen.add(x.l);
+          out.push({
+            reply: i + 1,
+            sentence: s.slice(0, 60),
+            line: x.l.slice(0, 60),
+            lead: k === 0,
+          });
+        }
+      }
+    });
+  });
+  return out.slice(0, 10);
+}
+
 /** 文に分ける(句点・感嘆・問い・改行) */
 const sentences = (t: string) =>
   t

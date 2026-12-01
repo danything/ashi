@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "3d-force-graph": "^1.80.3",
-    "@anthropic-ai/sdk": "^1.15.0",
+    "@anthropic-ai/sdk": "^1.16.0",
     "@picocss/pico": "^2.1.1",
     "@sveltejs/adapter-bun": "^1.0.3",
     "@sveltejs/kit": "^3.4.1",

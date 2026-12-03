@@ -29,7 +29,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: ashi
-          image: ghcr.io/danything/ashi:bb23d8f47e378908db6511bb9d898e8563df5466
+          image: ghcr.io/danything/ashi:4fe7f2913d2541573a4fb24796325a9399c14cf7
           ports:
             - containerPort: 3000
           startupProbe:

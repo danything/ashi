@@ -146,6 +146,14 @@ spec:
           volumeMounts:
             - name: ashi-data
               mountPath: /data
+          # LLM inference is remote; local peaks come from parsing imported X
+          # archives (BODY_SIZE_LIMIT=50M) and assembling persisted context.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
       volumes:
         - name: ashi-data
           persistentVolumeClaim:

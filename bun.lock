@@ -5,7 +5,7 @@
     "": {
       "devDependencies": {
         "3d-force-graph": "^1.80.3",
-        "@anthropic-ai/sdk": "^1.18.0",
+        "@anthropic-ai/sdk": "^1.19.0",
         "@picocss/pico": "^2.1.1",
         "@sveltejs/adapter-bun": "^1.0.3",
         "@sveltejs/kit": "^3.5.2",
@@ -28,7 +28,7 @@
   "packages": {
     "3d-force-graph": ["3d-force-graph@1.80.3", "", { "dependencies": { "accessor-fn": "1", "kapsule": "^1.16", "three": ">=0.179 <1", "three-forcegraph": "1", "three-render-objects": "^1.41" } }, "sha512-FGCzWpd519k2yLHraEVbSej3MG0JBXMNYrk4SpeYwCdDwJAL67o19ySkQAHqp6GXGc1CRGYxDAqwDB7uYSSbFQ=="],
 
-    "@anthropic-ai/sdk": ["@anthropic-ai/sdk@1.18.0", "", { "dependencies": { "@opentelemetry/api": "^1.4.1", "json-schema-to-ts": "^3.1.1", "standardwebhooks": ">=1.0.0 <1.4.0" }, "peerDependencies": { "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["zod"], "bin": { "anthropic-ai-sdk": "bin/cli" } }, "sha512-cnCZvaAgQy/Z4TPemno9sLqdt0MN9BEdEUx53ULrerYNpqtIWjGe+32f772zL+hJryxV18T4eK8MFXHc5qqNeQ=="],
+    "@anthropic-ai/sdk": ["@anthropic-ai/sdk@1.19.0", "", { "dependencies": { "@opentelemetry/api": "^1.4.1", "json-schema-to-ts": "^3.1.1", "standardwebhooks": ">=1.0.0 <1.4.0" }, "peerDependencies": { "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["zod"], "bin": { "anthropic-ai-sdk": "bin/cli" } }, "sha512-k+5pHVjumxh3IXSOjs9CK50q5S2CESgFyKkB+XtHegXMtdjh8Z3CsgYjZ3kOz6U93e5albZyRk4e7pgUqtoibw=="],
 
     "@babel/runtime": ["@babel/runtime@7.29.7", "", {}, "sha512-Nq8OhGWiZIZGV6hLHoyAKLLcJihP/xFeBMGJoUrxTX2psI8dCifzLhZISFb+VWS3wFMRDmCGw5R+dOySCqPLhw=="],
 

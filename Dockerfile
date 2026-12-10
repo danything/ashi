@@ -3,11 +3,16 @@ WORKDIR /usr/src/app
 EXPOSE 3000
 
 # Claude Code の CLI(頭を head: claude-code にしたときに使う)。公式のインストーラーが入れる単体の実行ファイルだけを持っていく。
-# 繋ぐのは glibc (libc・libm・libpthread・libdl・librt) だけで、どれも配信用の distroless にある
+# 繋ぐのは glibc (libc・libm・libpthread・libdl・librt) だけで、どれも配信用の distroless にある。
+# 版はここで固定し、Renovate が上げる。固定しないと RUN の行が変わらず、GHA のビルドキャッシュが
+# 最初に入れた版の層を使い回し続ける (12/04 から 2.1.331 のままだった)
 FROM debian:bookworm-slim AS claude
+# renovate: datasource=npm depName=@anthropic-ai/claude-code
+ARG CLAUDE_CODE_VERSION=2.1.337
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
-	&& curl -fsSL https://claude.ai/install.sh | bash \
-	&& cp -L /root/.local/bin/claude /usr/local/bin/claude
+	&& curl -fsSL https://claude.ai/install.sh | bash -s -- "${CLAUDE_CODE_VERSION}" \
+	&& cp -L /root/.local/bin/claude /usr/local/bin/claude \
+	&& /usr/local/bin/claude --version | grep -qF "${CLAUDE_CODE_VERSION} "
 
 FROM base AS builder
 ENV NODE_ENV=production

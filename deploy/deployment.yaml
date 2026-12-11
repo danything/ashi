@@ -30,6 +30,17 @@ spec:
       containers:
         - name: ashi
           image: ghcr.io/danything/ashi:8e45ae32885d42dc165777980a1669e05e9573e3
+          # 書けるのは /data (PVC) と /tmp・/home/bun (emptyDir。Claude Code の CLI が ~/.claude を書く) だけ
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
           ports:
             - containerPort: 3000
           startupProbe:
@@ -146,6 +157,10 @@ spec:
           volumeMounts:
             - name: ashi-data
               mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+            - name: home
+              mountPath: /home/bun
           # LLM inference is remote; local peaks come from parsing imported X
           # archives (BODY_SIZE_LIMIT=50M) and assembling persisted context.
           resources:
@@ -158,3 +173,7 @@ spec:
         - name: ashi-data
           persistentVolumeClaim:
             claimName: ashi-data
+        - name: tmp
+          emptyDir: {}
+        - name: home
+          emptyDir: {}

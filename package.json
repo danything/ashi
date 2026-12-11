@@ -28,7 +28,7 @@
     "marked": "^18.4.1",
     "oxlint": "^1.97.0",
     "svelte": "^5.60.2",
-    "svelte-check": "^4.7.9",
+    "svelte-check": "^4.8.0",
     "three": "^0.187.0",
     "typescript": "~6.0.3",
     "unpdf": "^3.0.0",

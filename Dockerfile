@@ -8,7 +8,7 @@ EXPOSE 3000
 # 最初に入れた版の層を使い回し続ける (12/04 から 2.1.331 のままだった)
 FROM debian:bookworm-slim AS claude
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.341
+ARG CLAUDE_CODE_VERSION=2.1.346
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
 	&& curl -fsSL https://claude.ai/install.sh | bash -s -- "${CLAUDE_CODE_VERSION}" \
 	&& cp -L /root/.local/bin/claude /usr/local/bin/claude \

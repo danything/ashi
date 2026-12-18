@@ -1,15 +1,12 @@
 {
   "extends": "$app/tsconfig",
-  // TypeScript 7.1 からは、これが無いと svelte-check --tsgo が .svelte を検査しない
+  // .svelte を TS に変換して tsc に見せる(scripts/typecheck.ts)
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "compilerOptions": {
     "sourceMap": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "types": ["bun", "$app/types"],
-    // #lib は package.json の imports で解決される。同じものを paths にも書くのは svelte-check --tsgo のため:
-    // imports 経由だと .svelte の型(svelte2tsx の出力)に届かず、props も型も検査されなくなる
-    "paths": { "#lib/*": ["./src/lib/*"] }
+    "types": ["bun", "$app/types"]
   },
-  "include": ["src", "tests", "vite.config.ts"]
+  "include": ["src", "tests", "scripts", "vite.config.ts"]
 }

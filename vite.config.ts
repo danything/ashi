@@ -19,7 +19,16 @@ function strictLogger() {
 
 export default defineConfig(({ command }) => ({
   customLogger: command === "build" ? strictLogger() : undefined,
-  plugins: [sveltekit({ adapter: adapter() })],
+  plugins: [
+    sveltekit({
+      adapter: adapter(),
+      // Svelte の警告(a11y など)は Vite の logger を通らず console.warn に出るので、ここでも落とす
+      onwarn(warning, handler) {
+        handler(warning);
+        if (command === "build") process.exitCode = 1;
+      },
+    }),
+  ],
   build: {
     // いちばん大きいのは /map の 3D の図(3d-force-graph と three.js、約 1.3 MB)。開いたときだけ読む
     // 動的 import なので、ほかの画面は重くならない。これを超えるものが出たら警告で止める

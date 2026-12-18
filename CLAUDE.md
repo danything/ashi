@@ -141,7 +141,7 @@ Ashi は、AI(頭)に「足」を与えて自分で学び続けさせるプロ�
 
 ```sh
 bun run lint       # oxlint + bun fmt --check(整形は bun run format)
-bun run check      # svelte-check(警告も落とす)
+bun run check      # 型の検査(tsc 7。.svelte も)
 bun test tests
 bun run build      # 画面と CLI(build/cli.js)
 ```

@@ -17,8 +17,8 @@ concurrency:
 permissions:
   contents: read
 
-# 警告もエラーも落とす: oxlint は correctness を error に、svelte-check は --fail-on-warnings、
-# ビルドは vite.config.ts で警告を失敗に
+# 警告もエラーも落とす: oxlint は correctness を error に、型の検査は tsc、
+# ビルドは vite.config.ts で警告 (Svelte の警告も) を失敗に
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -29,6 +29,6 @@ jobs:
           bun-version-file: .bun-version
       - run: bun i --frozen-lockfile
       - run: bun run lint
-      - run: bunx svelte-kit sync && bunx svelte-check --tsconfig ./tsconfig.json --tsgo --fail-on-warnings
+      - run: bun run check
       - run: bun test tests
       - run: bun run build

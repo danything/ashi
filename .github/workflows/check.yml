@@ -29,6 +29,6 @@ jobs:
           bun-version-file: .bun-version
       - run: bun i --frozen-lockfile
       - run: bun run lint
-      - run: bunx svelte-kit sync && bunx svelte-check --tsconfig ./tsconfig.json --tsgo --fail-on-warnings
+      - run: bunx svelte-kit sync && bunx svelte-check --tsconfig ./tsconfig.json --fail-on-warnings
       - run: bun test tests
       - run: bun run build

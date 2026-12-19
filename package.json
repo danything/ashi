@@ -10,9 +10,9 @@
     "start": "bun ./build",
     "ashi": "bun src/cli.ts",
     "test": "bun test tests",
-    "lint": "oxlint && bun fmt --check",
-    "format": "oxlint --fix && bun fmt",
-    "check": "svelte-kit sync && bun scripts/typecheck.ts"
+    "lint": "bun lint && bun fmt --check",
+    "format": "bun lint --fix && bun fmt",
+    "check": "svelte-kit sync && bun check --runExternalCode"
   },
   "devDependencies": {
     "3d-force-graph": "^1.81.0",
@@ -22,15 +22,13 @@
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/ts-content-mapper": "^0.2.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@7.1.2",
     "hucre": "^1.4.0",
     "marked": "^18.4.2",
-    "oxlint": "^1.98.0",
     "svelte": "^5.61.1",
     "three": "^0.187.0",
-    "typescript": "~6.0.3",
     "unpdf": "^3.1.0",
     "vite": "^8.4.4"
   },

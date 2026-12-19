@@ -140,8 +140,8 @@ Ashi は、AI(頭)に「足」を与えて自分で学び続けさせるプロ�
 ## 直したら
 
 ```sh
-bun run lint       # oxlint + bun fmt --check(整形は bun run format)
-bun run check      # 型の検査(tsc 7。.svelte も)
+bun run lint       # bun lint (.oxlintrc.json) + bun fmt --check(整形は bun run format)
+bun run check      # 型の検査(bun check。.svelte は @sveltejs/ts-content-mapper で。Node が要る)
 bun test tests
 bun run build      # 画面と CLI(build/cli.js)
 ```

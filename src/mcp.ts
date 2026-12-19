@@ -107,7 +107,8 @@ export async function handle(
   }
 }
 
-if (import.meta.main) {
+// イメージではサーバーの実行ファイルが import で動かすので、main にならない (vite.config.ts の banner)
+if (import.meta.main || process.argv[1] === import.meta.path) {
   let buf = "";
   const pending = new Set<Promise<unknown>>();
   process.stdin.setEncoding("utf8");

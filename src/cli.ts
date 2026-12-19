@@ -15,7 +15,7 @@ import {
 import { hashText, localDay, Store } from "./lib/server/ashi/state.ts";
 
 /**
- * 手元で動かすための入口。画面付きで常駐させるときはサーバー(build/index.js)が歩くので、これは使わない。
+ * 手元で動かすための入口。画面付きで常駐させるときはサーバー(build/server)が歩くので、これは使わない。
  *
  *   ashi init [問い...]   状態ディレクトリを作る(問いを渡すと最初の行き先になる)
  *   ashi step             1 歩だけ歩く(休み中でも起こす)

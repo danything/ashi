@@ -1,16 +1,12 @@
 {
   "name": "ashi",
-  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "AIに、足を。 Give your AI legs.",
   "scripts": {
     "dev": "bunx --bun vite dev",
     "build": "bunx --bun vite build && bun build src/cli.ts --target=bun --outfile=build/cli.js && bun build src/mcp.ts --target=bun --outfile=build/mcp.js",
-    "start": "bun ./build",
-    "ashi": "bun src/cli.ts",
-    "test": "bun test tests",
-    "lint": "bun lint && bun fmt --check",
+    "lint": "bun lint --max-warnings=0 && bun fmt --check",
     "format": "bun lint --fix && bun fmt",
     "check": "svelte-kit sync && bun check --runExternalCode"
   },

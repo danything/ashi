@@ -134,5 +134,5 @@ bun src/cli.ts step                        # 1 歩だけ
 bun src/cli.ts walk                        # 止めるまで(Ctrl+C)
 bun src/cli.ts status
 bun run dev                                # 画面(歩みも回る。ASHI_WALK=0 で止める)
-bun run check && bun test tests
+bun run check && bun test
 ```

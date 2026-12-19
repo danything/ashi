@@ -49,7 +49,7 @@ export async function checkMentions(ctx: {
   const notify = ctx.notify ?? webhookNotify;
   if (!xReady(store, cfg, now)) return undefined;
 
-  let fetched = 0;
+  let fetched: number;
   try {
     fetched = await fetchMentions(
       store,

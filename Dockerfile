@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.5-slim AS base
+FROM oven/bun:1.5.0-slim AS base
 WORKDIR /usr/src/app
 EXPOSE 3000
 
@@ -8,7 +8,7 @@ EXPOSE 3000
 # 最初に入れた版の層を使い回し続ける (12/04 から 2.1.331 のままだった)
 FROM debian:bookworm-slim AS claude
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.352
+ARG CLAUDE_CODE_VERSION=2.1.353
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
 	&& curl -fsSL https://claude.ai/install.sh | bash -s -- "${CLAUDE_CODE_VERSION}" \
 	&& cp -L /root/.local/bin/claude /usr/local/bin/claude \
@@ -27,7 +27,7 @@ RUN bun run build
 # 今までどおり uid 1000 (bun) で動かす (PVC の /data の持ち主を変えないため)。distroless の
 # /etc/passwd には 1000 が無く、そのままだと HOME が / になって Claude Code の CLI が ~/.claude を
 # 書けない (os.userInfo() も引けない) ので、bun を足した passwd / group を作って写す
-FROM oven/bun:1.4.5-distroless AS distroless
+FROM oven/bun:1.5.0-distroless AS distroless
 FROM base AS rootfs
 COPY --from=distroless /etc/passwd /etc/group /tmp/etc/
 RUN mkdir -p /rootfs/etc /rootfs/data /rootfs/home/bun \

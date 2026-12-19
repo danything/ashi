@@ -7,8 +7,8 @@ import { ClaudeHead } from "./claude.ts";
 import type { Head } from "./head.ts";
 
 /**
- * Claude Code の頭に足の道具を渡す MCP サーバーの場所。イメージでは build/mcp.js(束ねたもの)、
- * 手元では src/mcp.ts。どちらも無ければ渡さない(頭は組み込みの WebFetch を使う)。
+ * Claude Code の頭に足の道具を渡す MCP サーバーの場所。イメージでは build/mcp.js(束ねたもの)を
+ * サーバーの実行ファイル(process.execPath)が動かす。手元では src/mcp.ts を bun が。どちらも無ければ渡さない(頭は組み込みの WebFetch を使う)。
  * 状態ディレクトリを渡すのは、ノートを探す道具(search_notes)のため
  */
 function mcpServer(

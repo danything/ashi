@@ -21,7 +21,15 @@ export default defineConfig(({ command }) => ({
   customLogger: command === "build" ? strictLogger() : undefined,
   plugins: [
     sveltekit({
-      adapter: adapter(),
+      // 画面のファイルも埋め込んだ 1 つの実行ファイル (build/server) にし、使わない Bun・Node の API を外す。
+      // trim で Bun の CLI も外れるので、`server <file.js> ...` は bun の代わりにその JS を動かす
+      // (MCP サーバーの build/mcp.js と build/cli.js。サーバーは起こさない)
+      adapter: adapter({
+        buildOptions: {
+          compile: { trim: true },
+          banner: `if (process.argv[2]?.endsWith(".js")) { const f = new URL(process.argv[2], "file://" + process.cwd() + "/"); process.argv.splice(1, 2, Bun.fileURLToPath(f)); await import(f.href); await new Promise(() => process.once("beforeExit", () => process.exit())); }`,
+        },
+      }),
       // Svelte の警告(a11y など)は Vite の logger を通らず console.warn に出るので、ここでも落とす
       onwarn(warning, handler) {
         handler(warning);

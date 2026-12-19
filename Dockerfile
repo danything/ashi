@@ -1,6 +1,5 @@
 FROM oven/bun:1.5.0-slim AS base
 WORKDIR /usr/src/app
-EXPOSE 3000
 
 # Claude Code の CLI(頭を head: claude-code にしたときに使う)。公式のインストーラーが入れる単体の実行ファイルだけを持っていく。
 # 繋ぐのは glibc (libc・libm・libpthread・libdl・librt) だけで、どれも配信用の distroless にある。
@@ -27,7 +26,7 @@ RUN bun run build
 # 今までどおり uid 1000 (bun) で動かす (PVC の /data の持ち主を変えないため)。distroless の
 # /etc/passwd には 1000 が無く、そのままだと HOME が / になって Claude Code の CLI が ~/.claude を
 # 書けない (os.userInfo() も引けない) ので、bun を足した passwd / group を作って写す
-FROM oven/bun:1.5.0-distroless AS distroless
+FROM gcr.io/distroless/base-nossl-debian13:latest@sha256:aab9cf53da97798026be648b5437aedac7ea65ef03cdc43b2a5f362e07f4f603 AS distroless
 FROM base AS rootfs
 COPY --from=distroless /etc/passwd /etc/group /tmp/etc/
 RUN mkdir -p /rootfs/etc /rootfs/data /rootfs/home/bun \
@@ -36,23 +35,20 @@ RUN mkdir -p /rootfs/etc /rootfs/data /rootfs/home/bun \
 	&& echo 'bun:x:1000:' >> /rootfs/etc/group \
 	&& chown 1000:1000 /rootfs/data /rootfs/home/bun
 
-# 実行時の依存は無い: dependencies を空にしてあるので、Anthropic の SDK も含めて
-# 画面は Vite が、CLI は bun build が build/ に束ねる。node_modules をイメージに載せない
-# (新しく足す依存も devDependencies に。dependencies に入れると束ねられず、本番で見つからない)
-#
-# 配信用は Bun の distroless (シェルもパッケージマネージャも無い)。子プロセスとして起こすのは
-# claude と、頭に渡す MCP サーバー (process.execPath = bun) だけで、どちらもシェルを通さずに起こす
+# 配信用は 1 つの実行ファイル (`bun build --compile --trim`。画面のファイルも埋め込む) と glibc だけの
+# distroless。Bun の実行環境も node_modules も載せない (新しく足す依存も devDependencies に)。
+# 子プロセスとして起こすのは claude と、頭に渡す MCP サーバー (`ashi build/mcp.js`) だけで、
+# どちらもシェルを通さずに起こす。CLI は `ashi build/cli.js core --accept` のように動かす
 FROM distroless
 WORKDIR /usr/src/app
 # 自動更新はしない(イメージを焼き直して上げる)
 ENV NODE_ENV=production ASHI_HOME=/data DISABLE_AUTOUPDATER=1 HOME=/home/bun
 COPY --from=rootfs /rootfs/ /
 COPY --from=claude /usr/local/bin/claude /usr/local/bin/claude
-COPY --from=builder --chown=1000:1000 /usr/src/app/package.json ./package.json
-COPY --from=builder --chown=1000:1000 /usr/src/app/build ./build
+COPY --from=builder /usr/src/app/build/server /usr/local/bin/ashi
+COPY --from=builder /usr/src/app/build/mcp.js /usr/src/app/build/cli.js ./build/
 USER 1000:1000
 VOLUME /data
 EXPOSE 3000
 # 死活の確認は k8s のプローブ (deploy/deployment.yaml の /health) でする
-ENTRYPOINT ["/usr/local/bin/bun"]
-CMD ["./build"]
+ENTRYPOINT ["/usr/local/bin/ashi"]

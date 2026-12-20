@@ -17,13 +17,14 @@ public static partial class App
         return 0;
     }
 
-    [GeneratedRegex("^/(login|auth/(login|callback)|health|healthz)$")]
+    [GeneratedRegex(@"^/(login|auth/(login|callback)|health|healthz)\z")]
     private static partial Regex PublicPath();
 
+    /// <summary>フォームが送れる形 (SvelteKit の is_form_content_type と同じ。中身の形が無いものも含む)</summary>
     private static bool FormLike(string? contentType)
     {
         var t = (contentType ?? "").Split(';')[0].Trim().ToLowerInvariant();
-        return t is "" or "application/x-www-form-urlencoded" or "multipart/form-data" or "text/plain";
+        return t is "" or "application/x-www-form-urlencoded" or "multipart/form-data" or "text/plain" or "application/x-sveltekit-formdata";
     }
 
     public static WebApplication Build(string[] args)
@@ -35,9 +36,10 @@ public static partial class App
         builder.Logging.ClearProviders();
         builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
         builder.Services.AddHttpClient();
-        builder.Services.AddSingleton(sp => new Auth(Environment.GetEnvironmentVariable, sp.GetRequiredService<IHttpClientFactory>().CreateClient("auth")));
+        builder.Services.AddSingleton(sp => new Auth(Environment.GetEnvironmentVariable, () => sp.GetRequiredService<IHttpClientFactory>().CreateClient("auth")));
         builder.Services.AddSingleton(_ => new Store(Path.GetFullPath(Environment.GetEnvironmentVariable("ASHI_HOME") is { Length: > 0 } home ? home : "data")));
 
+        Time.EnsureZone(Environment.GetEnvironmentVariable);
         var app = builder.Build();
         var store = app.Services.GetRequiredService<Store>();
         if (!store.Exists()) store.Init();
@@ -55,16 +57,15 @@ public static partial class App
         if (!auth.Configured()) Console.Error.WriteLine("ENTRA_* か SESSION_SECRET が空です。誰もログインできません");
 
         // よそのサイトからのフォームの送信は断る (SvelteKit の CSRF の確かめと同じ。ログインの門より先)。
-        // GET・HEAD 以外で、フォームが送れる形 (中身の形が無い・urlencoded・multipart・text/plain) なら、
-        // Origin が https://<Host> と一致するときだけ通す
+        // POST・PUT・PATCH・DELETE で、フォームが送れる形なら、Origin が https://<Host> と一致するときだけ通す
         app.Use(async (ctx, next) =>
         {
             var req = ctx.Request;
-            if (!HttpMethods.IsGet(req.Method) && !HttpMethods.IsHead(req.Method) && FormLike(req.ContentType)
+            if ((HttpMethods.IsPost(req.Method) || HttpMethods.IsPut(req.Method) || HttpMethods.IsPatch(req.Method) || HttpMethods.IsDelete(req.Method))
+                && FormLike(req.ContentType)
                 && req.Headers.Origin.ToString() != AuthEndpoints.Origin(ctx))
             {
-                ctx.Response.StatusCode = 403;
-                await ctx.Response.WriteAsync("Cross-site POST form submissions are forbidden");
+                await AuthEndpoints.Text(ctx, 403, $"Cross-site {req.Method} form submissions are forbidden", json: true);
                 return;
             }
             await next();
@@ -80,8 +81,7 @@ public static partial class App
                 var wantsHtml = ctx.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.Ordinal);
                 if (ctx.Request.Method != "GET" || !wantsHtml)
                 {
-                    ctx.Response.StatusCode = 401;
-                    await ctx.Response.WriteAsync("login required");
+                    await AuthEndpoints.Text(ctx, 401, "login required");
                     return;
                 }
                 ctx.Response.Redirect($"/login?to={Uri.EscapeDataString(ctx.Request.Path + ctx.Request.QueryString)}");

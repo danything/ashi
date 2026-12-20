@@ -10,6 +10,8 @@ namespace Ashi.Core;
 /// 状態ファイルの JSON。Bun 版と同じ形 (`JSON.stringify(v, null, "\t")`) で書く:
 /// 名前は camelCase、無い値 (null) は書かない、字下げはタブ 1 つ、日本語はそのまま。
 /// 型は <see cref="StateJson"/> に足す (AOT なので反射では読まない)。
+/// 揃えるのは意味まで (バイトまでは揃えない): 絵文字など BMP の外の字・書式の字 (ZWJ など)・U+2028/2029 は
+/// \uXXXX で書き、1e-7 は 1E-07 と書く。どちらも JSON として同じ値で、Bun 版も .NET 版もそのまま読める。
 /// </summary>
 public static class Json
 {

@@ -241,13 +241,14 @@ public static partial class X
             var refresh = Js.Str(t["refresh_token"]);
             var expires = Time.Iso(now.AddMilliseconds(ExpiresIn(t) * 1000));
             XAccount? saved = null;
-            store.UpdateXAccount(c => saved = (c ?? cur) with
+            // 更新を待つ間に持ち主が切っていたら (null)、書き戻してつながりを戻さない
+            store.UpdateXAccount(c => saved = c is null ? null : c with
             {
                 AccessToken = access,
-                RefreshToken = refresh ?? (c ?? cur).RefreshToken,
+                RefreshToken = refresh ?? c.RefreshToken,
                 ExpiresAt = expires,
             });
-            return saved!;
+            return saved ?? throw new XException("X のアカウントがつながっていない", 0);
         }
         finally
         {

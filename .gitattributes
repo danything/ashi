@@ -1,0 +1,3 @@
+# プロンプトを C# の生文字列で持つので、改行を LF に固定する (CRLF で取り出すと文字が変わる)
+*.cs text eol=lf
+*.cshtml text eol=lf

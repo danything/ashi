@@ -6,6 +6,7 @@ import {
   htmlToText,
   isPrivateAddress,
   noteTools,
+  safeGet,
   searchNotes,
 } from "../src/lib/server/ashi/legs/tools.ts";
 import { freshStore } from "./helpers.ts";
@@ -22,6 +23,17 @@ describe("isPrivateAddress", () => {
     ["fd00::1", true],
     ["fe80::1", true],
     ["::ffff:127.0.0.1", true],
+    ["::ffff:7f00:1", true],
+    ["::ffff:a00:1", true],
+    ["::ffff:808:808", false],
+    ["::ffff:a9fe:a9fe", true],
+    ["64:ff9b::7f00:1", true],
+    ["64:ff9b::808:808", false],
+    ["64:ff9b:1::1", true],
+    ["2002:7f00:1::", true],
+    ["2002:808:808::1", false],
+    ["fec0::1", true],
+    ["::7f00:1", true],
     ["8.8.8.8", false],
     ["2001:4860:4860::8888", false],
   ])("%s → %p", (ip, want) => {
@@ -89,6 +101,41 @@ describe("fetch_url", () => {
         url: "https://example.com/",
       }),
     ).rejects.toThrow("手元");
+  });
+});
+
+describe("safeGet", () => {
+  const resolve = async () => ["93.184.216.34"];
+  const cfg = { fetch: { maxBytes: 1000, timeoutMs: 1000 } };
+  test("転送で別の先(scheme・host・port)へ移ったら、鍵(authorization)を外す。同じ先なら付けたまま", async () => {
+    const seen: (string | undefined)[] = [];
+    const fake = (async (u: URL, init: RequestInit) => {
+      seen.push((init.headers as Record<string, string>).authorization);
+      if (u.pathname === "/a")
+        return new Response(null, {
+          status: 302,
+          headers: { location: "https://api.example.com/b" },
+        });
+      if (u.pathname === "/b")
+        return new Response(null, {
+          status: 302,
+          headers: { location: "http://api.example.com/c" },
+        });
+      if (u.pathname === "/c")
+        return new Response(null, {
+          status: 302,
+          headers: { location: "https://other.example/d" },
+        });
+      return new Response("ok", { headers: { "content-type": "text/plain" } });
+    }) as unknown as typeof fetch;
+    const r = await safeGet(
+      "https://api.example.com/a",
+      cfg,
+      { fetch: fake, resolve },
+      { authorization: "Bearer k" },
+    );
+    expect(r.body).toBe("ok");
+    expect(seen).toEqual(["Bearer k", "Bearer k", undefined, undefined]);
   });
 });
 

@@ -43,6 +43,4 @@ COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /usr/src/app
 COPY dotnet/e2e/ e2e/
 COPY --from=build /out/app/ .e2e-bin/
-# 仮のもの (src/Ashi/Stubs) に当たる画面は飛ばす (例: /chat,/questions)。移し終えたら空に
-ARG ASHI_E2E_SKIP=""
-RUN ASHI_E2E_SKIP="$ASHI_E2E_SKIP" ASHI_E2E_CMD=/usr/src/app/.e2e-bin/Ashi bun test e2e
+RUN ASHI_E2E_CMD=/usr/src/app/.e2e-bin/Ashi bun test e2e

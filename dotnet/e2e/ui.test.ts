@@ -1,18 +1,10 @@
 // 画面の E2E: ログイン済みの Cookie で各画面が 200 と主な中身を返し、フォームの保存が状態ファイルと画面に出るか。
 // Bun 版は成功したフォームに 200 (その場で描く)、.NET 版は 303 (描き直しは GET) を返すので、どちらも通す。
-// .NET 版で、まだ仮のもの (Stubs/) に当たる画面は ASHI_E2E_SKIP に道を並べて飛ばす (例: /chat,/questions)
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { pausedHome, sessionCookie, startApp } from "./helpers.ts";
-
-const SKIP = new Set(
-  (process.env.ASHI_E2E_SKIP ?? "").split(",").filter(Boolean),
-);
-/** その道の画面を描く試験 (仮のものに当たる版では飛ばす) */
-const page = (path: string) =>
-  test.skipIf(SKIP.has(path)) as unknown as typeof test;
 
 const NOTE = "0a0b0c0d";
 const PROPOSAL = "1a1b1c1d";
@@ -180,7 +172,7 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("画面", () => {
       expect(body).toContain("弾かれていることが 1 件あります");
     });
 
-    page("/chat")("話す", async () => {
+    test("話す", async () => {
       const body = await html("/chat");
       expect(body).toContain("最近何を覚えた?(Ctrl + Enter で送る)");
     });
@@ -209,18 +201,18 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("画面", () => {
       expect(d.headers.get("location")).toBe(`/notes?day=${DAY}`);
     });
 
-    page("/questions")("問い", async () => {
+    test("問い", async () => {
       const body = await html("/questions");
       expect(body).toContain("未測定の棚");
       expect(body).toContain("棚の問いのE2E");
       expect(body).toContain("答えた問いのE2E");
     });
 
-    page("/map")("つながり", async () => {
+    test("つながり", async () => {
       expect(await html("/map")).toContain("育ち方を再生");
     });
 
-    page("/context")("頭の中", async () => {
+    test("頭の中", async () => {
       const body = await html("/context");
       expect(body).toContain("学びをリセット");
       expect(body).toContain("持ち主の地図");
@@ -234,13 +226,13 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("画面", () => {
       expect(body).toContain("github.com/danything/ashi/issues/new?");
     });
 
-    page("/settings")("設定", async () => {
+    test("設定", async () => {
       const body = await html("/settings");
       expect(body).toContain("保存する");
       expect(body).toContain("ANTHROPIC_API_KEY");
     });
 
-    page("/x")("X", async () => {
+    test("X", async () => {
       expect(await html("/x")).toContain("前の用途の投稿を消す");
     });
 
@@ -282,13 +274,12 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("画面", () => {
         "/settings",
       );
       expect(state("ashi.json").maxStepsPerDay).toBe(7);
-      if (!SKIP.has("/settings"))
-        expect(await html("/settings")).toContain(
-          'name="maxStepsPerDay" min="1" max="1000" value="7"',
-        );
+      expect(await html("/settings")).toContain(
+        'name="maxStepsPerDay" min="1" max="1000" value="7"',
+      );
     });
 
-    page("/settings")("設定の JSON が読めなければ 400", async () => {
+    test("設定の JSON が読めなければ 400", async () => {
       const r = await post("/settings?/saveJson", { json: "{" });
       expect(r.status).toBe(400);
       expect(await r.text()).toContain("JSON として読めない");
@@ -337,13 +328,12 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("画面", () => {
       );
       const [s] = state("sources.json");
       expect(s.title).toBe("渡した題E2E");
-      if (!SKIP.has("/context"))
-        expect(await html("/context")).toContain("渡した題E2E");
+      expect(await html("/context")).toContain("渡した題E2E");
       await ok(await post("/owner?/remove", { id: s.id }), "/context");
       expect(state("sources.json")).toEqual([]);
     });
 
-    page("/context")("本文が空なら渡さない", async () => {
+    test("本文が空なら渡さない", async () => {
       const r = await post("/owner?/paste", { title: "x", body: " " });
       // Bun 版は /owner の load の redirect が先に効いて 303 (文言は落ちる)。.NET 版は頭の中の画面を 400 で描く
       if (r.status === 303) expect(r.headers.get("location")).toBe("/context");
@@ -354,7 +344,7 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("画面", () => {
       expect(state("sources.json")).toEqual([]);
     });
 
-    page("/context")("リセットは確かめの語が要る", async () => {
+    test("リセットは確かめの語が要る", async () => {
       const r = await post("/context?/reset", { confirm: "はい" });
       expect(r.status).toBe(400);
       expect(await r.text()).toContain(
@@ -362,7 +352,7 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("画面", () => {
       );
     });
 
-    page("/questions")("棚の問いを戻す", async () => {
+    test("棚の問いを戻す", async () => {
       await ok(await post("/questions?/reopen", { id: PARKED }), "/questions");
       const q = state("questions.json").find(
         (x: { id: string }) => x.id === PARKED,

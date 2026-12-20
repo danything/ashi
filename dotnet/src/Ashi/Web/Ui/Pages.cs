@@ -50,7 +50,6 @@ public static partial class Pages
         // 日記はノートの画面に並べた
         app.MapRedirectPage("/diary", "/notes");
         app.MapGet("/diary/{day}", (string day) => AuthEndpoints.Status303($"/notes?day={Uri.EscapeDataString(day)}"));
-        app.MapPost("/diary/{day}", () => { throw new HttpError(405, "Method Not Allowed"); });
 
         app.MapPage("/questions", (http, form) => Done(Slices.Pages.Questions.Create(QuestionsLoad(http, form))), new Dictionary<string, PageAction>
         {
@@ -75,8 +74,6 @@ public static partial class Pages
         MapSettings(app);
         MapX(app);
 
-        // どの道にも当たらないものは 404 (SvelteKit の既定のエラー画面)
-        app.MapFallback(() => { throw new HttpError(404, "Not Found"); });
     }
 
     // ---- いま (+page.server.ts) ----
@@ -280,7 +277,7 @@ public static partial class Pages
                     return Task.FromResult(ActionResult.Fail(400, new JsonObject { ["resetMessage"] = "確かめの欄に「リセット」と入れてください" }));
                 var r = http.Service<Runtime>().ResetLearning();
                 if (!r.Ok) return Task.FromResult(ActionResult.Fail(409, new JsonObject { ["resetMessage"] = r.Message }));
-                return Ok(new JsonObject { ["archive"] = r.Archive });
+                return Ok(new JsonObject { ["archive"] = r.Message });
             },
             // 並んでいる訂正を、持ち主が読んだ。渡した印を付ける (印を付けるのは画面に出ていた ID だけ)
             ["read"] = (http, form) =>

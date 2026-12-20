@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Ashi.Core;
+using Microsoft.AspNetCore.Diagnostics;
 using RazorSlices;
 
 namespace Ashi.Web.Ui;
@@ -120,24 +121,23 @@ public static class Kit
 
     /// <summary>
     /// 画面の道で投げたエラーを、SvelteKit の既定のエラー画面 (枠 + 状態 + 文) にする。
-    /// HTML を求めていない要求には {"message"} の JSON (SvelteKit と同じ)
+    /// HTML を求めていない要求には {"message"} の JSON (SvelteKit と同じ)。
+    /// 投げたものは ASP.NET Core の例外ハンドラーで、道の無い・メソッドの違う空の 4xx は StatusCodePages で受ける
     /// </summary>
-    public static void UseErrorPages(this WebApplication app) => app.Use(async (http, next) =>
+    public static void UseErrorPages(this WebApplication app)
     {
-        try
+        app.UseExceptionHandler(new ExceptionHandlerOptions
         {
-            await next();
-        }
-        catch (HttpError e) when (!http.Response.HasStarted)
-        {
-            await WriteError(http, e.Status, e.Message);
-        }
-        catch (Exception e) when (!http.Response.HasStarted && e is not OperationCanceledException)
-        {
-            Console.Error.WriteLine(e);
-            await WriteError(http, 500, "Internal Error");
-        }
-    });
+            // HttpError(404) も画面で返す (既定は 404 を返すハンドラーのとき元の例外を投げ直す)
+            AllowStatusCode404Response = true,
+            // 画面の道が投げる HttpError は想定どおりの返事なので、エラーとして記録しない
+            SuppressDiagnosticsCallback = c => c.Exception is HttpError,
+            ExceptionHandler = http => http.Features.Get<IExceptionHandlerFeature>()?.Error is HttpError e
+                ? WriteError(http, e.Status, e.Message)
+                : WriteError(http, 500, "Internal Error"),
+        });
+        app.UseStatusCodePages(c => WriteError(c.HttpContext, c.HttpContext.Response.StatusCode, Microsoft.AspNetCore.WebUtilities.ReasonPhrases.GetReasonPhrase(c.HttpContext.Response.StatusCode)));
+    }
 
     public static Task WriteError(HttpContext http, int status, string message)
     {

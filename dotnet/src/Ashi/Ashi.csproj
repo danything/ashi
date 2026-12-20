@@ -17,6 +17,12 @@
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.8.0" />
     <PackageReference Include="RazorSlices" Version="0.12.2" />
+    <!-- PDF の文字 (Bun 版の unpdf の代わり。Apache-2.0) -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- NFKC の表 (Core/Js.Nfkc.cs。dotnet/tests/golden/gen-nfkc-table.ts が Bun の normalize から書き出す) -->
+    <EmbeddedResource Include="Core/nfkc.txt" LogicalName="nfkc.txt" />
   </ItemGroup>
   <!-- 画面のファイルは実行ファイルに埋め込む (Web/Ui/Assets.cs)。ばらで publish しない。x/icon.png は wwwroot.x.icon.png の名前で入る -->
   <ItemGroup>

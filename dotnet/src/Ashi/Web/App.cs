@@ -37,6 +37,7 @@ public static partial class App
         builder.Services.AddHttpClient();
         builder.Services.AddSingleton(sp => new Auth(Environment.GetEnvironmentVariable, sp.GetRequiredService<IHttpClientFactory>().CreateClient("auth")));
         builder.Services.AddSingleton(_ => new Store(Path.GetFullPath(Environment.GetEnvironmentVariable("ASHI_HOME") is { Length: > 0 } home ? home : "data")));
+        builder.Services.AddSingleton(sp => new Runtime(sp.GetRequiredService<Store>()));
 
         var app = builder.Build();
         var store = app.Services.GetRequiredService<Store>();
@@ -51,6 +52,11 @@ public static partial class App
                 Console.Error.WriteLine($"[ashi] {string.Join('・', from)} は取り込み済みで、もう読んでいない。設定は画面の「設定」で変える。環境変数は消してよい");
                 break;
         }
+        // 歩みも同じプロセスで回す (ASHI_WALK=0 なら画面だけ。ASHI_SEED があれば決まった列のさいころ)。
+        // 終わるときは歩みと頭の CLI を止める (残るとプロセスが終わらず、Pod が殺されるまで待つ)
+        var runtime = app.Services.GetRequiredService<Runtime>();
+        app.Lifetime.ApplicationStarted.Register(runtime.StartWalking);
+        app.Lifetime.ApplicationStopping.Register(runtime.Shutdown);
         var auth = app.Services.GetRequiredService<Auth>();
         if (!auth.Configured()) Console.Error.WriteLine("ENTRA_* か SESSION_SECRET が空です。誰もログインできません");
 

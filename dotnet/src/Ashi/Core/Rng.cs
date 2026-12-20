@@ -15,7 +15,7 @@ public static class Rng
         return uint.TryParse(s, out var seed) ? Mulberry32(seed) : Default;
     }
 
-    /// <summary>mulberry32 (e2e/seed.ts と同じ式)</summary>
+    /// <summary>mulberry32 (Bun 版の src/cli.ts の seededRng と同じ式)</summary>
     public static Func<double> Mulberry32(uint seed)
     {
         var a = seed;

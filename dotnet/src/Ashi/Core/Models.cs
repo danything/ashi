@@ -514,8 +514,6 @@ public sealed record Dialogue : IStateRecord
     public List<DialogueTurn> Turns { get; set; } = [];
     public List<string> Added { get; set; } = [];
     public string Takeaway { get; set; } = "";
-    public List<PatternHit>? Patterns { get; set; }
-    public List<ReplyPatterns>? PatternsByReply { get; set; }
     public List<string>? Accepted { get; set; }
     public List<string>? AboutSelf { get; set; }
     public List<string>? PushedBack { get; set; }
@@ -524,6 +522,8 @@ public sealed record Dialogue : IStateRecord
     public List<CarriedNear>? CarriedNear { get; set; }
     public List<string>? Sweeping { get; set; }
     public SpotCheck? Spot { get; set; }
+    public List<PatternHit>? Patterns { get; set; }
+    public List<ReplyPatterns>? PatternsByReply { get; set; }
 
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
     public bool Equals(Dialogue? other) => ReferenceEquals(this, other);

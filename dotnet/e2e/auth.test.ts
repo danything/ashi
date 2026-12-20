@@ -127,6 +127,32 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("E2E", () => {
       }
     });
 
+    test("PUT・DELETE も同じに断り、JSON を求められたら JSON で返す", async () => {
+      for (const method of ["PUT", "DELETE", "PATCH"]) {
+        const r = await get("/settings", {
+          method,
+          headers: {
+            "content-type": "text/plain",
+            origin: "https://evil.example",
+          },
+          body: "x",
+        });
+        expect(r.status).toBe(403);
+        expect(await r.text()).toBe(
+          `Cross-site ${method} form submissions are forbidden`,
+        );
+      }
+      const j = await get("/settings", {
+        method: "POST",
+        headers: { accept: "application/json", "content-type": "text/plain" },
+        body: "x",
+      });
+      expect(j.status).toBe(403);
+      expect(await j.json()).toEqual({
+        message: "Cross-site POST form submissions are forbidden",
+      });
+    });
+
     test("同じ Origin のフォームと JSON は通す (ログインの門へ)", async () => {
       expect(
         (
@@ -178,7 +204,7 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("E2E", () => {
       expect(login.toLowerCase()).toContain("httponly");
 
       const back = await get(`/auth/callback?code=c&state=${q.get("state")}`, {
-        headers: { cookie: login.split(";")[0] },
+        headers: { cookie: login.split(";")[0] ?? "" },
       });
       expect(back.status).toBe(303);
       expect(back.headers.get("location")).toBe("/notes");
@@ -195,6 +221,18 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("E2E", () => {
         headers: { cookie: session, accept: "text/html" },
       });
       expect(ok.status).toBe(404);
+    });
+
+    test("ログイン途中の Cookie があっても state が違えば 400", async () => {
+      const r = await get("/auth/login?to=/notes");
+      const login = r.headers.get("set-cookie")?.split(";")[0] ?? "";
+      const back = await get("/auth/callback?code=c&state=zzz", {
+        headers: { cookie: login },
+      });
+      expect(back.status).toBe(400);
+      expect(back.headers.getSetCookie().join("\n")).not.toContain(
+        "ashi_session=",
+      );
     });
 
     test("state が合わなければ 400", async () => {

@@ -154,7 +154,8 @@ public static partial class ConfigRules
     public static int Round(double v) => (int)Math.Floor(v + 0.5);
 
     private static double? Num(JsonNode? v) =>
-        v is JsonValue jv && jv.GetValueKind() == System.Text.Json.JsonValueKind.Number ? jv.GetValue<double>() : null;
+        // 1e400 のような桁あふれは JS では Infinity (範囲の外なので既定に戻る)。ここでは読めないので null にする
+        v is JsonValue jv && jv.GetValueKind() == System.Text.Json.JsonValueKind.Number && jv.TryGetValue<double>(out var d) ? d : null;
 
     private static string? Str(JsonNode? v) =>
         v is JsonValue jv && jv.GetValueKind() == System.Text.Json.JsonValueKind.String ? jv.GetValue<string>() : null;

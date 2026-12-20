@@ -9,8 +9,8 @@ public static class AuthEndpoints
     {
         app.MapGet("/auth/login", (HttpContext ctx) =>
         {
-            if (!auth.Configured()) return Results.Text("Entra ID のログインが設定されていません", statusCode: 503);
-            var (url, pending) = auth.StartLogin($"{Origin(ctx)}/auth/callback", Auth.SafeTo(ctx.Request.Query["to"]));
+            if (!auth.Configured()) return Error(503, "Entra ID のログインが設定されていません");
+            var (url, pending) = auth.StartLogin($"{Origin(ctx)}/auth/callback", Auth.SafeTo(First(ctx, "to")));
             ctx.Response.Cookies.Append(Auth.LoginCookie, auth.Seal(auth.PendingNode(pending)), new CookieOptions
             {
                 Path = "/auth",
@@ -25,14 +25,13 @@ public static class AuthEndpoints
         app.MapGet("/auth/callback", async (HttpContext ctx) =>
         {
             var pending = Auth.PendingOf(auth.Unseal(ctx.Request.Cookies[Auth.LoginCookie]));
-            ctx.Response.Cookies.Delete(Auth.LoginCookie, new CookieOptions { Path = "/auth" });
-            var q = ctx.Request.Query;
-            if (!string.IsNullOrEmpty(q["error"]))
-                return Results.Text($"認可が中断されました: {(string.IsNullOrEmpty(q["error_description"]) ? q["error"] : q["error_description"])}", statusCode: 400);
-            var code = q["code"].ToString();
-            if (code == "") return Results.Text("認可コードがありません", statusCode: 400);
-            if (pending is null || q["state"] != pending.State)
-                return Results.Text("state が一致しません。もう一度ログインしてください", statusCode: 400);
+            ctx.Response.Cookies.Delete(Auth.LoginCookie, Deleted(ctx, "/auth"));
+            if (!string.IsNullOrEmpty(First(ctx, "error")))
+                return Error(400, $"認可が中断されました: {First(ctx, "error_description") ?? First(ctx, "error")}");
+            var code = First(ctx, "code");
+            if (string.IsNullOrEmpty(code)) return Error(400, "認可コードがありません");
+            if (pending is null || First(ctx, "state") != pending.State)
+                return Error(400, "state が一致しません。もう一度ログインしてください");
             SessionUser user;
             try
             {
@@ -40,7 +39,7 @@ public static class AuthEndpoints
             }
             catch (AuthException e)
             {
-                return Results.Text(e.Message, statusCode: 403);
+                return Error(403, e.Message);
             }
             var (token, expires) = auth.SessionToken(user, Time.Now());
             ctx.Response.Cookies.Append(Auth.SessionCookie, token, new CookieOptions
@@ -56,9 +55,42 @@ public static class AuthEndpoints
 
         app.MapPost("/logout", (HttpContext ctx) =>
         {
-            ctx.Response.Cookies.Delete(Auth.SessionCookie, new CookieOptions { Path = "/" });
+            ctx.Response.Cookies.Delete(Auth.SessionCookie, Deleted(ctx, "/"));
             return Status303("/login");
         });
+    }
+
+    /// <summary>URLSearchParams.get と同じく、同じ名前が並んだら先頭だけ</summary>
+    private static string? First(HttpContext ctx, string name) =>
+        ctx.Request.Query.TryGetValue(name, out var v) && v.Count > 0 ? v[0] : null;
+
+    /// <summary>Cookie を消す (SvelteKit の cookies.delete と同じく、付けたときの属性も添える)</summary>
+    private static CookieOptions Deleted(HttpContext ctx, string path) =>
+        new() { Path = path, HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = IsHttps(ctx) };
+
+    /// <summary>
+    /// SvelteKit の error(status, message)。画面ならエラーの画面、それ以外は {"message": …}
+    /// </summary>
+    public static IResult Error(int status, string message) => new ErrorResult(status, message);
+
+    private sealed class ErrorResult(int status, string message) : IResult
+    {
+        public Task ExecuteAsync(HttpContext ctx) => ErrorPage.Write(ctx, status, message);
+    }
+
+    /// <summary>
+    /// 門と CSRF の断り (SvelteKit の text(…) と同じく text/plain)。json なら、Accept がちょうど application/json のとき {"message": …}
+    /// </summary>
+    public static Task Text(HttpContext ctx, int status, string message, bool json = false)
+    {
+        ctx.Response.StatusCode = status;
+        if (json && ctx.Request.Headers.Accept.ToString() == "application/json")
+        {
+            ctx.Response.ContentType = "application/json";
+            return ctx.Response.WriteAsync(Core.Json.Stringify(new System.Text.Json.Nodes.JsonObject { ["message"] = message }));
+        }
+        ctx.Response.ContentType = "text/plain;charset=UTF-8";
+        return ctx.Response.WriteAsync(message);
     }
 
     /// <summary>303 See Other (SvelteKit の redirect(303, …) と同じ)</summary>

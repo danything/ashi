@@ -35,8 +35,11 @@ COPY dotnet/src/ src/
 COPY --from=client /src/wwwroot/ src/Ashi/wwwroot/
 RUN dotnet publish src/Ashi/Ashi.csproj -c Release --no-restore -r "$(cat /rid)" -p:CopyOutputSymbolsToPublishDirectory=false -o /out/app
 
-# E2E: dotnet/e2e の試験を AOT の実行ファイルに流す (偽の Entra・Anthropic 越し。外へは出ない)
-FROM oven/bun:1.5.0-slim AS e2e
+# E2E: dotnet/e2e の試験を AOT の実行ファイルに流す (偽の Entra・Anthropic 越し。外へは出ない)。
+# 組んだのと同じ resolute の上で動かす (glibc の版を揃える。tzdata もある)。Bun は実行ファイルだけ写す
+FROM oven/bun:1.5.0-slim AS bun
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0.1-resolute AS e2e
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /usr/src/app
 COPY dotnet/e2e/ e2e/
 COPY --from=build /out/app/ .e2e-bin/

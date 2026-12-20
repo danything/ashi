@@ -15,7 +15,7 @@ namespace Ashi.Web;
 /// セッションは DB を持たず、署名した Cookie に名前と期限だけを入れる (SESSION_SECRET で HMAC)。
 /// Cookie の形は Bun 版と同じ (base64url の JSON + "." + base64url の HMAC-SHA256) なので、入れ替えてもログインは切れない
 /// </summary>
-public sealed class Auth(Func<string, string?> getEnv, HttpClient http)
+public sealed class Auth(Func<string, string?> getEnv, Func<HttpClient> http)
 {
     public const string SessionCookie = "ashi_session";
     public const string LoginCookie = "ashi_login";
@@ -183,7 +183,7 @@ public sealed class Auth(Func<string, string?> getEnv, HttpClient http)
             ("redirect_uri", redirectUri),
             ("code_verifier", pending.Verifier),
         ]), Encoding.UTF8, "application/x-www-form-urlencoded");
-        using var res = await http.PostAsync($"{Base()}/token", content, cts.Token);
+        using var res = await http().PostAsync($"{Base()}/token", content, cts.Token);
         var body = Core.Json.TryParse(await res.Content.ReadAsStringAsync(cts.Token)) as JsonObject ?? [];
         var idToken = Text(body["id_token"]);
         if (!res.IsSuccessStatusCode || idToken is null)
@@ -191,9 +191,15 @@ public sealed class Auth(Func<string, string?> getEnv, HttpClient http)
         return Admit(ClaimsOf(idToken), pending.Nonce, now);
     }
 
-    /// <summary>ログイン後の戻り先。同じサイトの中だけ</summary>
+    /// <summary>
+    /// ログイン後の戻り先。同じサイトの中だけ。ブラウザは Location の中のタブ・改行を落とすので
+    /// "/\t/evil.example" は "//evil.example" へ飛ぶ。制御文字があれば戻さない
+    /// </summary>
     public static string SafeTo(string? to) =>
-        to is not null && to.StartsWith('/') && !to.StartsWith("//", StringComparison.Ordinal) && !to.StartsWith("/\\", StringComparison.Ordinal) ? to : "/";
+        to is not null && to.StartsWith('/') && !to.StartsWith("//", StringComparison.Ordinal)
+        && !to.StartsWith("/\\", StringComparison.Ordinal) && !to.Any(c => c < 0x20 || c == 0x7f)
+            ? to
+            : "/";
 }
 
 public sealed record SessionUser(string Sub, string Name, string? Email);

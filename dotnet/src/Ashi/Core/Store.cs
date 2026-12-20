@@ -293,7 +293,7 @@ public sealed partial class Store(string home)
 
     public List<Source> Sources() => ReadJson("sources.json", Json.Pretty.ListSource, []);
 
-    [GeneratedRegex("^[0-9a-f]{8}$")]
+    [GeneratedRegex(@"^[0-9a-f]{8}\z")]
     private static partial Regex IdPattern();
 
     /// <summary>足が振った ID か (道具の入力から来るので、パスを組み立てる前に確かめる)</summary>
@@ -496,7 +496,7 @@ public sealed partial class Store(string home)
         WriteText(Path.Combine("diary", $"{day}.md"), prev != "" ? $"{prev.TrimEnd()}\n\n{entry}\n" : $"# {day}\n\n{entry}\n");
     }
 
-    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}\.md$")]
+    [GeneratedRegex(@"^[0-9]{4}-[0-9]{2}-[0-9]{2}\.md\z")]
     private static partial Regex DiaryFile();
 
     /// <summary>日記のある日。新しい順</summary>

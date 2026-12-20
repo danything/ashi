@@ -5,7 +5,7 @@
   "notes/": null,
   "notes.json": "[]\n",
   "owner.md": "# 持ち主の興味の地図\n\nまだ材料が無い。持ち主と話すか、持ち主の書いたものを受け取ったら書く。\n",
-  "questions.json": "[\n\t{\n\t\t\"id\": \"82fefe9a\",\n\t\t\"text\": \"最初の問い\",\n\t\t\"theme\": \"はじまり\",\n\t\t\"track\": \"self\",\n\t\t\"interest\": 0.7,\n\t\t\"importance\": 0.5,\n\t\t\"feasibility\": 0.7,\n\t\t\"status\": \"open\",\n\t\t\"visits\": 0,\n\t\t\"createdAt\": \"2026-12-20T06:08:46.955Z\"\n\t}\n]\n",
+  "questions.json": "[\n\t{\n\t\t\"id\": \"d4812617\",\n\t\t\"text\": \"最初の問い\",\n\t\t\"theme\": \"はじまり\",\n\t\t\"track\": \"self\",\n\t\t\"interest\": 0.7,\n\t\t\"importance\": 0.5,\n\t\t\"feasibility\": 0.7,\n\t\t\"status\": \"open\",\n\t\t\"visits\": 0,\n\t\t\"createdAt\": \"2026-12-20T06:41:05.377Z\"\n\t}\n]\n",
   "self.md": "# 自己記述\n\nまだ歩き始めていない。何に興味があるのかも、まだ分からない。\n",
   "sources/": null,
   "sources.json": "[]\n",

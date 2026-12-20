@@ -202,6 +202,10 @@ public sealed class ClaudeClient(HttpClient http, Func<string, string?> env, Fun
 {
     /// <summary>TS の SDK (@anthropic-ai/sdk 1.x) が送る版</summary>
     public const string ApiVersion = "2026-10-21";
+
+    /// <summary>流れの本文で、何も届かない間の上限 (TS の SDK の既定の時間切れ 10 分と同じ長さ)</summary>
+    public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromMinutes(10);
+
     public const int MaxRetries = 2;
 
     private readonly Func<TimeSpan, CancellationToken, Task> _delay = delay ?? Task.Delay;
@@ -262,12 +266,27 @@ public sealed class ClaudeClient(HttpClient http, Func<string, string?> env, Fun
             throw new ClaudeApiException((int)res.StatusCode, text, ShouldRetry(res), RetryAfter(res));
         }
 
-        await using var stream = await res.Content.ReadAsStreamAsync(ct);
+        // 本文を読み始めると HttpClient.Timeout は効かない。何も届かない間が IdleTimeout (10 分、TS の SDK の
+        // 既定の時間切れと同じ長さ) 続いたら切る。行が届くたびに延ばす (ping も届くので、考えている間は切れない)
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        idle.CancelAfter(IdleTimeout);
+        await using var stream = await res.Content.ReadAsStreamAsync(idle.Token);
         using var reader = new StreamReader(stream, Encoding.UTF8);
         var parser = new SseParser();
         var builder = new BlockBuilder();
-        while (await reader.ReadLineAsync(ct) is { } line)
+        while (true)
         {
+            string? line;
+            try
+            {
+                line = await reader.ReadLineAsync(idle.Token);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                throw new IOException($"Claude API の流れが {IdleTimeout.TotalMinutes} 分途切れた");
+            }
+            if (line is null) break;
+            idle.CancelAfter(IdleTimeout);
             if (parser.Feed(line) is { } data) Feed(builder, data);
             if (builder.Stopped) break;
         }

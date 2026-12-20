@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Ashi/Ashi.csproj" />
+  <Project Path="tests/Ashi.Tests/Ashi.Tests.csproj" />
+</Solution>

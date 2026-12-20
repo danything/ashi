@@ -4,7 +4,7 @@
   "workspaces": {
     "": {
       "devDependencies": {
-        "3d-force-graph": "^1.81.3",
+        "3d-force-graph": "^1.81.4",
         "@picocss/pico": "2.1.1",
         "@types/bun": "^1.5.0",
       },

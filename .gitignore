@@ -1,18 +1,13 @@
-/node_modules
+node_modules/
 .env*
 *.tsbuildinfo
 .DS_Store
-# 手元で歩かせたときの状態
-/data/
-/tests/.tmp/
-/.svelte-kit/
-/build/
-
-# .NET
 bin/
 obj/
-# 画面の JS と CSS は dotnet/src/Ashi/client から bun build で作る
-/dotnet/src/Ashi/wwwroot/app.js
-/dotnet/src/Ashi/wwwroot/map.js
-/dotnet/src/Ashi/wwwroot/app.css
+# 手元で歩かせたときの状態
+/data/
+# 画面の JS と CSS は src/Ashi/client から bun build で作る
+/src/Ashi/wwwroot/app.js
+/src/Ashi/wwwroot/map.js
+/src/Ashi/wwwroot/app.css
 /.e2e-bin/

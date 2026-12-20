@@ -1,12 +1,8 @@
-/node_modules
-/.svelte-kit/
-/build/
-/tests
+**/node_modules
+**/bin/
+**/obj/
 /data/
-/.ashi/
+/.e2e-bin/
 .env*
 /.github
 /README.md
-**/bin/
-**/obj/
-/dotnet/src/Ashi/client/node_modules

@@ -36,6 +36,8 @@ public sealed class ClaudeCodeTests
             printf '%s' "${ANTHROPIC_API_KEY-(unset)}" > "$d/apiKey"
             printf '%s' "${CLAUDE_CODE_OAUTH_TOKEN-(unset)}" > "$d/oauth"
             printf '%s' "${SESSION_SECRET-(unset)}" > "$d/session"
+            printf '%s' "${X_CLIENT_SECRET-(unset)}" > "$d/xSecret"
+            printf '%s' "${LC_ALL-(unset)}" > "$d/lcAll"
             echo '{"is_error":false,"usage":{"input_tokens":10,"output_tokens":5,"cache_read_input_tokens":100},"structured_output":{"ok":true}}'
             """);
         Bin["unauthorized"] = FakeClaude("unauthorized", """
@@ -100,6 +102,8 @@ public sealed class ClaudeCodeTests
                 ["ANTHROPIC_API_KEY"] = "sk-ant-api-x",
                 ["CLAUDE_CODE_OAUTH_TOKEN"] = "sk-ant-oat-y",
                 ["SESSION_SECRET"] = "s",
+                ["X_CLIENT_SECRET"] = "x",
+                ["LC_ALL"] = "C.UTF-8",
             },
         });
         var r = await Think(head, Req("explore", [X()], allowWeb: true, history: [new Turn("user", "前の話")], prompt: "問いを歩く"));
@@ -109,6 +113,8 @@ public sealed class ClaudeCodeTests
         Assert.AreEqual(home, Rec("cwd").Trim());
         Assert.AreEqual("(unset)", Rec("apiKey"));
         Assert.AreEqual("(unset)", Rec("session"));
+        Assert.AreEqual("(unset)", Rec("xSecret"));
+        Assert.AreEqual("C.UTF-8", Rec("lcAll"));
         Assert.AreEqual("sk-ant-oat-y", Rec("oauth"));
         var a = Args();
         Assert.AreEqual("Read,WebFetch,WebSearch", a[a.IndexOf("--tools") + 1]);

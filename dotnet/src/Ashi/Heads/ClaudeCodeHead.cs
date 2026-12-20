@@ -167,9 +167,23 @@ public sealed partial class ClaudeCodeHead(ClaudeCodeHeadOptions opts) : IHead
         }
     }
 
-    /// <summary>頭に要らない秘密 (Read は notes/ に絞ってあるが、念のため)</summary>
-    private static readonly string[] Secrets =
-        ["SESSION_SECRET", "ENTRA_CLIENT_SECRET", "GITHUB_TOKEN", "X_BEARER_TOKEN", "FORGEJO_TOKEN", "NOTIFY_WEBHOOK_URL"];
+    /// <summary>
+    /// CLI に渡す環境変数 (これ以外は渡さない。秘密を足しても CLI に漏れないよう、消す一覧ではなく渡す一覧にする)。
+    /// API キーは渡さない (あると CLI はサブスクのトークンでなくそちらを使う)。LC_ で始まるものも渡す
+    /// </summary>
+    internal static readonly string[] PassEnv =
+    [
+        "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "TZ", "LANG", "LANGUAGE", "TERM",
+        "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME",
+        "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR",
+        "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
+        "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS",
+        // Windows で動かすとき
+        "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP",
+    ];
+
+    internal static bool Passes(string key) =>
+        key.StartsWith("LC_", StringComparison.Ordinal) || PassEnv.Contains(key, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
     internal sealed record CliOutput(string Stdout, string Stderr, int? Code);
 
@@ -187,15 +201,11 @@ public sealed partial class ClaudeCodeHead(ClaudeCodeHeadOptions opts) : IHead
             StandardErrorEncoding = Encoding.UTF8,
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
-        if (opts.Env is { } env)
-        {
-            psi.Environment.Clear();
-            foreach (var (k, v) in env)
-                if (v is not null) psi.Environment[k] = v;
-        }
-        // API キーがあると CLI はそちらを使ってしまう。サブスクのトークンだけを渡す
-        psi.Environment.Remove("ANTHROPIC_API_KEY");
-        foreach (var k in Secrets) psi.Environment.Remove(k);
+        // 渡す一覧にあるものだけを渡す (X_CLIENT_SECRET などの秘密も、API キーも渡らない)
+        var from = opts.Env ?? psi.Environment.ToDictionary(kv => kv.Key, kv => kv.Value);
+        psi.Environment.Clear();
+        foreach (var (k, v) in from)
+            if (v is not null && Passes(k)) psi.Environment[k] = v;
 
         Process child;
         try

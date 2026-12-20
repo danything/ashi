@@ -368,6 +368,9 @@ public static partial class Sheets
             return XDocument.Load(r, LoadOptions.PreserveWhitespace);
         }
 
+        /// <summary>大きくなりうるもの (シート・共有文字列・content.xml) は全体を読まずに流して読む</summary>
+        public XmlReader Reader(string path) => XmlReader.Create(_entries[path].Open(), ReaderSettings);
+
         public string Text(string path)
         {
             using var s = _entries[path].Open();
@@ -383,6 +386,97 @@ public static partial class Sheets
         XmlResolver = null,
         IgnoreWhitespace = false,
     };
+
+    private static readonly XmlReaderSettings ReaderSettings = new()
+    {
+        DtdProcessing = DtdProcessing.Prohibit,
+        XmlResolver = null,
+        IgnoreWhitespace = false,
+        CloseInput = true,
+    };
+
+    /// <summary>いまの要素の子のうち、最初の local の要素へ進む (無ければ false)。XDocument の Kid と同じ選び方</summary>
+    private static bool Descend(XmlReader r, string local)
+    {
+        if (r.IsEmptyElement) return false;
+        var depth = r.Depth;
+        r.Read();
+        while (!r.EOF && r.Depth > depth)
+        {
+            if (r.NodeType == XmlNodeType.Element && r.Depth == depth + 1)
+            {
+                if (r.LocalName == local) return true;
+                r.Skip();
+                continue;
+            }
+            r.Read();
+        }
+        return false;
+    }
+
+    /// <summary>いまの要素の子のうち local のものを、1 つずつ XElement にして返す (全体は持たない。Kids と同じ選び方)</summary>
+    private static IEnumerable<XElement> Children(XmlReader r, string local)
+    {
+        if (r.IsEmptyElement) yield break;
+        var depth = r.Depth;
+        r.Read();
+        while (!r.EOF && r.Depth > depth)
+        {
+            if (r.NodeType == XmlNodeType.Element && r.Depth == depth + 1)
+            {
+                if (r.LocalName == local) yield return (XElement)XNode.ReadFrom(r);
+                else r.Skip();
+                continue;
+            }
+            r.Read();
+        }
+    }
+
+    /// <summary>いまの要素の子のうち local のものを、その要素だけを読む reader にして返す (途中でやめても次の子へ進める)</summary>
+    private static IEnumerable<XmlReader> ChildReaders(XmlReader r, string local)
+    {
+        if (r.IsEmptyElement) yield break;
+        var depth = r.Depth;
+        r.Read();
+        while (!r.EOF && r.Depth > depth)
+        {
+            if (r.NodeType == XmlNodeType.Element && r.Depth == depth + 1)
+            {
+                if (r.LocalName != local)
+                {
+                    r.Skip();
+                    continue;
+                }
+                using (var sub = r.ReadSubtree())
+                {
+                    sub.Read();
+                    yield return sub;
+                }
+                // 閉じると元の reader はこの要素の終わり (空の要素なら要素そのもの) にいる
+                r.Read();
+                continue;
+            }
+            r.Read();
+        }
+    }
+
+    private static string? AttrOf(XmlReader r, string local)
+    {
+        string? found = null;
+        if (r.MoveToFirstAttribute())
+        {
+            do
+            {
+                if (r.LocalName == local)
+                {
+                    found = r.Value;
+                    break;
+                }
+            } while (r.MoveToNextAttribute());
+            r.MoveToElement();
+        }
+        return found;
+    }
 
     private static Zip OpenZip(byte[] bytes, string what)
     {
@@ -530,11 +624,12 @@ public static partial class Sheets
 
     private static string InnerText(XElement e) => string.Concat(e.DescendantNodes().OfType<XText>().Select(t => t.Value));
 
-    private static List<string> ParseSharedStrings(XDocument doc)
+    private static List<string> ParseSharedStrings(Zip zip, string path)
     {
         var output = new List<string>();
-        if (doc.Root is null) return output;
-        foreach (var si in Kids(doc.Root, "si"))
+        using var r = zip.Reader(path);
+        if (r.MoveToContent() != XmlNodeType.Element) return output;
+        foreach (var si in Children(r, "si"))
         {
             var runs = Kids(si, "r").ToList();
             if (runs.Count == 0)
@@ -610,7 +705,7 @@ public static partial class Sheets
             .ToList();
         var shared = new List<string>();
         if (wbRels.FirstOrDefault(r => RelIs(r, "sharedStrings")) is { } ss && ResolvePath(workbookDir, ss.Target) is var ssPath && zip.Has(ssPath))
-            shared = ParseSharedStrings(zip.Xml(ssPath));
+            shared = ParseSharedStrings(zip, ssPath);
         Styles? styles = null;
         if (wbRels.FirstOrDefault(r => RelIs(r, "styles")) is { } st && ResolvePath(workbookDir, st.Target) is var stPath && zip.Has(stPath))
             styles = ParseStyles(zip.Xml(stPath));
@@ -626,21 +721,22 @@ public static partial class Sheets
             }
             var wsPath = rel is not null && RelIs(rel, "worksheet") ? ResolvePath(workbookDir, rel.Target) : null;
             if (wsPath is null || !zip.Has(wsPath)) throw new InvalidDataException($"Invalid XLSX: missing worksheet file for sheet \"{info.Name}\"");
-            output.Add(new SheetData(info.Name, ReadWorksheet(zip.Xml(wsPath), shared, styles, is1904, maxRows)));
+            output.Add(new SheetData(info.Name, ReadWorksheet(zip, wsPath, shared, styles, is1904, maxRows)));
         }
         return output;
     }
 
-    private static List<IReadOnlyList<object?>> ReadWorksheet(XDocument doc, List<string> shared, Styles? styles, bool is1904, int maxRows)
+    private static List<IReadOnlyList<object?>> ReadWorksheet(Zip zip, string path, List<string> shared, Styles? styles, bool is1904, int maxRows)
     {
         var rows = new List<List<object?>>();
         var maxRow = -1;
         var maxCol = -1;
         var dataRows = 0;
         var currentRowNum = 0;
-        var sheetData = Kid(doc.Root, "sheetData");
-        if (sheetData is null) return [];
-        foreach (var rowEl in Kids(sheetData, "row"))
+        // 展開すると大きいので、行ごとに読む (要るのは先頭の行と列ごとの集計だけ)
+        using var reader = zip.Reader(path);
+        if (reader.MoveToContent() != XmlNodeType.Element || !Descend(reader, "sheetData")) return [];
+        foreach (var rowEl in Children(reader, "row"))
         {
             if (maxRows > 0 && dataRows >= maxRows) break;
             currentRowNum = ConfigRules.JsNumber(Attr(rowEl, "r") ?? "") is { } rn && rn != 0 && !double.IsNaN(rn) ? (int)rn : currentRowNum + 1;
@@ -730,16 +826,16 @@ public static partial class Sheets
         if (!mime.StartsWith("application/vnd.oasis.opendocument", StringComparison.Ordinal))
             throw new InvalidDataException($"Invalid ODS mimetype: \"{mime}\". Expected an OpenDocument type starting with \"application/vnd.oasis.opendocument\".");
         if (!zip.Has("content.xml")) throw new InvalidDataException("Invalid ODS: missing content.xml");
-        var doc = zip.Xml("content.xml");
-        var spreadsheet = Kid(Kid(doc.Root, "body"), "spreadsheet");
-        if (spreadsheet is null) return [];
+        // 展開すると大きいので、表の行ごとに読む
+        using var reader = zip.Reader("content.xml");
+        if (reader.MoveToContent() != XmlNodeType.Element || !Descend(reader, "body") || !Descend(reader, "spreadsheet")) return [];
         var output = new List<SheetData>();
         var idx = 0;
-        foreach (var table in Kids(spreadsheet, "table"))
+        foreach (var table in ChildReaders(reader, "table"))
         {
-            var name = Attr(table, "name") ?? $"Sheet{idx + 1}";
+            var name = AttrOf(table, "name") ?? $"Sheet{idx + 1}";
             if (idx++ >= MaxSheets) continue;
-            var rows = ReadOdsTable(table, maxRows);
+            var rows = ReadOdsTable(Children(table, "table-row"), maxRows);
             // sheets の指定で読んだ表でも、行が無ければ落とす (hucre と同じ)
             if (rows.Count > 0) output.Add(new SheetData(name, rows));
         }
@@ -818,12 +914,12 @@ public static partial class Sheets
 
     private sealed record OdsEntry(object? Value, int Repeat, double ColSpan, double RowSpan, bool HasMeta);
 
-    private static List<IReadOnlyList<object?>> ReadOdsTable(XElement table, int maxRows)
+    private static List<IReadOnlyList<object?>> ReadOdsTable(IEnumerable<XElement> tableRows, int maxRows)
     {
         var rows = new List<IReadOnlyList<object?>>();
         var pendingEmpty = 0;
         // hucre は表の直下の行だけを読む (table-row-group などの中の行は読まない)
-        foreach (var tableRow in Kids(table, "table-row"))
+        foreach (var tableRow in tableRows)
         {
             if (maxRows > 0 && rows.Count >= maxRows) break;
             var rowRepeatRaw = ConfigRules.JsNumber(Attr(tableRow, "number-rows-repeated") ?? "1") ?? double.NaN;

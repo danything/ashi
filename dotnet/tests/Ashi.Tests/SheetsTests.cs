@@ -150,6 +150,29 @@ public sealed class SheetsTests
             output);
     }
 
+    [TestMethod(DisplayName = "ods: 行の上限で 1 枚目を読みやめても、2 枚目の表を読む (流して読む。.NET で足した)")]
+    public async Task OdsSecondTableAfterRowLimit()
+    {
+        const string content = """
+            <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+            <office:body><office:spreadsheet>
+            <table:table table:name="大"><table:table-row table:number-rows-repeated="50000"><table:table-cell office:value-type="float" office:value="1"/></table:table-row><table:table-row><table:table-cell office:value-type="float" office:value="2"/></table:table-row></table:table>
+            <table:table table:name="二枚目"><table:table-row><table:table-cell office:value-type="string"><text:p>見出し</text:p></table:table-cell></table:table-row></table:table>
+            </office:spreadsheet></office:body></office:document-content>
+            """;
+        using var ms = new MemoryStream();
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+            foreach (var (name, body) in new[] { ("mimetype", "application/vnd.oasis.opendocument.spreadsheet"), ("content.xml", content) })
+            {
+                using var w = new StreamWriter(zip.CreateEntry(name).Open(), new UTF8Encoding(false));
+                w.Write(body);
+            }
+        var output = await Sheets.SheetToText("ods", ms.ToArray());
+        Assert.Contains("## 大(50000 行 × 1 列", output);
+        Assert.Contains("## 二枚目", output);
+        Assert.Contains("見出し", output);
+    }
+
     [TestMethod(DisplayName = "種類は content-type か拡張子で見分ける")]
     public void Kinds()
     {

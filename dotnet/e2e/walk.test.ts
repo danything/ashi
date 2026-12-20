@@ -35,7 +35,8 @@ type Schema = {
 /** 答えの形から、決まった答えを組む。n は何回目の要求か (問いの文を毎回別にする) */
 function answer(schema: Schema, name: string, n: number): unknown {
   if (schema.enum?.length) return schema.enum[0];
-  if (schema.anyOf?.length) return answer(schema.anyOf[0], name, n);
+  const first = schema.anyOf?.[0];
+  if (first) return answer(first, name, n);
   const type = Array.isArray(schema.type)
     ? schema.type.find((t) => t !== "null")
     : schema.type;

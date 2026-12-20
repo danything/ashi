@@ -444,7 +444,7 @@ const fullTalk: P.ReflectTalk = {
         answeredBy: "",
       }),
       verifyQ("u1", { status: "parked", verifyResult: "unreadable" }),
-      verifyQ("x1", { status: "merged" }),
+      verifyQ("x1", { status: "merged" as never }),
       verifyQ("x2", { status: "answered", verifyResult: "weird" as never }),
     ],
     notes: {

@@ -19,7 +19,7 @@ export function startStub(
   handle: (
     req: Request,
     url: URL,
-  ) => Response | Promise<Response> | undefined = () => undefined,
+  ) => Response | undefined | Promise<Response | undefined> = () => undefined,
 ) {
   const calls: Recorded[] = [];
   const server = Bun.serve({

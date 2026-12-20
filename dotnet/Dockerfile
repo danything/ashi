@@ -68,8 +68,8 @@ RUN mkdir -p /rootfs/etc /rootfs/data /rootfs/home/ashi /rootfs/usr/share \
  && cp /tmp/etc/passwd /tmp/etc/group /rootfs/etc/ \
  && (grep -q ':65532:' /rootfs/etc/passwd || echo 'nonroot:x:65532:65532:nonroot:/home/ashi:/sbin/nologin' >> /rootfs/etc/passwd) \
  && (grep -q ':65532:' /rootfs/etc/group || echo 'nonroot:x:65532:' >> /rootfs/etc/group) \
- && echo 'ashi:x:1000:1000:ashi:/home/ashi:/sbin/nologin' >> /rootfs/etc/passwd \
- && echo 'ashi:x:1000:' >> /rootfs/etc/group \
+ && (grep -q ':x:1000:' /rootfs/etc/passwd || echo 'ashi:x:1000:1000:ashi:/home/ashi:/sbin/nologin' >> /rootfs/etc/passwd) \
+ && (grep -q ':x:1000:' /rootfs/etc/group || echo 'ashi:x:1000:' >> /rootfs/etc/group) \
  && chmod 1777 /rootfs/home/ashi \
  && chown 65532:65532 /rootfs/data
 

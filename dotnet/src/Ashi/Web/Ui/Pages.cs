@@ -667,15 +667,22 @@ public static partial class Pages
             var sealedValue = http.Service<Auth>().Unseal(http.Request.Cookies[XLoginCookie]);
             var pending = sealedValue is null || sealedValue.Str("state") == "" ? null : new XPending(sealedValue.Str("state"), sealedValue.Str("verifier"));
             http.Response.Cookies.Delete(XLoginCookie, AuthEndpoints.Deleted(http, "/x"));
-            var q = http.Request.Query;
-            if (!string.IsNullOrEmpty(q["error"])) throw new HttpError(400, $"X での許可が中断されました: {q["error"]}");
-            var code = q["code"].ToString();
-            if (code == "") throw new HttpError(400, "認可コードがありません");
-            if (pending is null || !AuthEndpoints.SameState(q["state"].ToString(), pending.State)) throw new HttpError(400, "state が一致しません。もう一度つないでください");
+            var (code, verified) = XCallbackOf(http.Request.Query, pending);
             var store = http.Service<Store>();
-            var account = await X.XFinishLogin(store, code, $"{AuthEndpoints.Origin(http)}/x/callback", pending, Time.Now());
+            var account = await X.XFinishLogin(store, code, $"{AuthEndpoints.Origin(http)}/x/callback", verified, Time.Now());
             store.Log("x-connected", new JsonObject { ["username"] = account.Username });
             return AuthEndpoints.Status303("/x");
         });
+    }
+
+    /// <summary>X の戻りの問い合わせを確かめ、認可コードと、state の合ったログインの途中の値を返す (合わなければ 400)</summary>
+    private static (string Code, XPending Pending) XCallbackOf(IQueryCollection q, XPending? pending)
+    {
+        if (!string.IsNullOrEmpty(q["error"])) throw new HttpError(400, $"X での許可が中断されました: {q["error"]}");
+        var code = q["code"].ToString();
+        if (code.Length == 0) throw new HttpError(400, "認可コードがありません");
+        if (pending is null || !AuthEndpoints.SameState(q["state"].ToString(), pending.State))
+            throw new HttpError(400, "state が一致しません。もう一度つないでください");
+        return (code, pending);
     }
 }

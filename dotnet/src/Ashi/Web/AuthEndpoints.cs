@@ -30,7 +30,7 @@ public static class AuthEndpoints
                 return Error(400, $"認可が中断されました: {First(ctx, "error_description") ?? First(ctx, "error")}");
             var code = First(ctx, "code");
             if (string.IsNullOrEmpty(code)) return Error(400, "認可コードがありません");
-            if (pending is null || First(ctx, "state") != pending.State)
+            if (pending is null || !SameState(First(ctx, "state"), pending.State))
                 return Error(400, "state が一致しません。もう一度ログインしてください");
             SessionUser user;
             try
@@ -65,7 +65,13 @@ public static class AuthEndpoints
         ctx.Request.Query.TryGetValue(name, out var v) && v.Count > 0 ? v[0] : null;
 
     /// <summary>Cookie を消す (SvelteKit の cookies.delete と同じく、付けたときの属性も添える)</summary>
-    private static CookieOptions Deleted(HttpContext ctx, string path) =>
+    /// <summary>戻ってきた state が、封をした Cookie の state と同じか (時間の差で中身を当てられないよう定時間で比べる)</summary>
+    public static bool SameState(string? returned, string? expected) =>
+        !string.IsNullOrEmpty(returned) && !string.IsNullOrEmpty(expected)
+        && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(returned), System.Text.Encoding.UTF8.GetBytes(expected));
+
+    public static CookieOptions Deleted(HttpContext ctx, string path) =>
         new() { Path = path, HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = IsHttps(ctx) };
 
     /// <summary>

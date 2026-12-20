@@ -666,12 +666,12 @@ public static partial class Pages
         {
             var sealedValue = http.Service<Auth>().Unseal(http.Request.Cookies[XLoginCookie]);
             var pending = sealedValue is null || sealedValue.Str("state") == "" ? null : new XPending(sealedValue.Str("state"), sealedValue.Str("verifier"));
-            http.Response.Cookies.Delete(XLoginCookie, new CookieOptions { Path = "/x" });
+            http.Response.Cookies.Delete(XLoginCookie, AuthEndpoints.Deleted(http, "/x"));
             var q = http.Request.Query;
             if (!string.IsNullOrEmpty(q["error"])) throw new HttpError(400, $"X での許可が中断されました: {q["error"]}");
             var code = q["code"].ToString();
             if (code == "") throw new HttpError(400, "認可コードがありません");
-            if (pending is null || q["state"] != pending.State) throw new HttpError(400, "state が一致しません。もう一度つないでください");
+            if (pending is null || !AuthEndpoints.SameState(q["state"].ToString(), pending.State)) throw new HttpError(400, "state が一致しません。もう一度つないでください");
             var store = http.Service<Store>();
             var account = await X.XFinishLogin(store, code, $"{AuthEndpoints.Origin(http)}/x/callback", pending, Time.Now());
             store.Log("x-connected", new JsonObject { ["username"] = account.Username });

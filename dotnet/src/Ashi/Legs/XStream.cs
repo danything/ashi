@@ -98,38 +98,42 @@ public static class XStream
         if (string.IsNullOrEmpty(type) || !StreamEvents.Contains(type) || string.IsNullOrEmpty(pid) || string.IsNullOrEmpty(ptext))
             return false;
         var author = Js.Str(p?["author_id"]);
-        var account = store.XAccount();
-        if (account is null || author == account.UserId) return false;
-        X.ChargeX(store, now, X.ReadUsd);
-        var convs = store.Conversations();
-        var cid = Js.Str(p?["conversation_id"]) ?? pid;
-        var c = convs.FirstOrDefault(x => x.Id == cid);
-        if (c is not null && c.Messages.Any(m => m.Id == pid)) return false;
-        if (c is null)
+        // 同じメンションを 2 回積まない (積んだかを見てから書くまでを錠の中で)
+        lock (store.Gate)
         {
-            c = new XConversation { Id = cid, Messages = [], Pending = [], LastAt = Time.Iso(now) };
-            convs.Add(c);
+            var account = store.XAccount();
+            if (account is null || author == account.UserId) return false;
+            X.ChargeX(store, now, X.ReadUsd);
+            var convs = store.Conversations();
+            var cid = Js.Str(p?["conversation_id"]) ?? pid;
+            var c = convs.FirstOrDefault(x => x.Id == cid);
+            if (c is not null && c.Messages.Any(m => m.Id == pid)) return false;
+            if (c is null)
+            {
+                c = new XConversation { Id = cid, Messages = [], Pending = [], LastAt = Time.Iso(now) };
+                convs.Add(c);
+            }
+            var username = Js.Str(Js.Arr(data?["includes"]?["users"])
+                .FirstOrDefault(u => Js.Str(u?["id"]) == author)?["username"]) ?? "?";
+            c.Messages.Add(new XMessage
+            {
+                Id = pid,
+                AuthorId = author ?? "",
+                Username = username,
+                Text = Js.Slice(ptext, 0, 1000),
+                At = Js.Str(p?["created_at"]) ?? Time.Iso(now),
+                ByAshi = false,
+                ReplyTo = Js.Str(p?["in_reply_to_tweet_id"]) ?? Js.Str(Js.Arr(p?["referenced_tweets"])
+                    .FirstOrDefault(r => Js.Str(r?["type"]) == "replied_to")?["id"]),
+            });
+            c.Pending.Add(pid);
+            c.LastAt = Time.Iso(now);
+            store.SaveConversations(X.KeepRecent(convs));
+            if (Newer(account.LastMentionId, pid))
+                store.SaveXAccount(account with { LastMentionId = pid });
+            store.Log("mentions", new JsonObject { ["count"] = 1, ["via"] = "stream" });
+            return true;
         }
-        var username = Js.Str(Js.Arr(data?["includes"]?["users"])
-            .FirstOrDefault(u => Js.Str(u?["id"]) == author)?["username"]) ?? "?";
-        c.Messages.Add(new XMessage
-        {
-            Id = pid,
-            AuthorId = author ?? "",
-            Username = username,
-            Text = Js.Slice(ptext, 0, 1000),
-            At = Js.Str(p?["created_at"]) ?? Time.Iso(now),
-            ByAshi = false,
-            ReplyTo = Js.Str(p?["in_reply_to_tweet_id"]) ?? Js.Str(Js.Arr(p?["referenced_tweets"])
-                .FirstOrDefault(r => Js.Str(r?["type"]) == "replied_to")?["id"]),
-        });
-        c.Pending.Add(pid);
-        c.LastAt = Time.Iso(now);
-        store.SaveConversations(X.KeepRecent(convs));
-        if (Newer(account.LastMentionId, pid))
-            store.SaveXAccount(account with { LastMentionId = pid });
-        store.Log("mentions", new JsonObject { ["count"] = 1, ["via"] = "stream" });
-        return true;
     }
 
     /// <summary>

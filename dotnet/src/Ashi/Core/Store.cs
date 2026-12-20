@@ -175,7 +175,8 @@ public sealed partial class Store(string home)
     public void WriteText(string name, string body)
     {
         var p = P(name);
-        var tmp = $"{p}.{Environment.ProcessId}.tmp";
+        // 同じプロセスの別のスレッドとも名前がぶつからないよう、Guid を足す
+        var tmp = $"{p}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
         File.WriteAllText(tmp, body, new UTF8Encoding(false));
         File.Move(tmp, p, overwrite: true);
     }
@@ -339,6 +340,23 @@ public sealed partial class Store(string home)
 
     public void SaveConversations(List<XConversation> cs) => WriteJson("conversations.json", cs, Json.Pretty.ListXConversation);
 
+    /// <summary>読んで直して書く (錠の中で。fn の中で await しない)</summary>
+    public void UpdateConversations(Func<List<XConversation>, List<XConversation>> fn)
+    {
+        lock (_gate) SaveConversations(fn(Conversations()));
+    }
+
+    /// <summary>読んで直して書く (錠の中で)。fn が今のものと同じ参照を返したら書かない</summary>
+    public void UpdateXAccount(Func<XAccount?, XAccount?> fn)
+    {
+        lock (_gate)
+        {
+            var cur = XAccount();
+            var next = fn(cur);
+            if (!ReferenceEquals(cur, next)) SaveXAccount(next);
+        }
+    }
+
     /// <summary>目にしたニュースの見出し。学びではないのでリセットしない</summary>
     public NewsState News() => ReadJson("news.json", Json.Pretty.NewsState, new NewsState());
 
@@ -363,6 +381,16 @@ public sealed partial class Store(string home)
     public Dictionary<string, BlockerRecord> Blockers() => ReadJson("blockers.json", Json.Pretty.DictionaryStringBlockerRecord, []);
 
     public void SaveBlockers(Dictionary<string, BlockerRecord> all) => WriteJson("blockers.json", all, Json.Pretty.DictionaryStringBlockerRecord);
+
+    /// <summary>読んで直して書く (錠の中で)。fn が false を返したら書かない</summary>
+    public void UpdateBlockers(Func<Dictionary<string, BlockerRecord>, bool> fn)
+    {
+        lock (_gate)
+        {
+            var all = Blockers();
+            if (fn(all)) SaveBlockers(all);
+        }
+    }
 
     public Dictionary<string, FeedState> FeedStates() => ReadJson("feeds.json", Json.Pretty.DictionaryStringFeedState, []);
 
@@ -396,10 +424,17 @@ public sealed partial class Store(string home)
     /// <summary>読んで直して書く。間に await を挟まないので、対話と歩みが同時に書いても片方が消えない</summary>
     public void UpdateQuestions(Func<List<Question>, List<Question>> fn)
     {
-        lock (_questionsGate) SaveQuestions(fn(Questions()));
+        lock (_gate) SaveQuestions(fn(Questions()));
     }
 
-    private readonly Lock _questionsGate = new();
+    /// <summary>
+    /// 読んで直して書く口の錠 (1 本)。歩み・掃除・ニュース・メンション・画面の要求が別のスレッドで同じファイルを
+    /// 読んで直して書くので、間に入られて片方が消えないようにする。中で await しない (Lock は入れ子にできる)
+    /// </summary>
+    private readonly Lock _gate = new();
+
+    /// <summary>読みから書きまでが 1 文で済まないときに、呼ぶ側で持つ錠 (lock (store.Gate) { ... })。中で await はできない</summary>
+    public Lock Gate => _gate;
 
     public List<Note> Notes() => ReadJson("notes.json", Json.Pretty.ListNote, []);
 
@@ -424,6 +459,17 @@ public sealed partial class Store(string home)
     }
 
     public void SaveWalk(Walk w) => WriteJson("walk.json", w, Json.Pretty.Walk);
+
+    /// <summary>読んで直して書く (錠の中で。fn の中で await しない)</summary>
+    public Walk UpdateWalk(Func<Walk, Walk> fn)
+    {
+        lock (_gate)
+        {
+            var next = fn(Walk());
+            SaveWalk(next);
+            return next;
+        }
+    }
 
     public Budget Budget(string today)
     {
@@ -461,6 +507,17 @@ public sealed partial class Store(string home)
 
     /// <summary>使った分を今日の予算に付ける</summary>
     public void Charge(string today, Usage u, bool step = false)
+    {
+        lock (_gate) ChargeLocked(today, u, step);
+    }
+
+    /// <summary>今日の予算を読んで直して書く (錠の中で)</summary>
+    public void UpdateBudget(string today, Func<Budget, Budget> fn)
+    {
+        lock (_gate) SaveBudget(fn(Budget(today)));
+    }
+
+    private void ChargeLocked(string today, Usage u, bool step)
     {
         var b = Budget(today);
         var sum = Usage.Add(new Usage

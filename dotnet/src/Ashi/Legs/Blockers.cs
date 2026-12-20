@@ -38,22 +38,26 @@ public static partial class Blockers
     public static async Task<bool> RaiseBlocker(Store store, string source, Blockage b, DateTimeOffset now, Func<string, Task>? notify = null)
     {
         notify ??= WebhookNotify;
-        var all = store.Blockers();
-        var prev = all.GetValueOrDefault(b.Key);
-        var fresh = prev is null || !IsOpen(prev);
-        var rec = new BlockerRecord
+        bool fresh;
+        lock (store.Gate)
         {
-            Key = b.Key,
-            Title = b.Title,
-            Remedy = b.Remedy,
-            Detail = b.Detail,
-            Source = source,
-            FirstAt = fresh ? Time.Iso(now) : prev!.FirstAt,
-            LastAt = Time.Iso(now),
-            Count = fresh ? 1 : prev!.Count + 1,
-        };
-        all[b.Key] = rec;
-        store.SaveBlockers(all);
+            var all = store.Blockers();
+            var prev = all.GetValueOrDefault(b.Key);
+            fresh = prev is null || !IsOpen(prev);
+            var rec = new BlockerRecord
+            {
+                Key = b.Key,
+                Title = b.Title,
+                Remedy = b.Remedy,
+                Detail = b.Detail,
+                Source = source,
+                FirstAt = fresh ? Time.Iso(now) : prev!.FirstAt,
+                LastAt = Time.Iso(now),
+                Count = fresh ? 1 : prev!.Count + 1,
+            };
+            all[b.Key] = rec;
+            store.SaveBlockers(all);
+        }
         if (fresh)
         {
             store.Log("blocked", new JsonObject { ["key"] = b.Key, ["title"] = b.Title });
@@ -68,17 +72,20 @@ public static partial class Blockers
     /// <summary>key が prefix で始まる開いたものを片づける (同じ先がうまくいったとき)</summary>
     public static void ResolveBlockers(Store store, string prefix, DateTimeOffset now)
     {
-        var all = store.Blockers();
-        var changed = false;
-        foreach (var (k, b) in all.ToList())
+        lock (store.Gate)
         {
-            if (IsOpen(b) && (k == prefix || k.StartsWith(prefix, StringComparison.Ordinal)))
+            var all = store.Blockers();
+            var changed = false;
+            foreach (var (k, b) in all.ToList())
             {
-                all[k] = b with { ResolvedAt = Time.Iso(now) };
-                changed = true;
+                if (IsOpen(b) && (k == prefix || k.StartsWith(prefix, StringComparison.Ordinal)))
+                {
+                    all[k] = b with { ResolvedAt = Time.Iso(now) };
+                    changed = true;
+                }
             }
+            if (changed) store.SaveBlockers(all);
         }
-        if (changed) store.SaveBlockers(all);
     }
 
     public static List<BlockerRecord> OpenBlockers(Store store) =>

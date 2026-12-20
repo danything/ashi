@@ -7,6 +7,8 @@ namespace Ashi.Legs;
 public sealed class Walker(WalkLegs legs, Action<StepOutcome>? onStep = null)
 {
     private TaskCompletionSource? _wakeEarly;
+    // 起こされた印。1 歩の途中 (Sleep が _wakeEarly を置く前) に来た Wake も取りこぼさないよう、先に立てて Sleep の前に見る
+    private int _wakeRequested;
     private volatile bool _running;
     private volatile bool _stepping;
 
@@ -28,7 +30,8 @@ public sealed class Walker(WalkLegs legs, Action<StepOutcome>? onStep = null)
                 {
                     o = await Walking.Step(legs, ct);
                 }
-                catch (Exception e)
+                // 止められたときは何も書かずに抜ける (終わる途中で、錠を外した後に書かないため)
+                catch (Exception e) when (!ct.IsCancellationRequested)
                 {
                     // 状態ファイルが読めない等。1 歩を落としても歩き続ける
                     legs.Store.Log("crashed", new JsonObject { ["error"] = e.Message });
@@ -53,8 +56,8 @@ public sealed class Walker(WalkLegs legs, Action<StepOutcome>? onStep = null)
     /// <summary>休みを切り上げて、すぐ次の 1 歩へ</summary>
     public void Wake()
     {
-        var w = legs.Store.Walk();
-        legs.Store.SaveWalk(w with { SleepingUntil = null });
+        legs.Store.UpdateWalk(w => w with { SleepingUntil = null });
+        Volatile.Write(ref _wakeRequested, 1);
         _wakeEarly?.TrySetResult();
     }
 
@@ -62,6 +65,12 @@ public sealed class Walker(WalkLegs legs, Action<StepOutcome>? onStep = null)
     {
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _wakeEarly = tcs;
+        // 置く前に来た Wake
+        if (Interlocked.Exchange(ref _wakeRequested, 0) == 1)
+        {
+            _wakeEarly = null;
+            return;
+        }
         using var reg = ct.Register(() => tcs.TrySetResult());
         using var delay = new CancellationTokenSource();
         // Task.Delay の上限 (約 24.8 日) を超えないように
@@ -69,5 +78,6 @@ public sealed class Walker(WalkLegs legs, Action<StepOutcome>? onStep = null)
         await Task.WhenAny(tcs.Task, timer);
         await delay.CancelAsync();
         _wakeEarly = null;
+        Interlocked.Exchange(ref _wakeRequested, 0);
     }
 }

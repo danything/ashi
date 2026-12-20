@@ -154,8 +154,7 @@ public static partial class X
     public static void ChargeX(Store store, DateTimeOffset now, double usd, string? kind = null)
     {
         var day = Time.LocalDay(now);
-        var b = store.Budget(day);
-        store.SaveBudget(b with
+        store.UpdateBudget(day, b => b with
         {
             XUsd = (b.XUsd ?? 0) + usd,
             XPosts = (b.XPosts ?? 0) + (kind == "post" ? 1 : 0),
@@ -304,37 +303,41 @@ public static partial class X
         var users = new Dictionary<string, string>();
         foreach (var u in Js.Arr(r["includes"]?["users"]))
             if (Js.Str(u?["id"]) is { } id) users[id] = Js.Str(u?["username"]) ?? "";
-        var convs = store.Conversations();
-        foreach (var t in Enumerable.Reverse(tweets))
+        // 読んでから書くまでを錠の中で (ストリームの受け取りと返事の片づけが同じファイルを直す)
+        lock (store.Gate)
         {
-            var author = Js.Str(t?["author_id"]);
-            if (author == account.UserId) continue;
-            var tid = Js.Str(t?["id"]) ?? "";
-            var cid = Js.Str(t?["conversation_id"]) ?? tid;
-            var c = FindOrAdd(convs, cid, now);
-            if (c.Messages.Any(m => m.Id == tid)) continue;
-            c.Messages.Add(new XMessage
+            var convs = store.Conversations();
+            foreach (var t in Enumerable.Reverse(tweets))
             {
-                Id = tid,
-                AuthorId = author ?? "",
-                Username = users.TryGetValue(author ?? "", out var name) ? name : "?",
-                // 来客の言葉。材料としてだけ読む (頭にもそう伝える)。長すぎるものは切る
-                Text = Js.Slice(Js.Str(t?["text"]) ?? "", 0, 1000),
-                At = Js.Str(t?["created_at"]) ?? Time.Iso(now),
-                ByAshi = false,
-                ReplyTo = Js.Str(Js.Arr(t?["referenced_tweets"])
-                    .FirstOrDefault(x => Js.Str(x?["type"]) == "replied_to")?["id"]),
+                var author = Js.Str(t?["author_id"]);
+                if (author == account.UserId) continue;
+                var tid = Js.Str(t?["id"]) ?? "";
+                var cid = Js.Str(t?["conversation_id"]) ?? tid;
+                var c = FindOrAdd(convs, cid, now);
+                if (c.Messages.Any(m => m.Id == tid)) continue;
+                c.Messages.Add(new XMessage
+                {
+                    Id = tid,
+                    AuthorId = author ?? "",
+                    Username = users.TryGetValue(author ?? "", out var name) ? name : "?",
+                    // 来客の言葉。材料としてだけ読む (頭にもそう伝える)。長すぎるものは切る
+                    Text = Js.Slice(Js.Str(t?["text"]) ?? "", 0, 1000),
+                    At = Js.Str(t?["created_at"]) ?? Time.Iso(now),
+                    ByAshi = false,
+                    ReplyTo = Js.Str(Js.Arr(t?["referenced_tweets"])
+                        .FirstOrDefault(x => Js.Str(x?["type"]) == "replied_to")?["id"]),
+                });
+                c.Pending.Add(tid);
+                c.LastAt = Time.Iso(now);
+            }
+            // 古い会話から捨てて 100 件に保つ
+            store.SaveConversations(KeepRecent(convs));
+            store.SaveXAccount((store.XAccount() ?? account) with
+            {
+                LastMentionId = Js.Str(r["meta"]?["newest_id"]) ?? account.LastMentionId,
+                LastMentionsAt = Time.Iso(now),
             });
-            c.Pending.Add(tid);
-            c.LastAt = Time.Iso(now);
         }
-        // 古い会話から捨てて 100 件に保つ
-        store.SaveConversations(KeepRecent(convs));
-        store.SaveXAccount((store.XAccount() ?? account) with
-        {
-            LastMentionId = Js.Str(r["meta"]?["newest_id"]) ?? account.LastMentionId,
-            LastMentionsAt = Time.Iso(now),
-        });
         return tweets.Count;
     }
 
@@ -350,20 +353,23 @@ public static partial class X
         var id = Js.Str(r["data"]?["id"]);
         if (string.IsNullOrEmpty(id)) throw new XException("X が投稿の ID を返さなかった", 0);
         ChargeX(store, now, WriteUsdOf(text), replyTo is not null ? "reply" : "post");
-        var convs = store.Conversations();
-        var c = FindOrAdd(convs, replyTo?.ConversationId ?? id, now);
-        c.Messages.Add(new XMessage
+        lock (store.Gate)
         {
-            Id = id,
-            AuthorId = account.UserId,
-            Username = account.Username,
-            Text = text,
-            At = Time.Iso(now),
-            ByAshi = true,
-            ReplyTo = replyTo?.TweetId,
-        });
-        c.LastAt = Time.Iso(now);
-        store.SaveConversations(convs);
+            var convs = store.Conversations();
+            var c = FindOrAdd(convs, replyTo?.ConversationId ?? id, now);
+            c.Messages.Add(new XMessage
+            {
+                Id = id,
+                AuthorId = account.UserId,
+                Username = account.Username,
+                Text = text,
+                At = Time.Iso(now),
+                ByAshi = true,
+                ReplyTo = replyTo?.TweetId,
+            });
+            c.LastAt = Time.Iso(now);
+            store.SaveConversations(convs);
+        }
         return id;
     }
 
@@ -373,7 +379,7 @@ public static partial class X
 
     /// <summary>返事を考え終えた (返した・返さないと決めた) メンションを pending から外す</summary>
     public static void Settle(Store store, string conversationId, IReadOnlyList<string> mentionIds) =>
-        store.SaveConversations(store.Conversations()
+        store.UpdateConversations(cs => cs
             .Select(c => c.Id == conversationId ? c with { Pending = c.Pending.Where(p => !mentionIds.Contains(p)).ToList() } : c)
             .ToList());
 

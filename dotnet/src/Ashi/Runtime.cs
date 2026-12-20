@@ -134,6 +134,9 @@ public sealed class Runtime(Store store, Func<string, string?>? env = null)
     {
         _stop.Cancel();
         ClaudeCodeHead.StopAllClaudeCode();
+        // 1 歩の後始末 (使った分の Charge) を終えてから錠を外す。待つのは少しだけ (Pod の猶予は 30 秒)
+        try { _walking?.Wait(TimeSpan.FromSeconds(10)); }
+        catch (AggregateException) { }
         _lock?.Release();
     }
 
@@ -143,7 +146,7 @@ public sealed class Runtime(Store store, Func<string, string?>? env = null)
     public void WakeNow()
     {
         if (_walker is not null) _walker.Wake();
-        else Store.SaveWalk(Store.Walk() with { SleepingUntil = null });
+        else Store.UpdateWalk(ww => ww with { SleepingUntil = null });
     }
 
     /// <summary>学びを白紙に戻す (archive へ移す)。1 歩の途中なら断る。戻したらすぐ歩き出させる</summary>
@@ -166,16 +169,15 @@ public sealed class Runtime(Store store, Func<string, string?>? env = null)
     /// </summary>
     public void SetPaused(bool on, string by)
     {
-        var w = Store.Walk();
         if (on)
         {
-            Store.SaveWalk(w with { Paused = new Paused { At = Time.Iso(Time.Now()), By = by } });
+            Store.UpdateWalk(w => w with { Paused = new Paused { At = Time.Iso(Time.Now()), By = by } });
             CancelStream();
             Store.Log("paused", new JsonObject { ["by"] = by });
         }
         else
         {
-            Store.SaveWalk(w with { Paused = null });
+            Store.UpdateWalk(w => w with { Paused = null });
             Store.Log("resumed", new JsonObject { ["by"] = by });
             WakeNow();
         }

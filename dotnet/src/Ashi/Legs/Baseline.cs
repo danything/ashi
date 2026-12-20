@@ -250,10 +250,12 @@ public static class Baseline
             BlindQuestions = tally["blindQuestions"],
             BlindClean = blindClean,
         };
-        var w2 = store.Walk();
-        w2.LastBaselineDay = today;
-        w2.BaselineTotals = AddBaseline(w2.BaselineTotals ?? BaselineTotalsFromLog(store.RecentLog(100_000)), baseline, Time.Iso(now));
-        store.SaveWalk(w2);
+        store.UpdateWalk(w2 =>
+        {
+            w2.LastBaselineDay = today;
+            w2.BaselineTotals = AddBaseline(w2.BaselineTotals ?? BaselineTotalsFromLog(store.RecentLog(100_000)), baseline, Time.Iso(now));
+            return w2;
+        });
         store.Log("baseline", LogData(baseline));
         return new BaselineMeasured(baseline, r.Usage);
     }

@@ -140,15 +140,18 @@ public static partial class Chat
             });
             // 読みに行くのは次の歩みで (対話の返事は待たせない)。取った立場は内省で見せる
             var crawl = Walking.CrawlIds(output?["crawl"]);
-            var w = store.Walk();
-            // 伝えたものは台帳から消さず、渡した印を付ける (次の内省で「渡した」と見せてから落とす)。
-            // 返事が空なら、何も渡っていない
-            var told = Guard.MarkDelivered(w.OwnerCorrections, empty ? new JsonArray() : output?["delivered_corrections"], now);
-            store.SaveWalk(w with
+            DeliveredResult told = null!;
+            store.UpdateWalk(w =>
             {
-                CrawlRequests = [.. w.CrawlRequests.Concat(crawl).Distinct()],
-                Stances = Guard.AddStances(w.Stances, output?["stances"], now),
-                OwnerCorrections = told.Ledger,
+                // 伝えたものは台帳から消さず、渡した印を付ける (次の内省で「渡した」と見せてから落とす)。
+                // 返事が空なら、何も渡っていない
+                told = Guard.MarkDelivered(w.OwnerCorrections, empty ? new JsonArray() : output?["delivered_corrections"], now);
+                return w with
+                {
+                    CrawlRequests = [.. w.CrawlRequests.Concat(crawl).Distinct()],
+                    Stances = Guard.AddStances(w.Stances, output?["stances"], now),
+                    OwnerCorrections = told.Ledger,
+                };
             });
             var reply = Js.Trim(Js.JsStringOr(output?["reply"], ""));
             if (reply == "") reply = "返事を作れなかった(頭が 2 回続けて空の返事を返した)。もう一度話しかけてください。";

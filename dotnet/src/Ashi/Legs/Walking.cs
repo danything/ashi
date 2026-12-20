@@ -174,7 +174,7 @@ public static partial class Walking
         var left = Guard.Allowance(store.Budget(today), cfg);
         DateTimeOffset SleepUntil(DateTimeOffset wakeAt)
         {
-            store.SaveWalk(store.Walk() with { SleepingUntil = Time.Iso(wakeAt) });
+            store.UpdateWalk(ww => ww with { SleepingUntil = Time.Iso(wakeAt) });
             return wakeAt;
         }
         if (left <= 0)
@@ -191,7 +191,7 @@ public static partial class Walking
         // 前の歩みで頭が読みたいと言った足跡を読む (GET だけ。頭は呼ばないので予算は使わない)
         if (walk.CrawlRequests.Count > 0)
         {
-            store.SaveWalk(store.Walk() with { CrawlRequests = [] });
+            store.UpdateWalk(ww => ww with { CrawlRequests = [] });
             await Feeds.CrawlRequested(store, walk.CrawlRequests, now, legs.Net, legs.Env, notify, ct);
         }
 
@@ -236,7 +236,7 @@ public static partial class Walking
                     added = got.Count;
                     return Guard.TrimOpenQuestions([.. qs, .. got], cfg);
                 });
-                store.SaveWalk(store.Walk() with { LastProfileStep = Math.Max(1, walk.Steps), ProfiledMaterials = materials });
+                store.UpdateWalk(ww => ww with { LastProfileStep = Math.Max(1, walk.Steps), ProfiledMaterials = materials });
                 store.Log("profiled", new JsonObject
                 {
                     ["ownerUpdated"] = !string.IsNullOrEmpty(owner),
@@ -295,7 +295,7 @@ public static partial class Walking
                     return Guard.TrimOpenQuestions([.. qs, .. got], cfg);
                 });
                 // 問いを考えただけの歩みも 1 歩。テーマの連続はここで切れる
-                store.SaveWalk(store.Walk() with
+                store.UpdateWalk(ww => ww with
                 {
                     Steps = walk.Steps + 1,
                     RecentThemes = [.. new[] { Select.Seeding }.Concat(walk.RecentThemes).Take(20)],
@@ -337,7 +337,8 @@ public static partial class Walking
             if (outcome.WakeAt is { } at) SleepUntil(at);
             return outcome;
         }
-        catch (Exception e)
+        // 止められたときは何も書かずに抜ける (log の failed・sleepingUntil を、終わる途中で書かない)
+        catch (Exception e) when (!ct.IsCancellationRequested)
         {
             if (e is HeadException he)
             {
@@ -388,7 +389,7 @@ public static partial class Walking
         // 見つけた型が世界の側のものか、自己記述が探させたものかを、内省でノートを並べて見比べる
         var selfWalks = (store.Walk().SelfWalks ?? 0) + (q.Track == "self" ? 1 : 0);
         var blind = q.Track == "self" && cfg.SelfBlindEvery > 0 && selfWalks % cfg.SelfBlindEvery == 0;
-        if (q.Track == "self") store.SaveWalk(store.Walk() with { SelfWalks = selfWalks });
+        if (q.Track == "self") store.UpdateWalk(ww => ww with { SelfWalks = selfWalks });
         // よそ者の会話から出た確かめの問いは、同じ分野の確かめの問いを束ねて 1 歩で確かめる
         // 内省で一緒に歩く組にした問い。確かめの問いは checked で、ほかは also_answered で返させる
         var mates = Guard.GroupMates(q, store.Walk().WalkGroups, store.Questions());
@@ -428,7 +429,7 @@ public static partial class Walking
                     LastVisitedAt = Time.Iso(now),
                     BlankNotes = (x.BlankNotes ?? 0) + 1,
                 }).ToList());
-            store.SaveWalk(store.Walk() with
+            store.UpdateWalk(ww => ww with
             {
                 Steps = walk.Steps + 1,
                 RecentThemes = [.. new[] { q.Theme }.Concat(walk.RecentThemes).Take(20)],
@@ -534,7 +535,7 @@ public static partial class Walking
             return Guard.TrimOpenQuestions([.. c.Questions, .. got], cfg);
         });
         Guard.AddBridgeIdeas(store, Js.Get(output, "bridge_ideas"), q.Track == "self" ? noteId : null, now);
-        store.SaveWalk(store.Walk() with
+        store.UpdateWalk(ww => ww with
         {
             Steps = walk.Steps + 1,
             RecentThemes = [.. new[] { q.Theme }.Concat(walk.RecentThemes).Take(20)],
@@ -572,8 +573,7 @@ public static partial class Walking
             : "";
         if (q.Origin is null && q.Verify == true && q.Source == "chat" && (correction != "" || ownerNote != ""))
         {
-            var w2 = store.Walk();
-            store.SaveWalk(w2 with
+            store.UpdateWalk(w2 => w2 with
             {
                 OwnerCorrections = Guard.AddOwnerCorrections(
                     w2.OwnerCorrections,

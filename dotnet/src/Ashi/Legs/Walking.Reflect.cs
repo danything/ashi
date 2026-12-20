@@ -189,29 +189,33 @@ public static partial class Walking
         // いまの内省で一度見せたので落とす (足してから落とす。渡したばかりのことを積み直さないため)
         // 取り下げ (重なり・言い過ぎ) は足す前に外す (まとめ直した文が、元の文と近すぎて弾かれないように)。
         // 外したものと断ったものはログに残す
-        var w3 = store.Walk();
-        var taken = Guard.WithdrawCorrections(w3.OwnerCorrections, Js.Get(output, "withdrawn_corrections"));
-        if (taken.Withdrawn.Count > 0 || taken.Refused.Count > 0)
+        // 台帳を読んでから書くまでを錠の中で (話す画面が同じ台帳に印を付けるので)
+        lock (store.Gate)
         {
-            var data = new JsonObject
+            var w3 = store.Walk();
+            var taken = Guard.WithdrawCorrections(w3.OwnerCorrections, Js.Get(output, "withdrawn_corrections"));
+            if (taken.Withdrawn.Count > 0 || taken.Refused.Count > 0)
             {
-                ["withdrawn"] = new JsonArray([.. taken.Withdrawn.Select(c => (JsonNode?)new JsonObject { ["id"] = c.Id, ["at"] = c.At, ["text"] = c.Text })]),
-            };
-            if (taken.Refused.Count > 0) data["refused"] = Js.JArr(taken.Refused);
-            store.Log("corrections-withdrawn", data);
-        }
-        var ownerCorrections = Js.Get(output, "owner_corrections");
-        if ((ownerCorrections is JsonArray oc && oc.Count > 0) || handoffs.Delivered.Count > 0 || taken.Withdrawn.Count > 0)
-        {
-            store.SaveWalk(w3 with
+                var data = new JsonObject
+                {
+                    ["withdrawn"] = new JsonArray([.. taken.Withdrawn.Select(c => (JsonNode?)new JsonObject { ["id"] = c.Id, ["at"] = c.At, ["text"] = c.Text })]),
+                };
+                if (taken.Refused.Count > 0) data["refused"] = Js.JArr(taken.Refused);
+                store.Log("corrections-withdrawn", data);
+            }
+            var ownerCorrections = Js.Get(output, "owner_corrections");
+            if ((ownerCorrections is JsonArray oc && oc.Count > 0) || handoffs.Delivered.Count > 0 || taken.Withdrawn.Count > 0)
             {
-                OwnerCorrections = Guard.DropShownDelivered(
-                    Guard.AddOwnerCorrections(taken.Ledger, ownerCorrections, now, null, null, chats: ownerChats),
-                    handoffs.Delivered.Select(c => c.Id)),
-            });
+                store.SaveWalk(w3 with
+                {
+                    OwnerCorrections = Guard.DropShownDelivered(
+                        Guard.AddOwnerCorrections(taken.Ledger, ownerCorrections, now, null, null, chats: ownerChats),
+                        handoffs.Delivered.Select(c => c.Id)),
+                });
+            }
         }
         var patterns = Guard.AcceptPatterns(Js.Get(output, "patterns"));
-        if (patterns.Count > 0) store.SaveWalk(store.Walk() with { SelfPatterns = patterns });
+        if (patterns.Count > 0) store.UpdateWalk(ww => ww with { SelfPatterns = patterns });
         // 自己記述を何が動かしたか。頭の申告と、実際に変わったかを並べて残す。
         // 変わったのに申告が無ければ「申告なし」として数える (申告も頭の自己申告なので)
         var changes = Guard.AcceptSelfChanges(Js.Get(output, "self_changes"));
@@ -223,7 +227,7 @@ public static partial class Walking
                 ["changes"] = new JsonArray([.. changes.Select(c => (JsonNode?)new JsonObject { ["what"] = c.What, ["trigger"] = c.Trigger, ["basis"] = c.Basis })]),
                 ["undeclared"] = changed && changes.Count == 0,
             });
-        store.SaveWalk(store.Walk() with
+        store.UpdateWalk(ww => ww with
         {
             LastSelf = new LastSelf
             {
@@ -279,8 +283,7 @@ public static partial class Walking
         // 次の一歩は内省のたびに書き直す (古い意図を引きずらない)
         // 付け替えたテーマは歩いた記録にも当てる。古い名前が残ると、同じテーマの歩みが 2 つの名前に
         // 割れて、休ませる判定 (themeWindowMax) がしばらく効かなかった (Ashi の指摘、2026-09-25)
-        var latest = store.Walk();
-        store.SaveWalk(latest with
+        store.UpdateWalk(latest => latest with
         {
             RecentThemes = latest.RecentThemes.Select(t => renames.GetValueOrDefault(t) ?? t).ToList(),
             LastReflectStep = w.Steps,

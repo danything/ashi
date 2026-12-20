@@ -241,9 +241,11 @@ public static partial class Citations
             if (added.Count > 0)
                 store.Log("citation-checks", new JsonObject { ["added"] = new JsonArray([.. added.Select(a => (JsonNode)a)]) });
         }
-        var w = store.Walk();
-        w.CitationStreaks = next;
-        store.SaveWalk(w);
+        store.UpdateWalk(w =>
+        {
+            w.CitationStreaks = next;
+            return w;
+        });
         return added;
     }
 }

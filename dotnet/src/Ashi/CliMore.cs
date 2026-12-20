@@ -58,7 +58,7 @@ public static partial class Cli
                     }
                     try
                     {
-                        store.SaveWalk(store.Walk() with { SleepingUntil = null });
+                        store.UpdateWalk(ww => ww with { SleepingUntil = null });
                         Console.WriteLine(Describe(await Walking.Step(Legs(store))));
                     }
                     finally
@@ -88,6 +88,7 @@ public static partial class Cli
                     {
                         await new Walker(Legs(store), o => Console.WriteLine($"{Loc(Time.Now())} {Describe(o)}")).Run(cts.Token);
                     }
+                    catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
                     finally
                     {
                         walkLock.Release();

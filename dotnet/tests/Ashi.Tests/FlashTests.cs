@@ -46,6 +46,30 @@ public sealed class FlashTests
     }
 
     [TestMethod]
+    public void 短い文がたくさん並んでいても止まる()
+    {
+        var auth = Make("flash-secret-0123456789abcdef-0123456789");
+        var data = new JsonObject { ["errors"] = new JsonArray([.. Enumerable.Range(0, 3000).Select(_ => (JsonNode?)JsonValue.Create("ああ"))]) };
+        var value = Kit.SealFlash(auth, "/settings", data);
+        Assert.IsLessThanOrEqualTo(Kit.FlashMax, value.Length);
+    }
+
+    [TestMethod]
+    public void 切るときにサロゲートペアを割らない()
+    {
+        Assert.AreEqual("", Kit.Halve("ああ"));
+        Assert.AreEqual("あ…", Kit.Halve("あいう"));
+        // "a𠮷b" は 4 文字 (𠮷 が 2 つ)。半分の位置が 𠮷 の前半の後ろなので 1 つ戻す
+        Assert.AreEqual("a…", Kit.Halve("a𠮷b"));
+        var auth = Make("flash-secret-0123456789abcdef-0123456789");
+        var text = string.Concat(Enumerable.Repeat("𠮷野家", 2000));
+        var back = auth.Unseal(Kit.SealFlash(auth, "/x", new JsonObject { ["message"] = text }))!["data"]!["message"]!.GetValue<string>();
+        Assert.EndsWith("…", back);
+        foreach (var (c, i) in back.Select((c, i) => (c, i)))
+            if (char.IsHighSurrogate(c)) Assert.IsTrue(i + 1 < back.Length && char.IsLowSurrogate(back[i + 1]));
+    }
+
+    [TestMethod]
     public void 封ができるかは_SESSION_SECRET_だけで決まる()
     {
         Assert.IsTrue(Make("flash-secret-0123456789abcdef-0123456789").CanSeal());

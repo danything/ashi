@@ -48,7 +48,7 @@ public static class Kit
                 throw new HttpError(405, "Method Not Allowed");
             }
             if (!actions.TryGetValue(ActionName(http.Request), out var action)) throw new HttpError(404, "Not Found");
-            var form = http.Request.HasFormContentType ? await http.Request.ReadFormAsync() : FormCollection.Empty;
+            var form = http.Request.HasFormContentType ? await ReadForm(http.Request) : FormCollection.Empty;
             var result = await action(http, form);
             if (result.Status is >= 200 and < 300)
             {
@@ -63,6 +63,13 @@ public static class Kit
             if (page is RazorSlice slice) slice.StatusCode = result.Status;
             return page;
         });
+    }
+
+    /// <summary>フォームを読む。値・ファイルの上限 (FormOptions) を超えたときの InvalidDataException だけを 413 にする (Bun 版も 413)</summary>
+    private static async Task<IFormCollection> ReadForm(HttpRequest req)
+    {
+        try { return await req.ReadFormAsync(); }
+        catch (InvalidDataException) { throw new HttpError(413, "Payload Too Large"); }
     }
 
     /// <summary>GET だけの道で、ほかの画面へ送る (SvelteKit の load の redirect(303, …))。アクションの結果は to へ預ける</summary>
@@ -102,7 +109,8 @@ public static class Kit
 
     /// <summary>
     /// 結果を封をした値にする。長すぎたら、いちばん長い文を半分に切る (末尾に …) のを収まるまで繰り返す
-    /// (数や真偽はそのまま残るので、結果の要点は出る)。切ったらログに残す
+    /// (数や真偽はそのまま残るので、結果の要点は出る)。切っても縮まない短い文は空にし、
+    /// FlashCuts 回で収まらなければ中身を空にする。切ったらログに残す
     /// </summary>
     public static string SealFlash(Auth auth, string path, JsonObject data)
     {
@@ -110,17 +118,17 @@ public static class Kit
         string Seal() => auth.Seal(new JsonObject { ["path"] = path, ["data"] = copy.DeepClone() });
         var value = Seal();
         if (value.Length <= FlashMax) return value;
-        while (value.Length > FlashMax)
+        for (var i = 0; value.Length > FlashMax; i++)
         {
             var longest = Strings(copy).MaxBy(v => v.GetValue<string>().Length);
             var text = longest?.GetValue<string>() ?? "";
-            if (text.Length <= 1)
+            if (i >= FlashCuts || text.Length == 0)
             {
                 copy = [];
                 value = Seal();
                 break;
             }
-            JsonNode cut = JsonValue.Create(text[..(text.Length / 2)] + "…");
+            JsonNode cut = JsonValue.Create(Halve(text));
             // ReplaceWith<T> は AOT で使えないので、親から差し替える
             if (longest!.Parent is JsonArray arr) arr[longest.GetElementIndex()] = cut;
             else longest.Parent![longest.GetPropertyName()] = cut;
@@ -128,6 +136,18 @@ public static class Kit
         }
         Console.Error.WriteLine($"[ashi] {path} の結果が Cookie に収まらないので切った (封をして {auth.Seal(data.DeepClone()).Length} 字)");
         return value;
+    }
+
+    /// <summary>切る回数の上限 (短い文がたくさん並んでいても止まるように)</summary>
+    public const int FlashCuts = 64;
+
+    /// <summary>文を半分にして … を付ける。2 字以下は切っても縮まないので空にする。サロゲートペアは割らない</summary>
+    public static string Halve(string text)
+    {
+        if (text.Length <= 2) return "";
+        var n = text.Length / 2;
+        if (char.IsHighSurrogate(text[n - 1])) n--;
+        return text[..n] + "…";
     }
 
     private static List<JsonValue> Strings(JsonNode? node) => node switch
@@ -174,14 +194,12 @@ public static class Kit
             AllowStatusCode404Response = true,
             // 画面の道が投げる HttpError は想定どおりの返事なので、エラーとして記録しない
             // 本文が上限 (BODY_SIZE_LIMIT) を超えたのも、送り手の誤りなので記録しない
-            SuppressDiagnosticsCallback = c => c.Exception is HttpError or BadHttpRequestException or InvalidDataException,
+            SuppressDiagnosticsCallback = c => c.Exception is HttpError or BadHttpRequestException,
             ExceptionHandler = http => http.Features.Get<IExceptionHandlerFeature>()?.Error switch
             {
                 HttpError e => WriteError(http, e.Status, e.Message),
                 // Kestrel の本文の上限 (413) など。Bun 版も 413 Payload Too Large
                 BadHttpRequestException e => WriteError(http, e.StatusCode, e.StatusCode == 413 ? "Payload Too Large" : ReasonPhrase(e.StatusCode)),
-                // フォームの値・ファイルの上限 (FormOptions)
-                InvalidDataException => WriteError(http, 413, "Payload Too Large"),
                 _ => WriteError(http, 500, "Internal Error"),
             },
         });

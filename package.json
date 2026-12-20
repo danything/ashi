@@ -11,7 +11,7 @@
     "check": "svelte-kit sync && bun check --runExternalCode"
   },
   "devDependencies": {
-    "3d-force-graph": "^1.81.0",
+    "3d-force-graph": "^1.81.2",
     "@anthropic-ai/sdk": "^1.23.0",
     "@picocss/pico": "^2.1.1",
     "@sveltejs/adapter-bun": "^1.0.3",

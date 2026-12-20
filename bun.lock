@@ -4,7 +4,7 @@
   "workspaces": {
     "": {
       "devDependencies": {
-        "3d-force-graph": "^1.81.0",
+        "3d-force-graph": "^1.81.2",
         "@anthropic-ai/sdk": "^1.23.0",
         "@picocss/pico": "^2.1.1",
         "@sveltejs/adapter-bun": "^1.0.3",
@@ -24,7 +24,7 @@
     },
   },
   "packages": {
-    "3d-force-graph": ["3d-force-graph@1.81.0", "", { "dependencies": { "accessor-fn": "1", "kapsule": "^1.16", "three": ">=0.179 <1", "three-forcegraph": "^1.44", "three-render-objects": "^1.46" } }, "sha512-asCV1edNX3A07MvnG4lP4C8fylGGJWtkAaE6BEKYnoQfs8Zaqpv78vPk8umoXoTt/2dZxsibPEzPBC1KaYW/NA=="],
+    "3d-force-graph": ["3d-force-graph@1.81.2", "", { "dependencies": { "accessor-fn": "1", "kapsule": "^1.16", "three": ">=0.179 <1", "three-forcegraph": "^1.44", "three-render-objects": "^1.46" } }, "sha512-uLYiKPHcAkXfMPEgN2CM3DlagaODAZSeQ/KIVZ55zx1DkoeNGyuJ3SCOtAfhGESMpRVN8RKItmcktSApXOqW9Q=="],
 
     "@anthropic-ai/sdk": ["@anthropic-ai/sdk@1.23.0", "", { "dependencies": { "@opentelemetry/api": "^1.4.1", "json-schema-to-ts": "^3.1.1", "standardwebhooks": ">=1.0.0 <1.4.0" }, "peerDependencies": { "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["zod"], "bin": { "anthropic-ai-sdk": "bin/cli" } }, "sha512-R0eEORr+MLywbXVkUHniDBcCpsan3kLsBrgTS9UUkrCXpO63ZNkN45CfbfRYGZQb47bg2tsBkjYESmUgxJad9A=="],
 

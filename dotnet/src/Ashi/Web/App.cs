@@ -36,6 +36,8 @@ public static partial class App
         var port = Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } p ? p : "3000";
         var host = Environment.GetEnvironmentVariable("HOST") is { Length: > 0 } h ? h : "0.0.0.0";
         builder.WebHost.UseUrls($"http://{(host.Contains(':') ? $"[{host}]" : host)}:{port}");
+        // 止めるとき、流れている要求を待つ上限 (Bun 版の SHUTDOWN_TIMEOUT=10 と同じ。Pod の猶予 30 秒の中で歩みの片付けも済むように)
+        builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(10));
         // 受け取る本文の上限 (Bun 版と同じ BODY_SIZE_LIMIT。/owner の材料・X のアーカイブ)
         BodySize.Apply(builder, BodySize.Parse(Environment.GetEnvironmentVariable("BODY_SIZE_LIMIT")));
         builder.Logging.ClearProviders();

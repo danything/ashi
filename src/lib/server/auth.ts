@@ -222,9 +222,16 @@ export async function finishLogin(
   return admit(claimsOf(body.id_token), pending.nonce);
 }
 
-/** ログイン後の戻り先。同じサイトの中だけ */
+/**
+ * ログイン後の戻り先。同じサイトの中だけ。ブラウザは Location の中のタブ・改行を落とすので
+ * "/\t/evil.example" は "//evil.example" へ飛ぶ。制御文字があれば戻さない
+ */
 export function safeTo(to: string | null | undefined): string {
-  return to?.startsWith("/") && !to.startsWith("//") && !to.startsWith("/\\")
+  return to?.startsWith("/") &&
+    !to.startsWith("//") &&
+    !to.startsWith("/\\") &&
+    // oxlint-disable-next-line no-control-regex
+    !/[\u0000-\u001f\u007f]/.test(to)
     ? to
     : "/";
 }

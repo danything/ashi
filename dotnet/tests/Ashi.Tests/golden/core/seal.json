@@ -1,0 +1,34 @@
+{
+  "secret": "golden-secret-0123456789abcdef-0123456789",
+  "values": [
+    {
+      "value": {
+        "a": 1
+      },
+      "token": "eyJhIjoxfQ.IeyddKM4AKRWxydLqA-H3YwAZyvyqX2RFDwc4l_LSog"
+    },
+    {
+      "value": {
+        "s": "日本語 & <tag> \"q\""
+      },
+      "token": "eyJzIjoi5pel5pys6KqeICYgPHRhZz4gXCJxXCIifQ.ThtzixI8rlstJHVpdAH3RSeK2UUZYZvWrfenFVkaVwM"
+    },
+    {
+      "value": {
+        "sub": "user-1",
+        "name": "持ち主",
+        "email": null
+      },
+      "token": "eyJzdWIiOiJ1c2VyLTEiLCJuYW1lIjoi5oyB44Gh5Li7IiwiZW1haWwiOm51bGx9.gtJtIWKvAANP5jnOAUUGhIHkqHCY4ogCPugQUpQx7QI"
+    }
+  ],
+  "session": {
+    "user": {
+      "sub": "user-1",
+      "name": "持ち主",
+      "email": null
+    },
+    "now": 1700000000000,
+    "token": "eyJzdWIiOiJ1c2VyLTEiLCJuYW1lIjoi5oyB44Gh5Li7IiwiZW1haWwiOm51bGwsImV4cCI6MTcwMDA0MzIwMDAwMH0.jsG6O7OZKVZt6gZMBTMgkGtD5-AWDLvF4XtauaqJ4fg"
+  }
+}

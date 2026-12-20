@@ -1,0 +1,105 @@
+using System.Text.RegularExpressions;
+using Ashi.Core;
+
+namespace Ashi.Web;
+
+/// <summary>
+/// 画面のサーバー。歩みも同じプロセスで回す (状態ファイルを 2 つのプロセスで書き合わないため)。
+/// PORT (既定 3000)・HOST (既定 0.0.0.0) で待ち受ける (Bun 版の adapter-bun と同じ名前)
+/// </summary>
+public static partial class App
+{
+    public static async Task<int> Start(string[] args)
+    {
+        // TZ の表が無ければ、画面でも CLI でも日の区切りがずれるので、どちらでも先に確かめる
+        Time.EnsureZone(Environment.GetEnvironmentVariable);
+        if (args.Length > 0) return await Cli.Run(args);
+        var app = Build(args);
+        await app.RunAsync();
+        return 0;
+    }
+
+    [GeneratedRegex(@"^/(login|auth/(login|callback)|health|healthz)\z")]
+    private static partial Regex PublicPath();
+
+    /// <summary>フォームが送れる形 (SvelteKit の is_form_content_type と同じ。中身の形が無いものも含む)</summary>
+    private static bool FormLike(string? contentType)
+    {
+        var t = (contentType ?? "").Split(';')[0].Trim().ToLowerInvariant();
+        return t is "" or "application/x-www-form-urlencoded" or "multipart/form-data" or "text/plain" or "application/x-sveltekit-formdata";
+    }
+
+    public static WebApplication Build(string[] args)
+    {
+        var builder = WebApplication.CreateSlimBuilder(args);
+        var port = Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } p ? p : "3000";
+        var host = Environment.GetEnvironmentVariable("HOST") is { Length: > 0 } h ? h : "0.0.0.0";
+        builder.WebHost.UseUrls($"http://{(host.Contains(':') ? $"[{host}]" : host)}:{port}");
+        builder.Logging.ClearProviders();
+        builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
+        builder.Services.AddHttpClient();
+        builder.Services.AddSingleton(sp => new Auth(Environment.GetEnvironmentVariable, () => sp.GetRequiredService<IHttpClientFactory>().CreateClient("auth")));
+        builder.Services.AddSingleton(_ => new Store(Path.GetFullPath(Environment.GetEnvironmentVariable("ASHI_HOME") is { Length: > 0 } home ? home : "data")));
+
+        var app = builder.Build();
+        var store = app.Services.GetRequiredService<Store>();
+        if (!store.Exists()) store.Init();
+        // 前の版の設定 (環境変数・settings.json) を一度だけ ashi.json に取り込む。以後は画面の「設定」だけ
+        switch (store.ImportLegacyConfig())
+        {
+            case ("imported", var from):
+                Console.WriteLine($"[ashi] 設定を ashi.json に取り込んだ: {string.Join('・', from)}");
+                break;
+            case ("ignored", var from):
+                Console.Error.WriteLine($"[ashi] {string.Join('・', from)} は取り込み済みで、もう読んでいない。設定は画面の「設定」で変える。環境変数は消してよい");
+                break;
+        }
+        var auth = app.Services.GetRequiredService<Auth>();
+        if (!auth.Configured()) Console.Error.WriteLine("ENTRA_* か SESSION_SECRET が空です。誰もログインできません");
+
+        // よそのサイトからのフォームの送信は断る (SvelteKit の CSRF の確かめと同じ。ログインの門より先)。
+        // POST・PUT・PATCH・DELETE で、フォームが送れる形なら、Origin が https://<Host> と一致するときだけ通す
+        app.Use(async (ctx, next) =>
+        {
+            var req = ctx.Request;
+            if ((HttpMethods.IsPost(req.Method) || HttpMethods.IsPut(req.Method) || HttpMethods.IsPatch(req.Method) || HttpMethods.IsDelete(req.Method))
+                && FormLike(req.ContentType)
+                && req.Headers.Origin.ToString() != AuthEndpoints.Origin(ctx))
+            {
+                await AuthEndpoints.Text(ctx, 403, $"Cross-site {req.Method} form submissions are forbidden", json: true);
+                return;
+            }
+            await next();
+        });
+
+        // ログイン無しで開けるのは、ログインの画面と Entra からの戻り、health だけ
+        app.Use(async (ctx, next) =>
+        {
+            var user = auth.ResolveSession(ctx.Request.Cookies[Auth.SessionCookie], Time.Now());
+            ctx.Items["user"] = user;
+            if (!PublicPath().IsMatch(ctx.Request.Path.Value ?? "") && user is null)
+            {
+                var wantsHtml = ctx.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.Ordinal);
+                if (ctx.Request.Method != "GET" || !wantsHtml)
+                {
+                    await AuthEndpoints.Text(ctx, 401, "login required");
+                    return;
+                }
+                ctx.Response.Redirect($"/login?to={Uri.EscapeDataString(ctx.Request.Path + ctx.Request.QueryString)}");
+                return;
+            }
+            // 中身は持ち主の頭の中なので、どこにもキャッシュさせない
+            ctx.Response.OnStarting(() =>
+            {
+                ctx.Response.Headers.CacheControl = "private, no-store";
+                return Task.CompletedTask;
+            });
+            await next();
+        });
+
+        app.MapGet("/health", () => Results.Text("ok"));
+        app.MapGet("/healthz", () => Results.Text("ok"));
+        AuthEndpoints.Map(app, auth);
+        return app;
+    }
+}

@@ -1,0 +1,1261 @@
+[
+  {
+    "input": null,
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {},
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeStreakLimit": 3,
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "selfBlindEvery": 5,
+      "ownerCorrections": "relevant",
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "head": "claude-code",
+      "model": "",
+      "effort": "nope",
+      "maxStepsPerDay": 2.5
+    },
+    "output": {
+      "head": "claude-code",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 3,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "maxStepsPerDay": "7",
+      "budget": {
+        "dailyUsd": 3,
+        "stepUsd": 10
+      }
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 3,
+        "stepUsd": 3
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "budget": {
+        "dailyUsd": -1
+      },
+      "sleep": {
+        "minMinutes": 600,
+        "maxMinutes": 5
+      }
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 0,
+        "stepUsd": 0
+      },
+      "sleep": {
+        "minMinutes": 600,
+        "maxMinutes": 600
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "sleep": {
+        "minMinutes": 0.5
+      },
+      "themeWindow": 1000000000,
+      "verifyBatch": 3.5
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 1,
+        "maxMinutes": 360
+      },
+      "themeWindow": 100,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 4,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "detourRate": 1.5,
+      "ownerShare": -0.2,
+      "feedMinHours": null
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 1,
+      "ownerShare": 0,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "feeds": [
+        {
+          "kind": "rss",
+          "target": "https://a.example/feed"
+        },
+        {
+          "kind": "rss",
+          "target": "https://a.example/feed"
+        },
+        {
+          "id": "g",
+          "kind": "github",
+          "target": "danything",
+          "title": "GH"
+        },
+        {
+          "kind": "mastodon",
+          "target": "x"
+        },
+        {
+          "kind": "x",
+          "target": ""
+        },
+        null,
+        {
+          "id": "f",
+          "kind": "forgejo",
+          "target": "doa",
+          "title": 3
+        }
+      ]
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [
+        {
+          "id": "rss:https://a.example/feed",
+          "kind": "rss",
+          "target": "https://a.example/feed"
+        },
+        {
+          "id": "g",
+          "kind": "github",
+          "target": "danything",
+          "title": "GH"
+        },
+        {
+          "id": "f",
+          "kind": "forgejo",
+          "target": "doa"
+        }
+      ],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "feeds": "nope",
+      "news": {
+        "feeds": ["https://n.example", "ftp://x", 3, "http://m"]
+      }
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": ["https://n.example", "http://m"],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "news": {
+        "enabled": false,
+        "everyHours": 0,
+        "keepDays": 99
+      }
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": false,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 1,
+        "keepDays": 30
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "x": {
+        "enabled": true,
+        "dailyUsd": 1000,
+        "maxPostsPerDay": 0.4,
+        "mentionsEveryMinutes": 1
+      }
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": true,
+        "dailyUsd": 100,
+        "maxPostsPerDay": 0,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 5
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "stranger": {
+        "enabled": false,
+        "model": "gpt-5",
+        "turns": 9
+      }
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": false,
+        "model": "claude-sonnet-5-5",
+        "turns": 6
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "stranger": {
+        "model": "claude-sonnet-5"
+      }
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "ownerCorrections": "first",
+      "selfBlindEvery": 0,
+      "maxNewQuestions": 30
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "first",
+      "selfBlindEvery": 0,
+      "maxNewQuestions": 20,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "allowWeb": "yes",
+      "fetch": {
+        "maxBytes": 10,
+        "timeoutMs": 1000000000
+      }
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 1000,
+        "timeoutMs": 120000
+      }
+    }
+  },
+  {
+    "input": {
+      "maxOpenQuestions": 0.5,
+      "maxToolRounds": -3,
+      "reflectEvery": 2.4999,
+      "profileEvery": 2.5
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 3,
+      "reflectEvery": 2,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 1,
+      "maxToolRounds": 0,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "input": {
+      "unknownField": 1,
+      "budget": {
+        "extra": true
+      }
+    },
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 30,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 2,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 3,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 12,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  }
+]

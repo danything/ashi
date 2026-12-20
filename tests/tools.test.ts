@@ -107,7 +107,7 @@ describe("fetch_url", () => {
 describe("safeGet", () => {
   const resolve = async () => ["93.184.216.34"];
   const cfg = { fetch: { maxBytes: 1000, timeoutMs: 1000 } };
-  test("転送で別の host へ移ったら、鍵(authorization)を外す。同じ host なら付けたまま", async () => {
+  test("転送で別の先(scheme・host・port)へ移ったら、鍵(authorization)を外す。同じ先なら付けたまま", async () => {
     const seen: (string | undefined)[] = [];
     const fake = (async (u: URL, init: RequestInit) => {
       seen.push((init.headers as Record<string, string>).authorization);
@@ -119,7 +119,12 @@ describe("safeGet", () => {
       if (u.pathname === "/b")
         return new Response(null, {
           status: 302,
-          headers: { location: "https://other.example/c" },
+          headers: { location: "http://api.example.com/c" },
+        });
+      if (u.pathname === "/c")
+        return new Response(null, {
+          status: 302,
+          headers: { location: "https://other.example/d" },
         });
       return new Response("ok", { headers: { "content-type": "text/plain" } });
     }) as unknown as typeof fetch;
@@ -130,7 +135,7 @@ describe("safeGet", () => {
       { authorization: "Bearer k" },
     );
     expect(r.body).toBe("ok");
-    expect(seen).toEqual(["Bearer k", "Bearer k", undefined]);
+    expect(seen).toEqual(["Bearer k", "Bearer k", undefined, undefined]);
   });
 });
 

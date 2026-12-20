@@ -216,6 +216,45 @@ public static partial class X
         return res;
     }
 
+    /// <summary>トークンの更新は 1 回ずつ (X の refresh token は 1 回使うと無効になるので、2 本で同時に使うと切れる)</summary>
+    private static readonly SemaphoreSlim RefreshGate = new(1, 1);
+
+    /// <summary>
+    /// トークンを更新する。待っている間に別の呼び出しが更新していて、まだ期限内ならそれを使う。
+    /// 書くのはトークンの 3 項目だけ (間に進んだ lastMentionId などを巻き戻さない)
+    /// </summary>
+    private static async Task<XAccount> Refresh(Store store, XAccount used, DateTimeOffset now, Func<string, string?> e, HttpClient http)
+    {
+        await RefreshGate.WaitAsync();
+        try
+        {
+            var cur = store.XAccount() ?? throw new XException("X のアカウントがつながっていない", 0);
+            if (cur.AccessToken != used.AccessToken && Time.Ms(cur.ExpiresAt) - Time.Ms(now) >= 60_000) return cur;
+            var t = await Token([
+                new("grant_type", "refresh_token"),
+                new("refresh_token", cur.RefreshToken),
+                new("client_id", e("X_CLIENT_ID") ?? ""),
+            ], e, http);
+            var access = Js.Str(t["access_token"]);
+            if (string.IsNullOrEmpty(access))
+                throw new XException($"X のトークンを更新できない。/x からつなぎ直す({Js.Str(t["error"]) ?? "理由なし"})", 401);
+            var refresh = Js.Str(t["refresh_token"]);
+            var expires = Time.Iso(now.AddMilliseconds(ExpiresIn(t) * 1000));
+            XAccount? saved = null;
+            store.UpdateXAccount(c => saved = (c ?? cur) with
+            {
+                AccessToken = access,
+                RefreshToken = refresh ?? (c ?? cur).RefreshToken,
+                ExpiresAt = expires,
+            });
+            return saved!;
+        }
+        finally
+        {
+            RefreshGate.Release();
+        }
+    }
+
     /// <summary>トークン付きで X を呼ぶ。401 ならリフレッシュして 1 回だけやり直す。method は GET / POST / DELETE</summary>
     public static async Task<JsonNode> Call(
         Store store, HttpMethod method, string path, JsonNode? body, DateTimeOffset now,
@@ -231,21 +270,7 @@ public static partial class X
         {
             if (res is null || (int)res.StatusCode == 401)
             {
-                var t = await Token([
-                    new("grant_type", "refresh_token"),
-                    new("refresh_token", account.RefreshToken),
-                    new("client_id", e("X_CLIENT_ID") ?? ""),
-                ], e, http);
-                var access = Js.Str(t["access_token"]);
-                if (string.IsNullOrEmpty(access))
-                    throw new XException($"X のトークンを更新できない。/x からつなぎ直す({Js.Str(t["error"]) ?? "理由なし"})", 401);
-                account = account with
-                {
-                    AccessToken = access,
-                    RefreshToken = Js.Str(t["refresh_token"]) ?? account.RefreshToken,
-                    ExpiresAt = Time.Iso(now.AddMilliseconds(ExpiresIn(t) * 1000)),
-                };
-                store.SaveXAccount(account);
+                account = await Refresh(store, account, now, e, http);
                 res?.Dispose();
                 res = await Send(http, method, path, body, account.AccessToken);
             }

@@ -192,8 +192,11 @@ public sealed partial class Store(string home)
 
     private JsonNode? ReadNode(string name) => File.Exists(P(name)) ? JsonNode.Parse(ReadText(name)) : null;
 
-    private void AppendLine(string name, string line) =>
-        File.AppendAllText(P(name), line + "\n", new UTF8Encoding(false));
+    // Unix の .NET の追記は O_APPEND ではないので、別のスレッドの行が重なりうる。錠の中で書く
+    private void AppendLine(string name, string line)
+    {
+        lock (_gate) File.AppendAllText(P(name), line + "\n", new UTF8Encoding(false));
+    }
 
     // ---- 中身
 
@@ -607,6 +610,12 @@ public sealed partial class Store(string home)
     /// 残すもの: コア原則・設定・持ち主の地図と材料・改善案・弾かれたこと・今日の予算
     /// </summary>
     public string ResetLearning(DateTimeOffset now)
+    {
+        // 移している間に、別のスレッドが同じファイルを書かないように
+        lock (_gate) return ResetLearningLocked(now);
+    }
+
+    private string ResetLearningLocked(DateTimeOffset now)
     {
         var stamp = Time.Iso(now).Replace(':', '-').Replace('.', '-');
         var dir = Path.Combine("archive", stamp);

@@ -228,8 +228,9 @@ export async function safeGet(
   let url = trusted
     ? trustedUrl(raw)
     : await assertPublicUrl(raw, deps.resolve);
-  // 鍵(authorization)は最初の先にだけ送る。転送で別の host へ移ったら外す
-  const origin = url.host;
+  // 鍵(authorization)は最初の先(scheme・host・port)にだけ送る。転送で別の先へ移ったら外す
+  // (https から http への転送で、鍵が平文で流れないように)
+  const origin = url.origin;
   for (let hop = 0; hop <= 5; hop++) {
     const res = await doFetch(url, {
       method: "GET",
@@ -238,7 +239,7 @@ export async function safeGet(
         "user-agent": "ashi (+https://github.com/danything/ashi)",
         accept:
           "text/*, application/json, application/xml, application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, */*;q=0.5",
-        ...(url.host === origin
+        ...(url.origin === origin
           ? headers
           : Object.fromEntries(
               Object.entries(headers).filter(

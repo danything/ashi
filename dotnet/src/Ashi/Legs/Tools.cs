@@ -291,8 +291,10 @@ public static partial class Tools
             Timeout = Timeout.InfiniteTimeSpan,
         };
         var url = trusted ? TrustedUrl(raw) : await AssertPublicUrl(raw, deps.Resolve);
-        // 鍵 (authorization) は最初の先にだけ送る。転送で別の host へ移ったら外す
-        var origin = Js.Host(url);
+        // 鍵 (authorization) は最初の先 (scheme・host・port) にだけ送る。転送で別の先へ移ったら外す
+        // (https から http への転送で、鍵が平文で流れないように)
+        static string Origin(Uri u) => $"{u.Scheme}://{Js.Host(u)}";
+        var origin = Origin(url);
         for (var hop = 0; hop <= 5; hop++)
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -304,7 +306,7 @@ public static partial class Tools
             };
             if (headers is not null)
                 foreach (var (k, v) in headers) all[k] = v;
-            if (Js.Host(url) != origin) all.Remove("authorization");
+            if (Origin(url) != origin) all.Remove("authorization");
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             foreach (var (k, v) in all) req.Headers.TryAddWithoutValidation(k, v);
             using var res = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);

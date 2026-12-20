@@ -39,6 +39,13 @@ export function isPrivateAddress(ip: string): boolean {
     // IPv4 を包んだ形は中の v4 で判定する
     const mapped = s.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
     if (mapped?.[1]) return isPrivateAddress(mapped[1]);
+    // URL は [::ffff:127.0.0.1] を [::ffff:7f00:1] に書き換えるので、16 進の形も中の v4 で見る
+    const hex = s.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (hex?.[1] && hex[2]) {
+      const hi = parseInt(hex[1], 16);
+      const lo = parseInt(hex[2], 16);
+      return isPrivateAddress(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    }
     return (
       s === "::" ||
       s === "::1" ||

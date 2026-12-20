@@ -22,6 +22,9 @@ describe("isPrivateAddress", () => {
     ["fd00::1", true],
     ["fe80::1", true],
     ["::ffff:127.0.0.1", true],
+    ["::ffff:7f00:1", true],
+    ["::ffff:a00:1", true],
+    ["::ffff:808:808", false],
     ["8.8.8.8", false],
     ["2001:4860:4860::8888", false],
   ])("%s → %p", (ip, want) => {

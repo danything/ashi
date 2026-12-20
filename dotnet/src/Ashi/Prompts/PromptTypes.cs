@@ -85,6 +85,14 @@ public sealed record ConversationMessage
 /// <summary>X の会話を頭に見せる形</summary>
 public sealed record ConversationView
 {
+    /// <summary>状態の会話 (conversations.json) から、プロンプトに渡す形へ</summary>
+    public static ConversationView Of(Core.XConversation c) => new()
+    {
+        Id = c.Id,
+        Messages = c.Messages.Select(m => new ConversationMessage { Id = m.Id, Username = m.Username, Text = m.Text, ByAshi = m.ByAshi }).ToList(),
+        Pending = c.Pending,
+    };
+
     public string Id { get; set; } = "";
     public List<ConversationMessage> Messages { get; set; } = [];
     public List<string> Pending { get; set; } = [];

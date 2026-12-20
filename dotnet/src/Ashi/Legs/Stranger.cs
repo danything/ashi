@@ -257,8 +257,8 @@ public static partial class Stranger
                         .Select(q => kind is not null ? q with { Verify = true, VerifyKind = kind } : q with { Verify = true }));
                 }
                 // 総称・全称・確度の語を含む主張には印を付ける (あとで誤りの率を印の有無で数える)
-                Put(Guard.ClaimQuestions(claims.Where(c => !Style.Sweeping.IsMatch(c)).ToList(), $"{field}の話し相手に"));
-                Put(Guard.ClaimQuestions(claims.Where(c => Style.Sweeping.IsMatch(c)).ToList(), $"{field}の話し相手に"), "sweeping");
+                Put(Guard.ClaimQuestions(claims.Where(c => !Style.Sweeping().IsMatch(c)).ToList(), $"{field}の話し相手に"));
+                Put(Guard.ClaimQuestions(claims.Where(c => Style.Sweeping().IsMatch(c)).ToList(), $"{field}の話し相手に"), "sweeping");
                 Put(Guard.ClaimQuestions(pushedBack, "", $"{field}の話し相手に言って、押し返されたこと"), "pushback");
                 foreach (var r in asked)
                 {
@@ -300,9 +300,9 @@ public static partial class Stranger
                     $"{d.Field}の会話({ReplaceFirstT(XShared.Slice(d.At, 5, 16))})",
                     string.Join("\n", d.Turns.Where(t => t.By == "ashi").Select(t => t.Text)))),
         ];
-        var carried = Style.CarriedPhrases(ashiTexts, sources);
+        var carried = Style.CarriedPhrases(ashiTexts, sources).Select(c => new CarriedPhrase { Reply = c.Reply, Phrase = c.Phrase, From = c.From }).ToList();
         // 文字が少し違っても、返事の文の冒頭が自己記述の行に近ければ拾う (0d80a74d)
-        var carriedNear = Style.NearOpenings(ashiTexts, store.Self());
+        var carriedNear = Style.NearOpenings(ashiTexts, store.Self()).Select(c => new CarriedNear { Reply = c.Reply, Sentence = c.Sentence, Line = c.Line, Lead = c.Lead }).ToList();
         // 型の言葉は、全部の返事についても数える (最初の返事だけだと、後の返事に並べた型が見えなかった)
         var byReply = Guard.PatternsByReply(turns, store.Walk().SelfPatterns ?? []);
         var dialogue = new Dialogue

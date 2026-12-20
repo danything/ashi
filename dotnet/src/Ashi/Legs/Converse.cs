@@ -91,7 +91,7 @@ public static class Converse
             {
                 Task = "converse",
                 System = Prompts.System(store.Core(), store.Self(), store.Owner()),
-                Prompt = Prompts.ConversePrompt(waiting, remaining, News.NewsBlock(store.News().Items)),
+                Prompt = Prompts.ConversePrompt(waiting.Select(ConversationView.Of).ToList(), remaining, News.NewsBlock(store.News().Items)),
                 Schema = Prompts.ConverseSchema,
                 MaxCostUsd = left,
             });

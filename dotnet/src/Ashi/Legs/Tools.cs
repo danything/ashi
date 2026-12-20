@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Ashi.Core;
@@ -57,46 +58,45 @@ public sealed class FetchWatch
 /// </summary>
 public static partial class Tools
 {
-    /// <summary>手元のネットワークや自分自身を覗かせない</summary>
-    public static bool IsPrivateAddress(string ip)
-    {
-        var v = Js.IsIP(ip);
-        if (v == 4)
-        {
-            var parts = ip.Split('.');
-            var a = int.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture);
-            var b = int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
-            return a == 0 ||
-                a == 10 ||
-                a == 127 ||
-                (a == 100 && b >= 64 && b <= 127) ||
-                (a == 169 && b == 254) ||
-                (a == 172 && b >= 16 && b <= 31) ||
-                (a == 192 && b == 168) ||
-                (a == 198 && (b == 18 || b == 19)) ||
-                a >= 224;
-        }
-        if (v == 6)
-        {
-            var s = ip.ToLowerInvariant();
-            // IPv4 を包んだ形は中の v4 で判定する
-            var mapped = MappedV4().Match(s);
-            if (mapped.Success) return IsPrivateAddress(mapped.Groups[1].Value);
-            return s == "::" ||
-                s == "::1" ||
-                s.StartsWith("fc", StringComparison.Ordinal) ||
-                s.StartsWith("fd", StringComparison.Ordinal) ||
-                s.StartsWith("fe8", StringComparison.Ordinal) ||
-                s.StartsWith("fe9", StringComparison.Ordinal) ||
-                s.StartsWith("fea", StringComparison.Ordinal) ||
-                s.StartsWith("feb", StringComparison.Ordinal) ||
-                s.StartsWith("ff", StringComparison.Ordinal);
-        }
-        return true;
-    }
+    /// <summary>手元のネットワークや自分自身を覗かせない。IP として読めないものも止める</summary>
+    public static bool IsPrivateAddress(string ip) =>
+        Js.IsIP(ip) == 0 || !IPAddress.TryParse(ip, out var a) || IsPrivateAddress(a);
 
-    [GeneratedRegex(@"^::ffff:([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)\z")]
-    private static partial Regex MappedV4();
+    /// <summary>
+    /// 表記に依らず、バイトで見る。v4 を包んだ形 (::ffff:0:0/96・::/96・NAT64 の 64:ff9b::/96・6to4 の 2002::/16) は
+    /// 中の v4 で判定する
+    /// </summary>
+    public static bool IsPrivateAddress(IPAddress addr)
+    {
+        if (addr.IsIPv4MappedToIPv6) addr = addr.MapToIPv4();
+        var b = addr.GetAddressBytes();
+        if (b.Length == 4)
+        {
+            int a0 = b[0], a1 = b[1];
+            return a0 == 0 ||
+                a0 == 10 ||
+                a0 == 127 ||
+                (a0 == 100 && a1 >= 64 && a1 <= 127) ||
+                (a0 == 169 && a1 == 254) ||
+                (a0 == 172 && a1 >= 16 && a1 <= 31) ||
+                (a0 == 192 && a1 == 168) ||
+                (a0 == 198 && (a1 == 18 || a1 == 19)) ||
+                a0 >= 224;
+        }
+        if (b.Length != 16) return true;
+        static IPAddress V4(byte[] x, int at) => new(x.AsSpan(at, 4));
+        // ::/96 (:: と ::1 を含む。中の v4 は 0.0.0.x なので止まる)
+        if (b.AsSpan(0, 12).IndexOfAnyExcept((byte)0) < 0) return IsPrivateAddress(V4(b, 12));
+        // NAT64 (64:ff9b::/96) と、その手元用 (64:ff9b:1::/48)
+        if (b[0] == 0 && b[1] == 0x64 && b[2] == 0xff && b[3] == 0x9b)
+            return (b[4] == 0 && b[5] == 1) || IsPrivateAddress(V4(b, 12));
+        // 6to4
+        if (b[0] == 0x20 && b[1] == 0x02) return IsPrivateAddress(V4(b, 2));
+        return (b[0] & 0xfe) == 0xfc || // fc00::/7
+            (b[0] == 0xfe && (b[1] & 0xc0) == 0x80) || // fe80::/10
+            (b[0] == 0xfe && (b[1] & 0xc0) == 0xc0) || // fec0::/10
+            b[0] == 0xff;
+    }
 
     private static Uri TrustedUrl(string raw)
     {
@@ -204,12 +204,46 @@ public static partial class Tools
         return Task.FromResult($"(PDF {doc.NumberOfPages} ページ)\n\n{text}");
     }
 
-    private static readonly HttpMessageHandler DefaultHandler = new SocketsHttpHandler
+    /// <summary>
+    /// 頭が選んだ先を読む handler。つなぐ直前に名前を引き直し、引けた全部のアドレスが公開されたものか確かめて、
+    /// 確かめたアドレスへ直接つなぐ (確かめた後に名前の答えを手元へ差し替える DNS rebinding を通さない)。
+    /// プロキシを通すと確かめた先とつなぐ先が変わるので使わない
+    /// </summary>
+    private static readonly HttpMessageHandler PublicHandler = new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        AutomaticDecompression = DecompressionMethods.All,
+        UseCookies = false,
+        UseProxy = false,
+        ConnectCallback = ConnectPublic,
+    };
+
+    /// <summary>人が環境変数で決めた宛先 (クラスタの中の Forgejo など) を読む handler。手元のアドレスでもつなぐ</summary>
+    private static readonly HttpMessageHandler TrustedHandler = new SocketsHttpHandler
     {
         AllowAutoRedirect = false,
         AutomaticDecompression = DecompressionMethods.All,
         UseCookies = false,
     };
+
+    private static async ValueTask<Stream> ConnectPublic(SocketsHttpConnectionContext context, CancellationToken ct)
+    {
+        var host = context.DnsEndPoint.Host;
+        var addrs = IPAddress.TryParse(host, out var literal) ? [literal] : await Dns.GetHostAddressesAsync(host, ct);
+        if (addrs.Length == 0 || addrs.Any(IsPrivateAddress))
+            throw new PrivateNetworkException($"手元のネットワークは読まない: {host}");
+        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(addrs, context.DnsEndPoint.Port, ct);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
 
     private const string Accept =
         "text/*, application/json, application/xml, application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, */*;q=0.5";
@@ -252,11 +286,13 @@ public static partial class Tools
         CancellationToken ct = default)
     {
         deps ??= new GetDeps();
-        using var client = new HttpClient(deps.Handler ?? DefaultHandler, disposeHandler: false)
+        using var client = new HttpClient(deps.Handler ?? (trusted ? TrustedHandler : PublicHandler), disposeHandler: false)
         {
             Timeout = Timeout.InfiniteTimeSpan,
         };
         var url = trusted ? TrustedUrl(raw) : await AssertPublicUrl(raw, deps.Resolve);
+        // 鍵 (authorization) は最初の先にだけ送る。転送で別の host へ移ったら外す
+        var origin = Js.Host(url);
         for (var hop = 0; hop <= 5; hop++)
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -268,6 +304,7 @@ public static partial class Tools
             };
             if (headers is not null)
                 foreach (var (k, v) in headers) all[k] = v;
+            if (Js.Host(url) != origin) all.Remove("authorization");
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             foreach (var (k, v) in all) req.Headers.TryAddWithoutValidation(k, v);
             using var res = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);

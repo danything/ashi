@@ -17,6 +17,36 @@ import {
  * 書き込む道具はここに足さないこと(読み取り専用の制約。walk.ts は readOnly でない道具を渡さない)。
  */
 
+/** IPv6 の 16 バイト(:: と末尾の v4 の表記を開く)。読めなければ undefined */
+function v6Bytes(s: string): number[] | undefined {
+  let t = s.split("%")[0] ?? "";
+  const dotted = t.match(/^(.*:)(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (dotted) {
+    const [a, b, c, d] = dotted.slice(2).map(Number) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    t = `${dotted[1]}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const halves = t.split("::");
+  if (halves.length > 2) return undefined;
+  const part = (x: string | undefined) => (x ? x.split(":") : []);
+  const head = part(halves[0]);
+  const tail = part(halves[1]);
+  const fill = 8 - head.length - tail.length;
+  if (halves.length === 1 ? fill !== 0 : fill < 0) return undefined;
+  const groups = [...head, ...Array<string>(fill).fill("0"), ...tail];
+  const out: number[] = [];
+  for (const g of groups) {
+    if (!/^[0-9a-f]{1,4}$/.test(g)) return undefined;
+    const n = parseInt(g, 16);
+    out.push(n >> 8, n & 255);
+  }
+  return out;
+}
+
 /** 手元のネットワークや自分自身を覗かせない */
 export function isPrivateAddress(ip: string): boolean {
   const v = isIP(ip);
@@ -45,6 +75,18 @@ export function isPrivateAddress(ip: string): boolean {
       const hi = parseInt(hex[1], 16);
       const lo = parseInt(hex[2], 16);
       return isPrivateAddress(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    }
+    // NAT64(64:ff9b::/96 と手元用の 64:ff9b:1::/48)と 6to4(2002::/16)は中の v4 で見る
+    const b = v6Bytes(s);
+    if (b) {
+      const v4 = (at: number) => b.slice(at, at + 4).join(".");
+      if (b[0] === 0 && b[1] === 0x64 && b[2] === 0xff && b[3] === 0x9b)
+        return (b[4] === 0 && b[5] === 1) || isPrivateAddress(v4(12));
+      if (b[0] === 0x20 && b[1] === 0x02) return isPrivateAddress(v4(2));
+      // ::/96(:: と ::1 を含む)
+      if (b.slice(0, 12).every((x) => x === 0)) return isPrivateAddress(v4(12));
+      // fec0::/10(古いサイトローカル)
+      if (b[0] === 0xfe && ((b[1] ?? 0) & 0xc0) === 0xc0) return true;
     }
     return (
       s === "::" ||
@@ -186,6 +228,8 @@ export async function safeGet(
   let url = trusted
     ? trustedUrl(raw)
     : await assertPublicUrl(raw, deps.resolve);
+  // 鍵(authorization)は最初の先にだけ送る。転送で別の host へ移ったら外す
+  const origin = url.host;
   for (let hop = 0; hop <= 5; hop++) {
     const res = await doFetch(url, {
       method: "GET",
@@ -194,7 +238,13 @@ export async function safeGet(
         "user-agent": "ashi (+https://github.com/danything/ashi)",
         accept:
           "text/*, application/json, application/xml, application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, */*;q=0.5",
-        ...headers,
+        ...(url.host === origin
+          ? headers
+          : Object.fromEntries(
+              Object.entries(headers).filter(
+                ([k]) => k.toLowerCase() !== "authorization",
+              ),
+            )),
       },
       signal: AbortSignal.timeout(cfg.fetch.timeoutMs),
     });

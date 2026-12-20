@@ -31,10 +31,10 @@ public static partial class Citations
     private const int MaxConflicts = 8;
 
     // 著者 (1〜2 人、「ら」「et al.」付き) のあと、句点や改行を挟まず 25 字以内に年。
-    // \s と \b は JS の範囲 (JsLike.Ws・単語の字は ASCII だけ) に揃える
+    // \s と \b は JS の範囲 (Js.Ws・単語の字は ASCII だけ) に揃える
     [GeneratedRegex(
-        "([A-Z][a-z][A-Za-z'’-]+)(?:," + JsLike.Ws + "*[A-Z]\\.(?:" + JsLike.Ws + "*[A-Z]\\.)*)?(?:" + JsLike.Ws + "*(?:と|・|&|and|,)" + JsLike.Ws +
-        "*([A-Z][a-z][A-Za-z'’-]+))?(" + JsLike.Ws + "*(?:ら|et al\\.?))?[^。\n]{0,25}?(?<![A-Za-z0-9_])((?:19|20)[0-9]{2})(?![A-Za-z0-9_])")]
+        "([A-Z][a-z][A-Za-z'’-]+)(?:," + Js.Ws + "*[A-Z]\\.(?:" + Js.Ws + "*[A-Z]\\.)*)?(?:" + Js.Ws + "*(?:と|・|&|and|,)" + Js.Ws +
+        "*([A-Z][a-z][A-Za-z'’-]+))?(" + Js.Ws + "*(?:ら|et al\\.?))?[^。\n]{0,25}?(?<![A-Za-z0-9_])((?:19|20)[0-9]{2})(?![A-Za-z0-9_])")]
     private static partial Regex Cite();
 
     [GeneratedRegex("査読前|未査読|プレプリント|preprint|working paper", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -46,7 +46,7 @@ public static partial class Citations
     [GeneratedRegex(@"https?://[^\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+")]
     private static partial Regex Url();
 
-    [GeneratedRegex("(?<![A-Za-z0-9_])[A-Z][a-z][A-Za-z'’-]+" + JsLike.B)]
+    [GeneratedRegex("(?<![A-Za-z0-9_])[A-Z][a-z][A-Za-z'’-]+" + Js.B)]
     private static partial Regex Name();
 
     [GeneratedRegex("・| ら")]

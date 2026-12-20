@@ -30,7 +30,7 @@ public static class XStream
     public static async Task<List<string>> EnsureSubscriptions(
         Store store, DateTimeOffset now, Func<string, string?>? env = null, HttpClient? http = null)
     {
-        var e = XShared.Env(env);
+        var e = Js.Env(env);
         http ??= X.DefaultHttp;
         var account = store.XAccount();
         if (account is null) return [];
@@ -46,12 +46,12 @@ public static class XStream
             using var res = await http.SendAsync(req, cts.Token);
             var text = await res.Content.ReadAsStringAsync(cts.Token);
             if (!res.IsSuccessStatusCode)
-                throw new XException($"X {(int)res.StatusCode}: {XShared.Slice(text, 0, 300)}", (int)res.StatusCode);
+                throw new XException($"X {(int)res.StatusCode}: {Js.Slice(text, 0, 300)}", (int)res.StatusCode);
             list = JsonNode.Parse(text);
         }
-        var have = XShared.Arr(list?["data"])
-            .Where(s => XShared.Str(s?["filter"]?["user_id"]) == account.UserId)
-            .Select(s => XShared.Str(s?["event_type"]) ?? "")
+        var have = Js.Arr(list?["data"])
+            .Where(s => Js.Str(s?["filter"]?["user_id"]) == account.UserId)
+            .Select(s => Js.Str(s?["event_type"]) ?? "")
             .ToHashSet();
         var created = new List<string>();
         foreach (var eventType in StreamEvents)
@@ -71,7 +71,7 @@ public static class XStream
     /// <summary>BigInt(s) (読めなければ null)</summary>
     private static BigInteger? JsBigInt(string s)
     {
-        var t = XShared.Trim(s);
+        var t = Js.Trim(s);
         if (t == "") return BigInteger.Zero;
         return BigInteger.TryParse(t, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var v) ? v : null;
     }
@@ -91,18 +91,18 @@ public static class XStream
         var ev = Json.TryParse(line);
         if (ev is null) return false;
         var data = ev is JsonObject ? ev["data"] : null;
-        var type = XShared.Str(data?["event_type"]);
+        var type = Js.Str(data?["event_type"]);
         var p = data?["payload"];
-        var pid = XShared.Str(p?["id"]);
-        var ptext = XShared.Str(p?["text"]);
+        var pid = Js.Str(p?["id"]);
+        var ptext = Js.Str(p?["text"]);
         if (string.IsNullOrEmpty(type) || !StreamEvents.Contains(type) || string.IsNullOrEmpty(pid) || string.IsNullOrEmpty(ptext))
             return false;
-        var author = XShared.Str(p?["author_id"]);
+        var author = Js.Str(p?["author_id"]);
         var account = store.XAccount();
         if (account is null || author == account.UserId) return false;
         X.ChargeX(store, now, X.ReadUsd);
         var convs = store.Conversations();
-        var cid = XShared.Str(p?["conversation_id"]) ?? pid;
+        var cid = Js.Str(p?["conversation_id"]) ?? pid;
         var c = convs.FirstOrDefault(x => x.Id == cid);
         if (c is not null && c.Messages.Any(m => m.Id == pid)) return false;
         if (c is null)
@@ -110,18 +110,18 @@ public static class XStream
             c = new XConversation { Id = cid, Messages = [], Pending = [], LastAt = Time.Iso(now) };
             convs.Add(c);
         }
-        var username = XShared.Str(XShared.Arr(data?["includes"]?["users"])
-            .FirstOrDefault(u => XShared.Str(u?["id"]) == author)?["username"]) ?? "?";
+        var username = Js.Str(Js.Arr(data?["includes"]?["users"])
+            .FirstOrDefault(u => Js.Str(u?["id"]) == author)?["username"]) ?? "?";
         c.Messages.Add(new XMessage
         {
             Id = pid,
             AuthorId = author ?? "",
             Username = username,
-            Text = XShared.Slice(ptext, 0, 1000),
-            At = XShared.Str(p?["created_at"]) ?? Time.Iso(now),
+            Text = Js.Slice(ptext, 0, 1000),
+            At = Js.Str(p?["created_at"]) ?? Time.Iso(now),
             ByAshi = false,
-            ReplyTo = XShared.Str(p?["in_reply_to_tweet_id"]) ?? XShared.Str(XShared.Arr(p?["referenced_tweets"])
-                .FirstOrDefault(r => XShared.Str(r?["type"]) == "replied_to")?["id"]),
+            ReplyTo = Js.Str(p?["in_reply_to_tweet_id"]) ?? Js.Str(Js.Arr(p?["referenced_tweets"])
+                .FirstOrDefault(r => Js.Str(r?["type"]) == "replied_to")?["id"]),
         });
         c.Pending.Add(pid);
         c.LastAt = Time.Iso(now);
@@ -140,7 +140,7 @@ public static class XStream
         Action<string> onLine, CancellationToken signal,
         Func<string, string?>? env = null, HttpClient? http = null, Action? onOpen = null)
     {
-        var e = XShared.Env(env);
+        var e = Js.Env(env);
         http ??= X.DefaultHttp;
         var bearer = e("X_BEARER_TOKEN");
         if (string.IsNullOrEmpty(bearer)) return new StreamResult(false, 0);
@@ -165,7 +165,7 @@ public static class XStream
             var from = 0;
             while (i >= 0)
             {
-                var line = XShared.Trim(s[from..i]);
+                var line = Js.Trim(s[from..i]);
                 from = i + 1;
                 // 空行はつながっている印 (keep-alive)
                 if (line != "") onLine(line);

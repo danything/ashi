@@ -136,7 +136,7 @@ public static class Map
             var fromOwner = q.Source is "chat" or "profile";
             if (q.Source == "x")
             {
-                var first = WebJs.Trim((q.Via ?? "?").Split(',')[0]);
+                var first = Js.Trim((q.Via ?? "?").Split(',')[0]);
                 var who = first != "" ? first : "?";
                 fromOwner = handles.Contains(who.ToLowerInvariant());
                 originId = $"o:x:{who.ToLowerInvariant()}";

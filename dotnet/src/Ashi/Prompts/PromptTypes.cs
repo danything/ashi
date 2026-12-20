@@ -8,16 +8,6 @@ namespace Ashi;
 
 // prompts.ts の型。頭に見せる材料 (足が組む) と、頭の答え (snake_case の項目、HeadJson で読む)
 
-/// <summary>ノートの ID と題 ({ id, title })。答えのノート・後のノートなど</summary>
-public sealed record NoteRef
-{
-    public string Id { get; set; } = "";
-    public string Title { get; set; } = "";
-
-    public bool Equals(NoteRef? other) => ReferenceEquals(this, other);
-    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
-}
-
 /// <summary>問いの ID と文 ({ id, text })</summary>
 public sealed record QuestionRef
 {
@@ -150,15 +140,6 @@ public sealed record ChatView
     public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
 }
 
-public sealed record HandoffChats
-{
-    public int Count { get; set; }
-    public string? LastAt { get; set; }
-
-    public bool Equals(HandoffChats? other) => ReferenceEquals(this, other);
-    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
-}
-
 /// <summary>持ち主に渡すものの台帳 (ReflectTalk.handoffs)</summary>
 public sealed record Handoffs
 {
@@ -170,35 +151,11 @@ public sealed record Handoffs
     public Dictionary<string, List<NoteRef>>? Later { get; set; }
     /// <summary>前回の内省の後に渡したもの (id・text・at・deliveredAt・deliveredBy を見る)</summary>
     public List<OwnerCorrection> Delivered { get; set; } = [];
-    public HandoffChats Chats { get; set; } = new();
+    public ChatCount Chats { get; set; } = new(0, null);
     /// <summary>first / relevant</summary>
     public string? Mode { get; set; }
 
     public bool Equals(Handoffs? other) => ReferenceEquals(this, other);
-    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
-}
-
-public sealed record ClaimNote
-{
-    public string Id { get; set; } = "";
-    public string Title { get; set; } = "";
-    public bool Sourced { get; set; }
-    public double Near { get; set; }
-
-    public bool Equals(ClaimNote? other) => ReferenceEquals(this, other);
-    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
-}
-
-public sealed record Followup
-{
-    public string At { get; set; } = "";
-    public string Question { get; set; } = "";
-    public string Reply { get; set; } = "";
-    public List<NoteRef> Later { get; set; } = [];
-    /// <summary>TS では `recent?: true`</summary>
-    public bool? Recent { get; set; }
-
-    public bool Equals(Followup? other) => ReferenceEquals(this, other);
     public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
 }
 
@@ -213,28 +170,6 @@ public sealed record Landing
     public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
 }
 
-public sealed record TrailStep
-{
-    public string? QuestionId { get; set; }
-    public string Question { get; set; } = "";
-    public string Theme { get; set; } = "";
-    /// <summary>note / none / parked</summary>
-    public string Result { get; set; } = "";
-    public bool Promised { get; set; }
-
-    public bool Equals(TrailStep? other) => ReferenceEquals(this, other);
-    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
-}
-
-public sealed record MissingPromise
-{
-    public string Id { get; set; } = "";
-    public string Why { get; set; } = "";
-
-    public bool Equals(MissingPromise? other) => ReferenceEquals(this, other);
-    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
-}
-
 /// <summary>前回の内省からの足どりと、次の一歩に書いた問い ID の照合</summary>
 public sealed record Trail
 {
@@ -243,7 +178,7 @@ public sealed record Trail
     public List<string> Kept { get; set; } = [];
     public int Unmatched { get; set; }
     /// <summary>次の一歩に書いたのに歩かれなかった問いと、その理由</summary>
-    public List<MissingPromise>? Missing { get; set; }
+    public List<MissedPromise>? Missing { get; set; }
 
     public bool Equals(Trail? other) => ReferenceEquals(this, other);
     public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
@@ -258,59 +193,11 @@ public sealed record BlindNotes
     public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
 }
 
-/// <summary>型の当たり率の基準線 1 回分 (内省に見せる形)</summary>
-public sealed record BaselineView
-{
-    public string At { get; set; } = "";
-    public List<string> Patterns { get; set; } = [];
-    public Tally External { get; set; } = new();
-    public Tally Blind { get; set; } = new();
-    public Tally Mine { get; set; } = new();
-    public Tally? Questions { get; set; }
-    public Tally? BlindQuestions { get; set; }
-    public Tally? BlindClean { get; set; }
-
-    public bool Equals(BaselineView? other) => ReferenceEquals(this, other);
-    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
-}
-
-public sealed record Debts
-{
-    public List<Question> Open { get; set; } = [];
-    public List<Question> Closed { get; set; } = [];
-    public Dictionary<string, NoteRef>? Notes { get; set; }
-
-    public bool Equals(Debts? other) => ReferenceEquals(this, other);
-    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
-}
-
-public sealed record SelfCited
-{
-    public string Id { get; set; } = "";
-    public string Title { get; set; } = "";
-    public string Line { get; set; } = "";
-    public List<NoteRef> Later { get; set; } = [];
-
-    public bool Equals(SelfCited? other) => ReferenceEquals(this, other);
-    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
-}
-
-public sealed record SelfVersionStats
-{
-    public string At { get; set; } = "";
-    public int Sentences { get; set; }
-    public int Hedges { get; set; }
-    public int Asserts { get; set; }
-
-    public bool Equals(SelfVersionStats? other) => ReferenceEquals(this, other);
-    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
-}
-
 /// <summary>自己記述の移り変わり。最初の版の本文と、版ごとのぼかし・言い切りの数 (古い順)</summary>
 public sealed record SelfEvolution
 {
     public SelfVersion? First { get; set; }
-    public List<SelfVersionStats> Versions { get; set; } = [];
+    public List<Guard.SelfVersionStats> Versions { get; set; } = [];
 
     public bool Equals(SelfEvolution? other) => ReferenceEquals(this, other);
     public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
@@ -324,18 +211,18 @@ public sealed record ReflectTalk
     public Handoffs? Handoffs { get; set; }
     /// <summary>よそ者との会話で自分について言った文ごとの、一番近いノート (guard.ts の claimNotes)</summary>
     public Dictionary<string, ClaimNote>? ClaimNotes { get; set; }
-    public List<Followup>? Followups { get; set; }
+    public List<AdviceFollowup>? Followups { get; set; }
     public List<Stance> Stances { get; set; } = [];
     public Landing Landing { get; set; } = new();
     public Trail? Trail { get; set; }
     public List<CloseHint>? CloseHints { get; set; }
     public BlindNotes? Blind { get; set; }
-    public List<BaselineView>? Baseline { get; set; }
+    public List<BaselineRun>? Baseline { get; set; }
     public BaselineTotals? BaselineTotals { get; set; }
     public List<Note>? ShallowNotes { get; set; }
-    public Debts? Debts { get; set; }
+    public DebtLedgerResult? Debts { get; set; }
     public List<CitationConflict>? Citations { get; set; }
-    public List<SelfCited>? SelfCited { get; set; }
+    public List<SelfCitedFollowup>? SelfCited { get; set; }
     public LastSelf? LastSelf { get; set; }
     public SelfEvolution? Evolution { get; set; }
 

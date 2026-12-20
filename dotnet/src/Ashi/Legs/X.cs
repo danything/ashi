@@ -46,10 +46,10 @@ public static partial class X
     [GeneratedRegex("https?://", RegexOptions.IgnoreCase)]
     private static partial Regex HasUrl();
 
-    [GeneratedRegex("https?://[^" + XShared.JsSpaceClass + "]+")]
+    [GeneratedRegex("https?://[^" + Js.S + "]+")]
     private static partial Regex UrlRun();
 
-    [GeneratedRegex("https?://[^" + XShared.JsSpaceClass + "]+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("https?://[^" + Js.S + "]+", RegexOptions.IgnoreCase)]
     private static partial Regex UrlRunI();
 
     [GeneratedRegex("@[A-Za-z0-9_]+")]
@@ -59,7 +59,7 @@ public static partial class X
 
     public static bool XConfigured(Func<string, string?>? env = null)
     {
-        var e = XShared.Env(env);
+        var e = Js.Env(env);
         return !string.IsNullOrEmpty(e("X_CLIENT_ID")) && !string.IsNullOrEmpty(e("X_CLIENT_SECRET"));
     }
 
@@ -69,11 +69,11 @@ public static partial class X
 
     public static (string Url, XPending Pending) XAuthorizeUrl(string redirectUri, Func<string, string?>? env = null)
     {
-        var e = XShared.Env(env);
+        var e = Js.Env(env);
         var pending = new XPending(
             Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(24)),
             Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(48)));
-        var query = XShared.FormEncode([
+        var query = Js.FormEncode([
             new("response_type", "code"),
             new("client_id", e("X_CLIENT_ID") ?? ""),
             new("redirect_uri", redirectUri),
@@ -101,7 +101,7 @@ public static partial class X
         using var cts = new CancellationTokenSource(Timeout);
         using var req = new HttpRequestMessage(HttpMethod.Post, $"{Api}/oauth2/token")
         {
-            Content = new StringContent(XShared.FormEncode(body)),
+            Content = new StringContent(Js.FormEncode(body)),
         };
         req.Content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
         req.Headers.TryAddWithoutValidation("authorization", Basic(env));
@@ -109,14 +109,14 @@ public static partial class X
         return await ReadJsonOrEmpty(res, cts.Token);
     }
 
-    private static double ExpiresIn(JsonNode t) => XShared.Num(t["expires_in"]) ?? 7200;
+    private static double ExpiresIn(JsonNode t) => Js.Num(t["expires_in"]) ?? 7200;
 
     /// <summary>認可コードをトークンに換え、誰のアカウントかを確かめて保存する</summary>
     public static async Task<XAccount> XFinishLogin(
         Store store, string code, string redirectUri, XPending pending, DateTimeOffset now,
         Func<string, string?>? env = null, HttpClient? http = null)
     {
-        var e = XShared.Env(env);
+        var e = Js.Env(env);
         http ??= DefaultHttp;
         var t = await Token([
             new("grant_type", "authorization_code"),
@@ -124,11 +124,11 @@ public static partial class X
             new("redirect_uri", redirectUri),
             new("code_verifier", pending.Verifier),
         ], e, http);
-        var access = XShared.Str(t["access_token"]);
-        var refresh = XShared.Str(t["refresh_token"]);
+        var access = Js.Str(t["access_token"]);
+        var refresh = Js.Str(t["refresh_token"]);
         if (string.IsNullOrEmpty(access) || string.IsNullOrEmpty(refresh))
             throw new InvalidOperationException(
-                $"X のトークンに換えられない: {XShared.Str(t["error_description"]) ?? XShared.Str(t["error"]) ?? "理由なし"}");
+                $"X のトークンに換えられない: {Js.Str(t["error_description"]) ?? Js.Str(t["error"]) ?? "理由なし"}");
         using var cts = new CancellationTokenSource(Timeout);
         using var req = new HttpRequestMessage(HttpMethod.Get, $"{Api}/users/me");
         req.Headers.TryAddWithoutValidation("authorization", $"Bearer {access}");
@@ -139,8 +139,8 @@ public static partial class X
         ChargeX(store, now, ReadUsd);
         var account = new XAccount
         {
-            UserId = XShared.Str(data["id"]) ?? "",
-            Username = XShared.Str(data["username"]) ?? "",
+            UserId = Js.Str(data["id"]) ?? "",
+            Username = Js.Str(data["username"]) ?? "",
             AccessToken = access,
             RefreshToken = refresh,
             ExpiresAt = Time.Iso(now.AddMilliseconds(ExpiresIn(t) * 1000)),
@@ -222,7 +222,7 @@ public static partial class X
         Store store, HttpMethod method, string path, JsonNode? body, DateTimeOffset now,
         Func<string, string?>? env, HttpClient? http)
     {
-        var e = XShared.Env(env);
+        var e = Js.Env(env);
         http ??= DefaultHttp;
         var account = store.XAccount() ?? throw new XException("X のアカウントがつながっていない", 0);
         // 期限が近ければ先にリフレッシュする
@@ -237,13 +237,13 @@ public static partial class X
                     new("refresh_token", account.RefreshToken),
                     new("client_id", e("X_CLIENT_ID") ?? ""),
                 ], e, http);
-                var access = XShared.Str(t["access_token"]);
+                var access = Js.Str(t["access_token"]);
                 if (string.IsNullOrEmpty(access))
-                    throw new XException($"X のトークンを更新できない。/x からつなぎ直す({XShared.Str(t["error"]) ?? "理由なし"})", 401);
+                    throw new XException($"X のトークンを更新できない。/x からつなぎ直す({Js.Str(t["error"]) ?? "理由なし"})", 401);
                 account = account with
                 {
                     AccessToken = access,
-                    RefreshToken = XShared.Str(t["refresh_token"]) ?? account.RefreshToken,
+                    RefreshToken = Js.Str(t["refresh_token"]) ?? account.RefreshToken,
                     ExpiresAt = Time.Iso(now.AddMilliseconds(ExpiresIn(t) * 1000)),
                 };
                 store.SaveXAccount(account);
@@ -252,7 +252,7 @@ public static partial class X
             }
             var text = await res.Content.ReadAsStringAsync();
             if (!res.IsSuccessStatusCode)
-                throw new XException($"X {(int)res.StatusCode}: {XShared.Slice(text, 0, 300)}", (int)res.StatusCode);
+                throw new XException($"X {(int)res.StatusCode}: {Js.Slice(text, 0, 300)}", (int)res.StatusCode);
             return text != "" ? JsonNode.Parse(text) ?? new JsonObject() : new JsonObject();
         }
         finally
@@ -298,19 +298,19 @@ public static partial class X
             new("user.fields", "username"),
         };
         if (!string.IsNullOrEmpty(account.LastMentionId)) ps.Add(new("since_id", account.LastMentionId));
-        var r = await Call(store, HttpMethod.Get, $"users/{account.UserId}/mentions?{XShared.FormEncode(ps)}", null, now, env, http);
-        var tweets = XShared.Arr(r["data"]);
+        var r = await Call(store, HttpMethod.Get, $"users/{account.UserId}/mentions?{Js.FormEncode(ps)}", null, now, env, http);
+        var tweets = Js.Arr(r["data"]);
         ChargeX(store, now, ReadUsd * Math.Max(1, tweets.Count));
         var users = new Dictionary<string, string>();
-        foreach (var u in XShared.Arr(r["includes"]?["users"]))
-            if (XShared.Str(u?["id"]) is { } id) users[id] = XShared.Str(u?["username"]) ?? "";
+        foreach (var u in Js.Arr(r["includes"]?["users"]))
+            if (Js.Str(u?["id"]) is { } id) users[id] = Js.Str(u?["username"]) ?? "";
         var convs = store.Conversations();
         foreach (var t in Enumerable.Reverse(tweets))
         {
-            var author = XShared.Str(t?["author_id"]);
+            var author = Js.Str(t?["author_id"]);
             if (author == account.UserId) continue;
-            var tid = XShared.Str(t?["id"]) ?? "";
-            var cid = XShared.Str(t?["conversation_id"]) ?? tid;
+            var tid = Js.Str(t?["id"]) ?? "";
+            var cid = Js.Str(t?["conversation_id"]) ?? tid;
             var c = FindOrAdd(convs, cid, now);
             if (c.Messages.Any(m => m.Id == tid)) continue;
             c.Messages.Add(new XMessage
@@ -319,11 +319,11 @@ public static partial class X
                 AuthorId = author ?? "",
                 Username = users.TryGetValue(author ?? "", out var name) ? name : "?",
                 // 来客の言葉。材料としてだけ読む (頭にもそう伝える)。長すぎるものは切る
-                Text = XShared.Slice(XShared.Str(t?["text"]) ?? "", 0, 1000),
-                At = XShared.Str(t?["created_at"]) ?? Time.Iso(now),
+                Text = Js.Slice(Js.Str(t?["text"]) ?? "", 0, 1000),
+                At = Js.Str(t?["created_at"]) ?? Time.Iso(now),
                 ByAshi = false,
-                ReplyTo = XShared.Str(XShared.Arr(t?["referenced_tweets"])
-                    .FirstOrDefault(x => XShared.Str(x?["type"]) == "replied_to")?["id"]),
+                ReplyTo = Js.Str(Js.Arr(t?["referenced_tweets"])
+                    .FirstOrDefault(x => Js.Str(x?["type"]) == "replied_to")?["id"]),
             });
             c.Pending.Add(tid);
             c.LastAt = Time.Iso(now);
@@ -332,7 +332,7 @@ public static partial class X
         store.SaveConversations(KeepRecent(convs));
         store.SaveXAccount((store.XAccount() ?? account) with
         {
-            LastMentionId = XShared.Str(r["meta"]?["newest_id"]) ?? account.LastMentionId,
+            LastMentionId = Js.Str(r["meta"]?["newest_id"]) ?? account.LastMentionId,
             LastMentionsAt = Time.Iso(now),
         });
         return tweets.Count;
@@ -347,7 +347,7 @@ public static partial class X
         var body = new JsonObject { ["text"] = text };
         if (replyTo is not null) body["reply"] = new JsonObject { ["in_reply_to_tweet_id"] = replyTo.TweetId };
         var r = await Call(store, HttpMethod.Post, "tweets", body, now, env, http);
-        var id = XShared.Str(r["data"]?["id"]);
+        var id = Js.Str(r["data"]?["id"]);
         if (string.IsNullOrEmpty(id)) throw new XException("X が投稿の ID を返さなかった", 0);
         ChargeX(store, now, WriteUsdOf(text), replyTo is not null ? "reply" : "post");
         var convs = store.Conversations();
@@ -427,7 +427,7 @@ public static partial class X
         var n = 0;
         foreach (var r in rest.EnumerateRunes())
         {
-            if (r.IsBmp && XShared.IsJsSpace((char)r.Value)) continue;
+            if (r.IsBmp && Js.IsSpace((char)r.Value)) continue;
             var cat = Rune.GetUnicodeCategory(r);
             if (cat is UnicodeCategory.ConnectorPunctuation or UnicodeCategory.DashPunctuation or UnicodeCategory.OpenPunctuation
                 or UnicodeCategory.ClosePunctuation or UnicodeCategory.InitialQuotePunctuation or UnicodeCategory.FinalQuotePunctuation

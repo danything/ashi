@@ -34,7 +34,7 @@ public static class Converse
         var head = ctx.Head;
         var now = ctx.Now?.Invoke() ?? Time.Now();
         var cfg = store.Config();
-        var env = XShared.Env(ctx.Env);
+        var env = Js.Env(ctx.Env);
         var http = ctx.Http ?? X.DefaultHttp;
         var notify = ctx.Notify ?? Blockers.WebhookNotify;
         if (!X.XReady(store, cfg, now)) return null;
@@ -109,13 +109,13 @@ public static class Converse
 
         var replied = new List<string>();
         var skipped = new List<(string Id, string Why)>();
-        foreach (var r in XShared.Arr(output?["replies"]))
+        foreach (var r in Js.Arr(output?["replies"]))
         {
-            var mentionId = XShared.JsString(r?["mention_id"]);
+            var mentionId = Js.JsString(r?["mention_id"]);
             var conv = waiting.FirstOrDefault(c => c.Pending.Contains(mentionId));
             if (conv is null) continue;
-            var text = XShared.Str(r?["text"]) is { } s ? XShared.Trim(s) : "";
-            if (XShared.IsTrue(r?["reply"]) && text != "" && X.XLength(text) <= 280 && X.CanReply(store, cfg, now))
+            var text = Js.Str(r?["text"]) is { } s ? Js.Trim(s) : "";
+            if (Js.IsTrue(r?["reply"]) && text != "" && X.XLength(text) <= 280 && X.CanReply(store, cfg, now))
             {
                 try
                 {
@@ -124,7 +124,7 @@ public static class Converse
                     // 確かめずに言った事実は、確かめる問いにして控える (違っていたら歩いたときに訂正する)
                     var username = conv.Messages.FirstOrDefault(m => m.Id == mentionId)?.Username ?? "?";
                     var claims = r?["unverified"] is JsonArray
-                        ? XShared.Arr(r["unverified"]).Select(XShared.Str).Where(x => x is not null && XShared.Trim(x) != "").Select(x => x!).Take(3).ToList()
+                        ? Js.Arr(r["unverified"]).Select(Js.Str).Where(x => x is not null && Js.Trim(x) != "").Select(x => x!).Take(3).ToList()
                         : [];
                     if (claims.Count > 0)
                     {
@@ -133,7 +133,7 @@ public static class Converse
                             var got = Guard.AcceptNewQuestions(
                                 claims.Select(claim => new RawQuestion
                                 {
-                                    Text = $"「{XShared.Slice(XShared.Trim(claim), 0, 200)}」は本当か(X で @{username} さんに言ったこと)",
+                                    Text = $"「{Js.Slice(Js.Trim(claim), 0, 200)}」は本当か(X で @{username} さんに言ったこと)",
                                     Theme = Select.VerifyTheme,
                                     Track = "self",
                                     Interest = 0.7,
@@ -149,7 +149,7 @@ public static class Converse
                                         ConversationId = conv.Id,
                                         ReplyId = replyId,
                                         Username = username,
-                                        Claim = i < claims.Count ? XShared.Trim(claims[i]) : "",
+                                        Claim = i < claims.Count ? Js.Trim(claims[i]) : "",
                                     },
                                 }).ToList();
                             return Guard.TrimOpenQuestions([.. qs, .. got], cfg);
@@ -164,21 +164,21 @@ public static class Converse
             }
             else
             {
-                skipped.Add((mentionId, XShared.Slice(XShared.JsStringOr(r?["why"], ""), 0, 200)));
+                skipped.Add((mentionId, Js.Slice(Js.JsStringOr(r?["why"], ""), 0, 200)));
             }
             X.Settle(store, conv.Id, [mentionId]);
         }
         // 来客から生まれた問いは個性の材料
         store.UpdateQuestions(qs =>
         {
-            var raw = XShared.RawQuestions(output?["new_questions"], "self");
+            var raw = RawQuestion.ListOf(output?["new_questions"], "self");
             return Guard.TrimOpenQuestions(
                 [.. qs, .. Guard.AcceptNewQuestions(raw, qs, cfg, null, now, new QuestionFrom("x", talkedWith))],
                 cfg);
         });
         store.Log("conversed", new JsonObject
         {
-            ["replied"] = XShared.JArr(replied),
+            ["replied"] = Js.JArr(replied),
             ["skipped"] = new JsonArray([.. skipped.Select(s => (JsonNode?)new JsonObject { ["id"] = s.Id, ["why"] = s.Why })]),
         });
         return new MentionsResult(fetched, replied, skipped.Count);

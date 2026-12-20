@@ -43,7 +43,7 @@ public static partial class Sheets
     public static string? SheetKind(string type, Uri url)
     {
         var t = type.ToLowerInvariant();
-        var m = SheetExt().Match(WebJs.Pathname(url).ToLowerInvariant());
+        var m = SheetExt().Match(Js.Pathname(url).ToLowerInvariant());
         var ext = m.Success ? m.Groups[1].Value : null;
         if (XlsxType().IsMatch(t) || ext == "xlsx" || ext == "xlsm") return "xlsx";
         if (t.Contains("opendocument.spreadsheet", StringComparison.Ordinal) || ext == "ods") return "ods";
@@ -91,7 +91,7 @@ public static partial class Sheets
         var s = v switch
         {
             DateTimeOffset d => Time.Iso(d)[..10],
-            double n => WebJs.Number(n),
+            double n => Js.Number(n),
             bool b => b ? "true" : "false",
             _ => v.ToString() ?? "",
         };
@@ -115,7 +115,7 @@ public static partial class Sheets
             var nums = vals.OfType<double>().ToList();
             var label = CellText(i < header.Count ? header[i] : null);
             if (label == "") label = $"列{i + 1}";
-            var mean = nums.Count > 0 ? WebJs.ToPrecision(nums.Aggregate(0.0, (a, x) => a + x) / nums.Count, 4) : "";
+            var mean = nums.Count > 0 ? Js.ToPrecision(nums.Aggregate(0.0, (a, x) => a + x) / nums.Count, 4) : "";
             return $"- {label}: {vals.Count} 件{(nums.Count > 0 ? $"(数値 {nums.Count}、平均 {mean})" : "")}";
         });
         var preview = string.Join("\n", body.Take(PreviewRows).Select(r => string.Join("\t", r.Select(CellText))));
@@ -321,7 +321,7 @@ public static partial class Sheets
 
     private static object? InferType(string value)
     {
-        var trimmed = WebJs.Trim(value);
+        var trimmed = Js.Trim(value);
         if (trimmed == "") return value;
         var lower = trimmed.ToLowerInvariant();
         if (lower == "true") return true;
@@ -340,7 +340,7 @@ public static partial class Sheets
     /// <summary>時差の無い日時は UTC として読む (hucre の parseUtcDefaultDateTime)</summary>
     private static DateTimeOffset? ParseUtcDefault(string text)
     {
-        var t = WebJs.Trim(text);
+        var t = Js.Trim(text);
         var at = t.IndexOf('T', StringComparison.Ordinal);
         var zoned = at >= 0 && Zoned().IsMatch(t[(at + 1)..]);
         var s = at >= 0 && !zoned ? t + "Z" : t;
@@ -373,7 +373,7 @@ public static partial class Sheets
             using var s = _entries[path].Open();
             using var ms = new MemoryStream();
             s.CopyTo(ms);
-            return WebJs.DecodeUtf8(ms.ToArray());
+            return Js.DecodeUtf8(ms.ToArray());
         }
     }
 
@@ -488,7 +488,7 @@ public static partial class Sheets
         cleaned = Quoted().Replace(cleaned, " ");
         var joined = Padding().Replace(Quoted().Replace(EscapedChar().Replace(Bracketed().Replace(fmt, ""), ""), ""), "").ToLowerInvariant();
         cleaned = Padding().Replace(cleaned, "");
-        if (GeneralFmt().IsMatch(WebJs.Trim(cleaned))) return false;
+        if (GeneralFmt().IsMatch(Js.Trim(cleaned))) return false;
         var lower = cleaned.ToLowerInvariant();
         if (lower.Contains('h') || lower.Contains('s'))
         {
@@ -568,7 +568,7 @@ public static partial class Sheets
 
     private static DateTimeOffset? ParseIsoCellDate(string text)
     {
-        var t = WebJs.Trim(text);
+        var t = Js.Trim(text);
         if (!IsoCellDate().IsMatch(t)) return null;
         return ParseUtcDefault(t.Replace(' ', 'T'));
     }
@@ -726,7 +726,7 @@ public static partial class Sheets
         var zip = OpenZip(bytes, "ODS");
         if (!zip.Has("mimetype"))
             throw new InvalidDataException("Invalid ODS: missing 'mimetype' entry. The file may not be a valid OpenDocument Spreadsheet.");
-        var mime = WebJs.Trim(zip.Text("mimetype"));
+        var mime = Js.Trim(zip.Text("mimetype"));
         if (!mime.StartsWith("application/vnd.oasis.opendocument", StringComparison.Ordinal))
             throw new InvalidDataException($"Invalid ODS mimetype: \"{mime}\". Expected an OpenDocument type starting with \"application/vnd.oasis.opendocument\".");
         if (!zip.Has("content.xml")) throw new InvalidDataException("Invalid ODS: missing content.xml");

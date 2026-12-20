@@ -61,7 +61,7 @@ public static partial class Guard
         IReadOnlyList<ChatEntry>? chats = null)
     {
         var output = new List<OwnerCorrection>(prev ?? []);
-        foreach (var t in JsLike.SliceList(JsLike.ArrOrOne(texts), 0, 5))
+        foreach (var t in Js.SliceList(Js.ArrOrOne(texts), 0, 5))
         {
             // 文だけ (前の形) か、{ text, reply_at }
             JsonNode? text0;
@@ -69,8 +69,8 @@ public static partial class Guard
             if (t is JsonObject o) (text0, replyAtRaw) = (o["text"], o["reply_at"]);
             else if (t is JsonArray) (text0, replyAtRaw) = (null, null);
             else (text0, replyAtRaw) = (t, null);
-            if (JsLike.Str(text0) is not { } s || JsLike.Trim(s) == "") continue;
-            var text = JsLike.Slice(JsLike.Trim(s), 0, 400);
+            if (Js.Str(text0) is not { } s || Js.Trim(s) == "") continue;
+            var text = Js.Slice(Js.Trim(s), 0, 400);
             var at = chatAt ?? ReplyAt(replyAtRaw, chats ?? []);
             var g = Bigrams(text);
             var twin = output.FindIndex(c => Jaccard(g, Bigrams(c.Text)) >= NearDuplicate);
@@ -105,8 +105,8 @@ public static partial class Guard
     /// </summary>
     public static string? ReplyAt(JsonNode? raw, IReadOnlyList<ChatEntry> chats)
     {
-        if (JsLike.Str(raw) is not { } s) return null;
-        var m = ReplyStamp().Match(JsLike.Nfkc(s));
+        if (Js.Str(raw) is not { } s) return null;
+        var m = ReplyStamp().Match(Js.Nfkc(s));
         if (!m.Success) return null;
         static string Two(string x) => x.PadLeft(2, '0');
         var key = $"{Two(m.Groups[2].Value)}-{Two(m.Groups[3].Value)} {Two(m.Groups[4].Value)}:{m.Groups[5].Value}";
@@ -116,7 +116,7 @@ public static partial class Guard
             .Where(at =>
             {
                 var st = Time.LocalStamp(at);
-                return JsLike.Slice(st, 5, 16) == key && (year == "" || JsLike.Slice(st, 0, 4) == year);
+                return Js.Slice(st, 5, 16) == key && (year == "" || Js.Slice(st, 0, 4) == year);
             })
             .Order(StringComparer.Ordinal)
             .LastOrDefault();
@@ -129,10 +129,10 @@ public static partial class Guard
     /// <summary>まだ渡していないものは新しい 20 件、渡したものは 7 日以内の新しい 20 件に保つ (並びは変えない)</summary>
     private static List<OwnerCorrection> CapCorrections(List<OwnerCorrection> list, DateTimeOffset now)
     {
-        var pending = JsLike.SliceList(list.Where(c => string.IsNullOrEmpty(c.DeliveredAt)).ToList(), -CorrectionsMax);
+        var pending = Js.SliceList(list.Where(c => string.IsNullOrEmpty(c.DeliveredAt)).ToList(), -CorrectionsMax);
         var fresh = Time.Ms(now) - DeliveredKeepDays * 86400e3;
-        var delivered = JsLike.SliceList(
-            list.Where(c => !string.IsNullOrEmpty(c.DeliveredAt) && JsLike.DateParse(c.DeliveredAt) >= fresh).ToList(), -CorrectionsMax);
+        var delivered = Js.SliceList(
+            list.Where(c => !string.IsNullOrEmpty(c.DeliveredAt) && Js.DateParse(c.DeliveredAt) >= fresh).ToList(), -CorrectionsMax);
         var keep = new HashSet<OwnerCorrection>(ReferenceEqualityComparer.Instance);
         foreach (var c in pending) keep.Add(c);
         foreach (var c in delivered) keep.Add(c);
@@ -160,7 +160,7 @@ public static partial class Guard
     /// </summary>
     public static DeliveredResult MarkDelivered(IReadOnlyList<OwnerCorrection>? prev, JsonNode? ids, DateTimeOffset now, string? by = null)
     {
-        var told = JsLike.Arr(ids).Select(JsLike.Str).OfType<string>().ToHashSet();
+        var told = Js.Arr(ids).Select(Js.Str).OfType<string>().ToHashSet();
         var delivered = new List<string>();
         var ledger = (prev ?? []).Select(c =>
         {
@@ -177,7 +177,7 @@ public static partial class Guard
     /// </summary>
     public static WithdrawResult WithdrawCorrections(IReadOnlyList<OwnerCorrection>? prev, JsonNode? ids)
     {
-        var asked = JsLike.Arr(ids).Select(JsLike.Str).OfType<string>().ToHashSet();
+        var asked = Js.Arr(ids).Select(Js.Str).OfType<string>().ToHashSet();
         var withdrawn = new List<OwnerCorrection>();
         var refused = new List<string>();
         var ledger = (prev ?? []).Where(c =>
@@ -207,7 +207,7 @@ public static partial class Guard
     /// </summary>
     public static OwnerHandoffsResult OwnerHandoffs(IReadOnlyList<OwnerCorrection>? ledger, IReadOnlyList<ChatEntry> chats, string? since = null)
     {
-        var after = chats.Select(c => c.At).Where(at => string.IsNullOrEmpty(since) || JsLike.Gt(at, since)).Order(StringComparer.Ordinal).ToList();
+        var after = chats.Select(c => c.At).Where(at => string.IsNullOrEmpty(since) || Js.Gt(at, since)).Order(StringComparer.Ordinal).ToList();
         return new OwnerHandoffsResult(
             PendingCorrections(ledger),
             (ledger ?? []).Where(c => !string.IsNullOrEmpty(c.DeliveredAt)).ToList(),
@@ -226,7 +226,7 @@ public static partial class Guard
             if (!keys.Contains(k)) keys.Add(k);
         }
         foreach (Match m in IssueNumber().Matches(text)) Add(m.Value);
-        foreach (Match m in JsLike.HexId().Matches(text)) Add(m.Value);
+        foreach (Match m in Js.HexId().Matches(text)) Add(m.Value);
         if (!string.IsNullOrEmpty(questionId)) Add(questionId);
         if (!string.IsNullOrEmpty(id)) keys.Remove(id);
         return keys;
@@ -249,8 +249,8 @@ public static partial class Guard
         {
             var keys = CorrectionKeys(c);
             if (keys.Count == 0) continue;
-            var later = JsLike.SliceList(notes
-                .Where(n => JsLike.Gt(n.CreatedAt, c.At) && n.Incomplete != true)
+            var later = Js.SliceList(notes
+                .Where(n => Js.Gt(n.CreatedAt, c.At) && n.Incomplete != true)
                 .Where(n =>
                 {
                     var text = $"{n.Title}\n{n.Summary}\n{body(n.Id) ?? ""}";
@@ -277,19 +277,19 @@ public static partial class Guard
         var lines = self.Split('\n');
         var output = new List<SelfCitedFollowup>();
         var seen = new HashSet<string>();
-        foreach (Match m in JsLike.HexId().Matches(self))
+        foreach (Match m in Js.HexId().Matches(self))
         {
             if (!byId.TryGetValue(m.Value, out var cited) || seen.Contains(cited.Id)) continue;
             seen.Add(cited.Id);
-            var later = JsLike.SliceList(notes
-                .Where(n => JsLike.Gt(n.CreatedAt, cited.CreatedAt) && n.Id != cited.Id)
+            var later = Js.SliceList(notes
+                .Where(n => Js.Gt(n.CreatedAt, cited.CreatedAt) && n.Id != cited.Id)
                 .Where(n => $"{n.Title}\n{n.Summary}\n{body(n.Id) ?? ""}".Contains(cited.Id, StringComparison.Ordinal))
                 .ToList(), -3)
                 .Select(n => new NoteRef(n.Id, n.Title))
                 .ToList();
             if (later.Count == 0) continue;
             output.Add(new SelfCitedFollowup(
-                cited.Id, cited.Title, JsLike.Trim(lines.FirstOrDefault(l => l.Contains(cited.Id, StringComparison.Ordinal)) ?? ""), later));
+                cited.Id, cited.Title, Js.Trim(lines.FirstOrDefault(l => l.Contains(cited.Id, StringComparison.Ordinal)) ?? ""), later));
             if (output.Count >= SelfCitedMax) break;
         }
         return output;
@@ -361,7 +361,7 @@ public static partial class Guard
             else groups.Add(new Group { Items = [new GroupedCorrection(c)], Grams = [b] });
         }
         static string First(Group g) =>
-            g.Items.Aggregate(g.Items.Count > 0 ? g.Items[0].Item.At : "", (a, c) => JsLike.Lt(c.Item.At, a) ? c.Item.At : a);
+            g.Items.Aggregate(g.Items.Count > 0 ? g.Items[0].Item.At : "", (a, c) => Js.Lt(c.Item.At, a) ? c.Item.At : a);
         return groups
             .OrderBy(First, StringComparer.Ordinal)
             .Select(g => new CorrectionGroup
@@ -422,7 +422,7 @@ public static partial class Guard
                 }
             }
             if (best is null) continue;
-            output[claim] = new ClaimNote(best.Id, best.Title, Sourced().IsMatch(body(best.Id) ?? ""), JsLike.Round(bestNear * 100) / 100);
+            output[claim] = new ClaimNote(best.Id, best.Title, Sourced().IsMatch(body(best.Id) ?? ""), Js.Round(bestNear * 100) / 100);
         }
         return output;
     }
@@ -448,8 +448,8 @@ public static partial class Guard
         var open = qs.Where(q => q.Status == "open").Select(q => (Q: q, G: ContentGramList(q.Text))).ToList();
         if (open.Count == 0) return [];
         var hasSince = !string.IsNullOrEmpty(since);
-        var fresh = JsLike.SliceList(
-            notes.Where(n => n.Incomplete != true && (!hasSince || JsLike.Gt(n.CreatedAt, since))).ToList(),
+        var fresh = Js.SliceList(
+            notes.Where(n => n.Incomplete != true && (!hasSince || Js.Gt(n.CreatedAt, since))).ToList(),
             hasSince ? -CloseHintNotes : -10);
         var best = new Dictionary<string, CloseHint>();
         // 古い順に見て、同じ強さなら新しいノートを取る
@@ -475,13 +475,13 @@ public static partial class Guard
                         Note = new NoteRef(n.Id, n.Title),
                         Question = new CloseHintQuestion(q.Id, q.Text),
                         By = "id",
-                        Excerpt = JsLike.Trim(JsLike.Spaces().Replace(JsLike.Slice(full, Math.Max(0, at - 60), at + 100), " ")),
+                        Excerpt = Js.Trim(Js.Spaces().Replace(Js.Slice(full, Math.Max(0, at - 60), at + 100), " ")),
                     };
                 }
                 else if (c.Count >= CloseHintGramsMin)
                 {
                     var hit = c.Count(g.Contains);
-                    var near = JsLike.Round((double)hit / c.Count * 100) / 100;
+                    var near = Js.Round((double)hit / c.Count * 100) / 100;
                     if (near >= CloseHintMin)
                         hint = new CloseHint
                         {

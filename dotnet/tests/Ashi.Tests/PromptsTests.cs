@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Ashi.Core;
+using Ashi.Legs;
 
 namespace Ashi.Tests;
 
@@ -166,7 +167,7 @@ public sealed class PromptsTests
     public void OpenListNotes()
     {
         // TS では debtLedger (guard) が返す notes を渡している。ここでは同じ中身を直に渡す
-        var notes = new Dictionary<string, NoteRef> { ["o1"] = new() { Id = "n2", Title = "見つからなかった" } };
+        var notes = new Dictionary<string, NoteRef> { ["o1"] = new("n2", "見つからなかった") };
         var list = Prompts.OpenList([Q(x => x with { Id = "o1", Visits = 1 }), Q(x => x with { Id = "o2" })], null, notes);
         Assert.Contains("[o1] [self] 問い(歩いた 1 回、ノート [n2] 見つからなかった)", list);
         Assert.DoesNotContain("[o2] [self] 問い(", list);

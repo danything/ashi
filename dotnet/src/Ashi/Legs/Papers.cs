@@ -63,24 +63,24 @@ public static partial class Papers
     /// <summary>NCBI の BioC (本文を節に分けた JSON) を、節の見出し付きの文字にする</summary>
     public static string BiocToText(JsonNode? json)
     {
-        var root = json is JsonArray a ? WebJs.At(a, 0) : json;
-        var passages = WebJs.Get(WebJs.At(WebJs.Get(root, "documents"), 0), "passages") as JsonArray ?? [];
+        var root = json is JsonArray a ? Js.At(a, 0) : json;
+        var passages = Js.Get(Js.At(Js.Get(root, "documents"), 0), "passages") as JsonArray ?? [];
         var last = "";
         var output = new List<string>();
         foreach (var p in passages)
         {
-            var section = WebJs.Str(WebJs.Get(WebJs.Get(p, "infons"), "section_type")) ?? "";
-            var text = WebJs.Get(p, "text");
+            var section = Js.Str(Js.Get(Js.Get(p, "infons"), "section_type")) ?? "";
+            var text = Js.Get(p, "text");
             // 参考文献は長いだけなので落とす
-            if (DroppedSections.Contains(section) || !WebJs.Truthy(text)) continue;
+            if (DroppedSections.Contains(section) || !Js.Truthy(text)) continue;
             if (section != "" && section != last)
             {
                 output.Add($"\n## {section}");
                 last = section;
             }
-            output.Add(WebJs.Tpl(text));
+            output.Add(Js.Tpl(text));
         }
-        return WebJs.Trim(string.Join("\n", output));
+        return Js.Trim(string.Join("\n", output));
     }
 
     private static async Task<GetResult?> TryGet(string url, Config cfg, GetDeps? deps, CancellationToken ct)
@@ -97,7 +97,7 @@ public static partial class Papers
         var tried = new List<string>();
         var epmc = await TryGet($"{Epmc}/{id}/fullTextXML", cfg, deps, ct);
         if (epmc is { Status: 200 } && epmc.Body != "")
-            return $"{id} の本文(Europe PMC)\n\n{WebJs.Slice(Tools.HtmlToText(epmc.Body), 0, cfg.Fetch.MaxBytes)}";
+            return $"{id} の本文(Europe PMC)\n\n{Js.Slice(Tools.HtmlToText(epmc.Body), 0, cfg.Fetch.MaxBytes)}";
         tried.Add($"Europe PMC {Status(epmc)}");
         var bioc = await TryGet($"{Bioc}/{id}/unicode", cfg, deps, ct);
         if (bioc is { Status: 200 } && bioc.Body != "")
@@ -105,12 +105,12 @@ public static partial class Papers
             // 形が違えば (JSON でなければ) 次へ
             var text = BiocToText(Json.TryParse(bioc.Body));
             if (text != "")
-                return $"{id} の本文(NCBI BioC)\n\n{WebJs.Slice(text, 0, cfg.Fetch.MaxBytes)}";
+                return $"{id} の本文(NCBI BioC)\n\n{Js.Slice(text, 0, cfg.Fetch.MaxBytes)}";
         }
         tried.Add($"NCBI BioC {Status(bioc)}");
         var page = await TryGet($"https://pmc.ncbi.nlm.nih.gov/articles/{id}/", cfg, deps, ct);
         if (page is { Status: 200 } && page.Body != "")
-            return $"{id} の本文(PMC の画面)\n\n{WebJs.Slice(Tools.HtmlToText(page.Body), 0, cfg.Fetch.MaxBytes)}";
+            return $"{id} の本文(PMC の画面)\n\n{Js.Slice(Tools.HtmlToText(page.Body), 0, cfg.Fetch.MaxBytes)}";
         tried.Add($"PMC {Status(page)}");
         return $"{id} の本文は読めなかった({string.Join("、", tried)})。find_papers の公開版の URL を試す";
     }
@@ -118,9 +118,9 @@ public static partial class Papers
     private static string Status(GetResult? r) => r is null ? "失敗" : r.Status.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>a ?? b (JSON の null と無い値を飛ばす)</summary>
-    private static JsonNode? Nn(params JsonNode?[] xs) => xs.FirstOrDefault(WebJs.Has);
+    private static JsonNode? Nn(params JsonNode?[] xs) => xs.FirstOrDefault(Js.Has);
 
-    private static string Or(JsonNode? n, string fallback) => WebJs.Has(n) ? WebJs.Tpl(n) : fallback;
+    private static string Or(JsonNode? n, string fallback) => Js.Has(n) ? Js.Tpl(n) : fallback;
 
     private static readonly JsonObject FindSchema = Json.Obj("""
         {"type":"object","properties":{"query":{"type":"string","description":"題・著者・語(英語のほうが見つかりやすい)。DOI を知っていれば DOI だけでよい"}},"required":["query"],"additionalProperties":false}
@@ -148,7 +148,7 @@ public static partial class Papers
             InputSchema = (JsonObject)FindSchema.DeepClone(),
             Run = async (input, ct) =>
             {
-                var q = WebJs.Trim(WebJs.Arg(input, "query"));
+                var q = Js.Trim(Js.Arg(input, "query"));
                 if (q == "") return "語が空";
                 var doi = DoiLike().IsMatch(q) ? NormDoi(q) : null;
                 var epmcQuery = doi is not null ? $"DOI:\"{doi}\"" : q;
@@ -157,63 +157,63 @@ public static partial class Papers
                     try { return await GetJson(url, cfg, deps, ct); }
                     catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested) { return null; }
                 }
-                var epmcTask = Safe($"{Epmc}/search?{WebJs.SearchParams(("query", epmcQuery), ("format", "json"), ("resultType", "core"), ("pageSize", "5"))}");
+                var epmcTask = Safe($"{Epmc}/search?{Js.SearchParams(("query", epmcQuery), ("format", "json"), ("resultType", "core"), ("pageSize", "5"))}");
                 var oaTask = Safe(doi is not null
-                    ? $"{OpenAlex}/works/doi:{WebJs.EncodeURIComponent(doi)}"
-                    : $"{OpenAlex}/works?{WebJs.SearchParams(("search", q), ("per-page", "5"))}");
+                    ? $"{OpenAlex}/works/doi:{Js.EncodeURIComponent(doi)}"
+                    : $"{OpenAlex}/works?{Js.SearchParams(("search", q), ("per-page", "5"))}");
                 await Task.WhenAll(epmcTask, oaTask);
                 var epmc = epmcTask.Result;
                 var oa = oaTask.Result;
                 var lines = new List<string>();
-                var results = WebJs.Get(WebJs.Get(epmc, "resultList"), "result") as JsonArray ?? [];
+                var results = Js.Get(Js.Get(epmc, "resultList"), "result") as JsonArray ?? [];
                 foreach (var r in results)
                 {
-                    var pmcid = WebJs.Get(r, "pmcid");
-                    var rdoi = WebJs.Get(r, "doi");
+                    var pmcid = Js.Get(r, "pmcid");
+                    var rdoi = Js.Get(r, "doi");
                     var links = new[]
                     {
-                        WebJs.Truthy(pmcid) ? $"本文: read_paper に pmcid \"{WebJs.Tpl(pmcid)}\"" : "",
-                        WebJs.Truthy(rdoi) ? $"https://doi.org/{WebJs.Tpl(rdoi)}" : "",
+                        Js.Truthy(pmcid) ? $"本文: read_paper に pmcid \"{Js.Tpl(pmcid)}\"" : "",
+                        Js.Truthy(rdoi) ? $"https://doi.org/{Js.Tpl(rdoi)}" : "",
                     }.Where(s => s != "").ToList();
-                    var author = WebJs.Get(r, "authorString");
-                    var abs = WebJs.Get(r, "abstractText");
-                    var journal = Nn(WebJs.Get(WebJs.Get(WebJs.Get(r, "journalInfo"), "journal"), "title"), WebJs.Get(r, "journalTitle"));
-                    var free = WebJs.Str(WebJs.Get(r, "isOpenAccess")) == "Y" ? "はい" : WebJs.Truthy(pmcid) ? "PMC に本文あり(著者稿のことも)" : "不明";
+                    var author = Js.Get(r, "authorString");
+                    var abs = Js.Get(r, "abstractText");
+                    var journal = Nn(Js.Get(Js.Get(Js.Get(r, "journalInfo"), "journal"), "title"), Js.Get(r, "journalTitle"));
+                    var free = Js.Str(Js.Get(r, "isOpenAccess")) == "Y" ? "はい" : Js.Truthy(pmcid) ? "PMC に本文あり(著者稿のことも)" : "不明";
                     lines.Add(string.Join("\n", new[]
                     {
-                        $"■ {Or(WebJs.Get(r, "title"), "(題なし)")}({Or(WebJs.Get(r, "pubYear"), "?")}、{Or(journal, "?")})",
-                        WebJs.Truthy(author) ? $"著者: {Clip(WebJs.Tpl(author), 120)}" : "",
-                        $"DOI: {Or(rdoi, "-")} / PMID: {Or(WebJs.Get(r, "pmid"), "-")} / PMCID: {Or(pmcid, "-")} / 無料で読める: {free}",
-                        WebJs.Truthy(abs) ? $"要旨: {Clip(Tools.HtmlToText(WebJs.Tpl(abs)), 1500)}" : "",
+                        $"■ {Or(Js.Get(r, "title"), "(題なし)")}({Or(Js.Get(r, "pubYear"), "?")}、{Or(journal, "?")})",
+                        Js.Truthy(author) ? $"著者: {Clip(Js.Tpl(author), 120)}" : "",
+                        $"DOI: {Or(rdoi, "-")} / PMID: {Or(Js.Get(r, "pmid"), "-")} / PMCID: {Or(pmcid, "-")} / 無料で読める: {free}",
+                        Js.Truthy(abs) ? $"要旨: {Clip(Tools.HtmlToText(Js.Tpl(abs)), 1500)}" : "",
                         links.Count > 0 ? $"先: {string.Join(" / ", links)}" : "",
                     }.Where(s => s != "")));
                 }
-                var oaResults = WebJs.Get(oa, "results");
-                IEnumerable<JsonNode?> works = WebJs.Has(oaResults)
+                var oaResults = Js.Get(oa, "results");
+                IEnumerable<JsonNode?> works = Js.Has(oaResults)
                     ? oaResults as JsonArray ?? []
-                    : WebJs.Truthy(WebJs.Get(oa, "title")) ? [oa] : [];
-                var seen = results.Select(r => WebJs.Truthy(WebJs.Get(r, "doi")) ? NormDoi(WebJs.Tpl(WebJs.Get(r, "doi"))) : "").ToHashSet();
+                    : Js.Truthy(Js.Get(oa, "title")) ? [oa] : [];
+                var seen = results.Select(r => Js.Truthy(Js.Get(r, "doi")) ? NormDoi(Js.Tpl(Js.Get(r, "doi"))) : "").ToHashSet();
                 foreach (var w in works)
                 {
-                    var wdoi = WebJs.Get(w, "doi");
-                    var best = WebJs.Get(w, "best_oa_location");
-                    var openAccess = WebJs.Get(w, "open_access");
-                    if (WebJs.Truthy(wdoi) && seen.Contains(NormDoi(WebJs.Tpl(wdoi))))
+                    var wdoi = Js.Get(w, "doi");
+                    var best = Js.Get(w, "best_oa_location");
+                    var openAccess = Js.Get(w, "open_access");
+                    if (Js.Truthy(wdoi) && seen.Contains(NormDoi(Js.Tpl(wdoi))))
                     {
                         // 同じ論文なら、無料で読める先だけ足す
-                        var oaUrl1 = Nn(WebJs.Get(best, "pdf_url"), WebJs.Get(openAccess, "oa_url"));
-                        if (WebJs.Truthy(oaUrl1))
-                            lines.Add($"↳ {Or(WebJs.Get(w, "title"), "")} の公開版: {WebJs.Tpl(oaUrl1)}(read_paper に url で渡す)");
+                        var oaUrl1 = Nn(Js.Get(best, "pdf_url"), Js.Get(openAccess, "oa_url"));
+                        if (Js.Truthy(oaUrl1))
+                            lines.Add($"↳ {Or(Js.Get(w, "title"), "")} の公開版: {Js.Tpl(oaUrl1)}(read_paper に url で渡す)");
                         continue;
                     }
-                    var abs = InvertedToText(WebJs.Get(w, "abstract_inverted_index"));
-                    var oaUrl = Nn(WebJs.Get(best, "pdf_url"), WebJs.Get(openAccess, "oa_url"), WebJs.Get(best, "landing_page_url"));
+                    var abs = InvertedToText(Js.Get(w, "abstract_inverted_index"));
+                    var oaUrl = Nn(Js.Get(best, "pdf_url"), Js.Get(openAccess, "oa_url"), Js.Get(best, "landing_page_url"));
                     lines.Add(string.Join("\n", new[]
                     {
-                        $"■ {Or(WebJs.Get(w, "title"), "(題なし)")}({Or(WebJs.Get(w, "publication_year"), "?")}、{Or(WebJs.Get(WebJs.Get(WebJs.Get(w, "primary_location"), "source"), "display_name"), "?")})",
-                        $"DOI: {(WebJs.Truthy(wdoi) ? NormDoi(WebJs.Tpl(wdoi)) : "-")} / 無料で読める: {(WebJs.Truthy(WebJs.Get(openAccess, "is_oa")) ? "はい" : "いいえ・不明")}",
+                        $"■ {Or(Js.Get(w, "title"), "(題なし)")}({Or(Js.Get(w, "publication_year"), "?")}、{Or(Js.Get(Js.Get(Js.Get(w, "primary_location"), "source"), "display_name"), "?")})",
+                        $"DOI: {(Js.Truthy(wdoi) ? NormDoi(Js.Tpl(wdoi)) : "-")} / 無料で読める: {(Js.Truthy(Js.Get(openAccess, "is_oa")) ? "はい" : "いいえ・不明")}",
                         abs != "" ? $"要旨: {Clip(abs, 1500)}" : "",
-                        WebJs.Truthy(oaUrl) ? $"公開版: {WebJs.Tpl(oaUrl)}(read_paper に url で渡す)" : "",
+                        Js.Truthy(oaUrl) ? $"公開版: {Js.Tpl(oaUrl)}(read_paper に url で渡す)" : "",
                     }.Where(s => s != "")));
                 }
                 return lines.Count > 0
@@ -230,15 +230,15 @@ public static partial class Papers
             {
                 var pmcid = StrArg(input, "pmcid");
                 var url = StrArg(input, "url");
-                var id = WebJs.Trim(pmcid).ToUpperInvariant();
+                var id = Js.Trim(pmcid).ToUpperInvariant();
                 if (PmcId().IsMatch(id)) return await ReadPmc(id, cfg, deps, ct);
-                if (WebJs.Trim(url) == "") return "pmcid か url のどちらかが要る";
-                var r = await Tools.SafeGet(WebJs.Trim(url), cfg, deps, ct: ct);
+                if (Js.Trim(url) == "") return "pmcid か url のどちらかが要る";
+                var r = await Tools.SafeGet(Js.Trim(url), cfg, deps, ct: ct);
                 if (r.Pdf is not null)
-                    return $"{r.Status} {WebJs.Href(r.Url)}\n\n{WebJs.Slice(await Tools.PdfToText(r.Pdf), 0, cfg.Fetch.MaxBytes)}";
+                    return $"{r.Status} {Js.Href(r.Url)}\n\n{Js.Slice(await Tools.PdfToText(r.Pdf), 0, cfg.Fetch.MaxBytes)}";
                 if (r.Status >= 400) return $"{r.Status} で読めなかった。ほかの公開版を find_papers で探す";
                 if (r.Body == "") return $"({r.Status} {r.Type}: 文字ではないので読まない)";
-                return $"{r.Status} {WebJs.Href(r.Url)}\n\n{(r.Type.Contains("html", StringComparison.Ordinal) ? Tools.HtmlToText(r.Body) : r.Body)}";
+                return $"{r.Status} {Js.Href(r.Url)}\n\n{(r.Type.Contains("html", StringComparison.Ordinal) ? Tools.HtmlToText(r.Body) : r.Body)}";
             },
         },
     ];

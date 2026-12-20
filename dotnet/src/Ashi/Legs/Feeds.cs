@@ -49,13 +49,13 @@ public static partial class Feeds
     private static string? Tag(string xml, string name)
     {
         var re = TagPatterns.GetOrAdd(name, n => new Regex(
-            $"<{n}(?:[{WebJs.S}][^>]*)?>([\\s\\S]*?)</{n}>",
+            $"<{n}(?:[{Js.S}][^>]*)?>([\\s\\S]*?)</{n}>",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
         var m = re.Match(xml);
-        return m.Success && m.Groups[1].Value != "" ? WebJs.Trim(UnCdata(m.Groups[1].Value)) : null;
+        return m.Success && m.Groups[1].Value != "" ? Js.Trim(UnCdata(m.Groups[1].Value)) : null;
     }
 
-    [GeneratedRegex(@"<(item|entry)[" + WebJs.S + @">][\s\S]*?</\1>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"<(item|entry)[" + Js.S + @">][\s\S]*?</\1>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Blocks();
 
     [GeneratedRegex("<link[^>]*href=\"([^\"]+)\"", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -76,7 +76,7 @@ public static partial class Feeds
                 Key = Tag(b, "guid") ?? Tag(b, "id") ?? url ?? title,
                 Title = title,
                 Url = url,
-                Body = WebJs.Slice(Tools.HtmlToText(body), 0, 8000),
+                Body = Js.Slice(Tools.HtmlToText(body), 0, 8000),
                 At = Tag(b, "pubDate") ?? Tag(b, "updated") ?? Tag(b, "published"),
             };
         }).ToList();
@@ -86,31 +86,31 @@ public static partial class Feeds
     /// <summary>GitHub の公開イベントを 1 行ずつの文に。スターも興味の手がかりになる</summary>
     public static string? DescribeGithubEvent(JsonNode e)
     {
-        var r = WebJs.Tpl(WebJs.Get(e["repo"] ?? throw new InvalidOperationException("Cannot read properties of undefined (reading 'name')"), "name"), missing: true);
+        var r = Js.Tpl(Js.Get(e["repo"] ?? throw new InvalidOperationException("Cannot read properties of undefined (reading 'name')"), "name"), missing: true);
         var p = e["payload"];
-        string Opt(JsonNode? n) => WebJs.Tpl(n, missing: true);
-        string Body(JsonNode? n) => WebJs.Has(n) ? WebJs.Tpl(n) : "";
-        switch (WebJs.Str(e["type"]))
+        string Opt(JsonNode? n) => Js.Tpl(n, missing: true);
+        string Body(JsonNode? n) => Js.Has(n) ? Js.Tpl(n) : "";
+        switch (Js.Str(e["type"]))
         {
             case "PushEvent":
-                var commits = WebJs.Get(p, "commits") as JsonArray ?? [];
-                return $"{r} に push: {string.Join(" / ", commits.Select(c => FirstLine(WebJs.Tpl(WebJs.Get(c, "message"), missing: true))))}";
+                var commits = Js.Get(p, "commits") as JsonArray ?? [];
+                return $"{r} に push: {string.Join(" / ", commits.Select(c => FirstLine(Js.Tpl(Js.Get(c, "message"), missing: true))))}";
             case "PullRequestEvent":
-                return $"{r} の PR を {Opt(WebJs.Get(p, "action"))}: {Opt(WebJs.Get(WebJs.Get(p, "pull_request"), "title"))}\n{WebJs.Slice(Body(WebJs.Get(WebJs.Get(p, "pull_request"), "body")), 0, 1500)}";
+                return $"{r} の PR を {Opt(Js.Get(p, "action"))}: {Opt(Js.Get(Js.Get(p, "pull_request"), "title"))}\n{Js.Slice(Body(Js.Get(Js.Get(p, "pull_request"), "body")), 0, 1500)}";
             case "IssuesEvent":
-                return $"{r} の issue を {Opt(WebJs.Get(p, "action"))}: {Opt(WebJs.Get(WebJs.Get(p, "issue"), "title"))}\n{WebJs.Slice(Body(WebJs.Get(WebJs.Get(p, "issue"), "body")), 0, 1500)}";
+                return $"{r} の issue を {Opt(Js.Get(p, "action"))}: {Opt(Js.Get(Js.Get(p, "issue"), "title"))}\n{Js.Slice(Body(Js.Get(Js.Get(p, "issue"), "body")), 0, 1500)}";
             case "IssueCommentEvent":
-                return $"{r} の「{Opt(WebJs.Get(WebJs.Get(p, "issue"), "title"))}」にコメント: {WebJs.Slice(Body(WebJs.Get(WebJs.Get(p, "comment"), "body")), 0, 1000)}";
+                return $"{r} の「{Opt(Js.Get(Js.Get(p, "issue"), "title"))}」にコメント: {Js.Slice(Body(Js.Get(Js.Get(p, "comment"), "body")), 0, 1000)}";
             case "WatchEvent":
                 return $"{r} にスターを付けた";
             case "ForkEvent":
                 return $"{r} を fork した";
             case "CreateEvent":
-                return WebJs.Str(WebJs.Get(p, "ref_type")) == "repository" ? $"{r} を作った" : null;
+                return Js.Str(Js.Get(p, "ref_type")) == "repository" ? $"{r} を作った" : null;
             case "ReleaseEvent":
-                var rel = WebJs.Get(p, "release");
-                var name = WebJs.Get(rel, "name");
-                return $"{r} を {Opt(WebJs.Truthy(name) ? name : WebJs.Get(rel, "tag_name"))} としてリリース";
+                var rel = Js.Get(p, "release");
+                var name = Js.Get(rel, "name");
+                return $"{r} を {Opt(Js.Truthy(name) ? name : Js.Get(rel, "tag_name"))} としてリリース";
             default:
                 return null;
         }
@@ -119,20 +119,20 @@ public static partial class Feeds
     /// <summary>Forgejo の動きを 1 行ずつの文に。content は種類ごとに形が違う (push は JSON、issue は "番号|題")</summary>
     public static string? DescribeForgejoActivity(JsonNode a)
     {
-        var r = WebJs.Has(WebJs.Get(WebJs.Get(a, "repo"), "full_name")) ? WebJs.Tpl(WebJs.Get(WebJs.Get(a, "repo"), "full_name")) : "?";
-        var content = WebJs.Str(a["content"]);
+        var r = Js.Has(Js.Get(Js.Get(a, "repo"), "full_name")) ? Js.Tpl(Js.Get(Js.Get(a, "repo"), "full_name")) : "?";
+        var content = Js.Str(a["content"]);
         string After(string? s)
         {
             s ??= "";
             return s[(s.IndexOf('|', StringComparison.Ordinal) + 1)..];
         }
-        switch (WebJs.Str(a["op_type"]))
+        switch (Js.Str(a["op_type"]))
         {
             case "commit_repo":
                 var c = Json.TryParse(content ?? "{}");
                 if (c is null) return null;
-                var msgs = (WebJs.Get(c, "Commits") as JsonArray ?? [])
-                    .Select(x => FirstLine(WebJs.Str(WebJs.Get(x, "Message")) ?? ""))
+                var msgs = (Js.Get(c, "Commits") as JsonArray ?? [])
+                    .Select(x => FirstLine(Js.Str(Js.Get(x, "Message")) ?? ""))
                     .Where(m => m != "")
                     .ToList();
                 return msgs.Count > 0 ? $"{r} に push: {string.Join(" / ", msgs)}" : null;
@@ -144,15 +144,15 @@ public static partial class Feeds
                 return $"{r} に issue: {After(content)}";
             case "comment_issue":
             case "comment_pull":
-                var body = WebJs.Get(WebJs.Get(a, "comment"), "body");
-                return $"{r} にコメント: {WebJs.Slice(WebJs.Has(body) ? WebJs.Tpl(body) : After(content), 0, 1000)}";
+                var body = Js.Get(Js.Get(a, "comment"), "body");
+                return $"{r} にコメント: {Js.Slice(Js.Has(body) ? Js.Tpl(body) : After(content), 0, 1000)}";
             case "create_repo":
                 return $"{r} を作った";
             case "star_repo":
                 return $"{r} にスターを付けた";
             case "publish_release":
-                var refName = WebJs.Get(a, "ref_name");
-                return $"{r} をリリース: {(WebJs.Has(refName) ? WebJs.Tpl(refName) : "")}";
+                var refName = Js.Get(a, "ref_name");
+                return $"{r} をリリース: {(Js.Has(refName) ? Js.Tpl(refName) : "")}";
             default:
                 return null;
         }
@@ -172,7 +172,7 @@ public static partial class Feeds
             case "rss":
                 {
                     var r = await Tools.SafeGet(feed.Target, cfg, deps, ct: ct);
-                    if (r.Status != 200) throw new InvalidOperationException($"{r.Status} {WebJs.Href(r.Url)}");
+                    if (r.Status != 200) throw new InvalidOperationException($"{r.Status} {Js.Href(r.Url)}");
                     return ParseFeed(r.Body);
                 }
             case "github":
@@ -183,7 +183,7 @@ public static partial class Feeds
                     // 途中で切れて JSON が読めなかった (2026-10-02)。API の応答なので、上限を広げて読む
                     var maxBytes = Math.Max(cfg.Fetch.MaxBytes, GithubMaxBytes);
                     var r = await Tools.SafeGet(
-                        $"https://api.github.com/users/{WebJs.EncodeURIComponent(feed.Target)}/events/public?per_page=100",
+                        $"https://api.github.com/users/{Js.EncodeURIComponent(feed.Target)}/events/public?per_page=100",
                         cfg with { Fetch = cfg.Fetch with { MaxBytes = maxBytes } },
                         deps,
                         headers,
@@ -195,7 +195,7 @@ public static partial class Feeds
                     {
                         var text = e is null ? throw new InvalidOperationException("null のイベント") : DescribeGithubEvent(e);
                         return text is not null
-                            ? new[] { new FeedItem { Key = $"gh:{WebJs.Tpl(e["id"], missing: true)}", Title = FirstLine(text), Body = text, At = ToStr(e["created_at"]) } }
+                            ? new[] { new FeedItem { Key = $"gh:{Js.Tpl(e["id"], missing: true)}", Title = FirstLine(text), Body = text, At = ToStr(e["created_at"]) } }
                             : [];
                     }).ToList();
                 }
@@ -207,7 +207,7 @@ public static partial class Feeds
                     if (string.IsNullOrEmpty(baseUrl) || string.IsNullOrEmpty(token))
                         throw new InvalidOperationException("FORGEJO_URL か FORGEJO_TOKEN が無い");
                     var r = await Tools.SafeGet(
-                        $"{baseUrl}/api/v1/users/{WebJs.EncodeURIComponent(feed.Target)}/activities/feeds?limit=50&only-performed-by=true",
+                        $"{baseUrl}/api/v1/users/{Js.EncodeURIComponent(feed.Target)}/activities/feeds?limit=50&only-performed-by=true",
                         cfg,
                         deps,
                         new Dictionary<string, string> { ["authorization"] = $"token {token}", ["accept"] = "application/json" },
@@ -218,7 +218,7 @@ public static partial class Feeds
                     {
                         var text = a is null ? throw new InvalidOperationException("null の動き") : DescribeForgejoActivity(a);
                         return text is not null
-                            ? new[] { new FeedItem { Key = $"fj:{WebJs.Tpl(a["id"], missing: true)}", Title = FirstLine(text), Body = text, At = ToStr(a["created"]) } }
+                            ? new[] { new FeedItem { Key = $"fj:{Js.Tpl(a["id"], missing: true)}", Title = FirstLine(text), Body = text, At = ToStr(a["created"]) } }
                             : [];
                     }).ToList();
                 }
@@ -228,25 +228,25 @@ public static partial class Feeds
                     var token = env("X_BEARER_TOKEN");
                     if (string.IsNullOrEmpty(token)) throw new InvalidOperationException("X_BEARER_TOKEN が無い");
                     var headers = new Dictionary<string, string> { ["authorization"] = $"Bearer {token}" };
-                    var u = await Tools.SafeGet($"https://api.x.com/2/users/by/username/{WebJs.EncodeURIComponent(feed.Target)}", cfg, deps, headers, ct: ct);
+                    var u = await Tools.SafeGet($"https://api.x.com/2/users/by/username/{Js.EncodeURIComponent(feed.Target)}", cfg, deps, headers, ct: ct);
                     if (u.Status != 200) throw new InvalidOperationException($"X {u.Status}");
-                    var idNode = WebJs.Get(WebJs.Get(JsonNode.Parse(u.Body), "data"), "id");
-                    if (!WebJs.Truthy(idNode)) throw new InvalidOperationException("X のユーザーが見つからない");
-                    var id = WebJs.Tpl(idNode);
+                    var idNode = Js.Get(Js.Get(JsonNode.Parse(u.Body), "data"), "id");
+                    if (!Js.Truthy(idNode)) throw new InvalidOperationException("X のユーザーが見つからない");
+                    var id = Js.Tpl(idNode);
                     var t = await Tools.SafeGet($"https://api.x.com/2/users/{id}/tweets?max_results=50&tweet.fields=created_at", cfg, deps, headers, ct: ct);
                     if (t.Status != 200) throw new InvalidOperationException($"X {t.Status}");
-                    var tweets = WebJs.Get(JsonNode.Parse(t.Body), "data") as JsonArray ?? [];
+                    var tweets = Js.Get(JsonNode.Parse(t.Body), "data") as JsonArray ?? [];
                     return tweets.Select(tw =>
                     {
-                        var text = WebJs.Tpl(WebJs.Get(tw, "text"), missing: true);
-                        var twId = WebJs.Tpl(WebJs.Get(tw, "id"), missing: true);
+                        var text = Js.Tpl(Js.Get(tw, "text"), missing: true);
+                        var twId = Js.Tpl(Js.Get(tw, "id"), missing: true);
                         return new FeedItem
                         {
                             Key = $"x:{twId}",
-                            Title = WebJs.Slice(text, 0, 60),
+                            Title = Js.Slice(text, 0, 60),
                             Url = $"https://x.com/{feed.Target}/status/{twId}",
                             Body = text,
-                            At = ToStr(WebJs.Get(tw, "created_at")),
+                            At = ToStr(Js.Get(tw, "created_at")),
                         };
                     }).ToList();
                 }
@@ -258,7 +258,7 @@ public static partial class Feeds
     [GeneratedRegex("/+\\z")]
     private static partial Regex TrailingSlashes();
 
-    private static string? ToStr(JsonNode? n) => WebJs.Has(n) ? WebJs.Tpl(n) : null;
+    private static string? ToStr(JsonNode? n) => Js.Has(n) ? Js.Tpl(n) : null;
 
     // ---- 取り込む
 
@@ -266,7 +266,7 @@ public static partial class Feeds
     public static bool Crawlable(FeedState? state, Config cfg, DateTimeOffset now)
     {
         if (string.IsNullOrEmpty(state?.LastCrawledAt)) return true;
-        return Time.Ms(now) - WebJs.ParseDateMs(state.LastCrawledAt) >= cfg.FeedMinHours * 3600_000;
+        return Time.Ms(now) - Js.ParseDateMs(state.LastCrawledAt) >= cfg.FeedMinHours * 3600_000;
     }
 
     /// <summary>
@@ -373,9 +373,9 @@ public static partial class Feeds
         {
             var s = states.GetValueOrDefault(f.Id);
             var last = !string.IsNullOrEmpty(s?.LastCrawledAt)
-                ? $"{WebJs.RoundText((Time.Ms(now) - WebJs.ParseDateMs(s.LastCrawledAt)) / 3600_000)} 時間前に見た、そのとき新しいもの {s.LastNew} 件{(!string.IsNullOrEmpty(s.LastError) ? $"、失敗: {s.LastError}" : "")}"
+                ? $"{Js.RoundText((Time.Ms(now) - Js.ParseDateMs(s.LastCrawledAt)) / 3600_000)} 時間前に見た、そのとき新しいもの {s.LastNew} 件{(!string.IsNullOrEmpty(s.LastError) ? $"、失敗: {s.LastError}" : "")}"
                 : "まだ見ていない";
-            var ok = Crawlable(s, cfg, now) ? "" : $"({WebJs.Number(cfg.FeedMinHours)} 時間空くまで見られない)";
+            var ok = Crawlable(s, cfg, now) ? "" : $"({Js.Number(cfg.FeedMinHours)} 時間空くまで見られない)";
             return $"- {f.Id} [{f.Kind}] {f.Title ?? f.Target}: {last}{ok}";
         }));
     }

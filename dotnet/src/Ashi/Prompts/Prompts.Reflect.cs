@@ -1,6 +1,6 @@
 using Ashi.Core;
 using Ashi.Legs;
-using static Ashi.JsCompat;
+using static Ashi.Core.Js;
 
 namespace Ashi;
 
@@ -14,7 +14,7 @@ public static partial class Prompts
     /// 自己記述が引いているノートに、後のノートが触れているもの。足は ID の一致を見るだけ
     /// (4ab10051、Ashi の改善案、2026-11-18)
     /// </summary>
-    private static string SelfCitedText(IReadOnlyList<SelfCited>? s)
+    private static string SelfCitedText(IReadOnlyList<SelfCitedFollowup>? s)
     {
         if (s is not { Count: > 0 }) return "";
         return $"""
@@ -116,7 +116,7 @@ public static partial class Prompts
     };
 
     /// <summary>借りの台帳。自己記述に一覧を書かなくてよいように、足の状態から毎回出す</summary>
-    private static string DebtsText(Debts? d)
+    private static string DebtsText(DebtLedgerResult? d)
     {
         if (d is null || (d.Open.Count == 0 && d.Closed.Count == 0)) return "";
         static string How(string status) => status switch
@@ -185,7 +185,7 @@ public static partial class Prompts
             """;
     }
 
-    private static string BaselineText(IReadOnlyList<BaselineView>? bs, BaselineTotals? totals)
+    private static string BaselineText(IReadOnlyList<BaselineRun>? bs, BaselineTotals? totals)
     {
         if (bs is not { Count: > 0 }) return TotalsText(totals);
         // docs が -1 は本数を記録する前の測り方 (外の文章と自分のノートだけを比べていた)
@@ -195,8 +195,8 @@ public static partial class Prompts
                 : x.Docs > 0
                     ? "(判定が返らなかった)"
                     : "(比べる文章がまだ無い)";
-        static string Row(BaselineView b, string label) =>
-            $"{label}({Slice(Time.LocalStamp(b.At), 5)}{(b.Mine.Docs < 0 ? "、対照のノートを入れる前の測り方" : "")}):\n"
+        static string Row(BaselineRun b, string label) =>
+            $"{label}({Slice(Time.LocalStamp(b.At ?? ""), 5)}{(b.Mine.Docs < 0 ? "、対照のノートを入れる前の測り方" : "")}):\n"
             + $"- 自己記述を渡して書いたあなたの個性のノート: {Pct(b.Mine)}\n"
             + $"- 自己記述を渡さずに書いた個性のノート(対照。同じ種類の文章): {Pct(b.Blind)}\n"
             + $"- 外の文章(持ち主が渡した材料。文章の種類が違うので参考): {Pct(b.External)}"

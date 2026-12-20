@@ -82,7 +82,7 @@ public static class PostNow
             store.Charge(Time.LocalDay(now), e.Usage);
             throw;
         }
-        var text = XShared.Trim(XShared.JsStringOr(output?["text"], ""));
+        var text = Js.Trim(Js.JsStringOr(output?["text"], ""));
         if (text == "") throw new PostRefusedException("頭が投稿する文を書かなかった");
         if (X.XLength(text) > 280)
             throw new PostRefusedException($"長すぎる({X.XLength(text)} / 280): {text}");
@@ -90,7 +90,7 @@ public static class PostNow
         store.Log("posted", new JsonObject
         {
             ["text"] = text,
-            ["why"] = XShared.Slice(XShared.JsStringOr(output?["why"], ""), 0, 300),
+            ["why"] = Js.Slice(Js.JsStringOr(output?["why"], ""), 0, 300),
             ["first"] = first,
             ["id"] = id,
         });

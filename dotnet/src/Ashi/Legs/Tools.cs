@@ -60,7 +60,7 @@ public static partial class Tools
     /// <summary>手元のネットワークや自分自身を覗かせない</summary>
     public static bool IsPrivateAddress(string ip)
     {
-        var v = WebJs.IsIP(ip);
+        var v = Js.IsIP(ip);
         if (v == 4)
         {
             var parts = ip.Split('.');
@@ -100,7 +100,7 @@ public static partial class Tools
 
     private static Uri TrustedUrl(string raw)
     {
-        var url = WebJs.ParseUrl(raw) ?? throw new UriFormatException($"Invalid URL: {raw}");
+        var url = Js.ParseUrl(raw) ?? throw new UriFormatException($"Invalid URL: {raw}");
         if (url.Scheme != "http" && url.Scheme != "https") throw new InvalidOperationException("http と https だけ読める");
         return url;
     }
@@ -111,31 +111,31 @@ public static partial class Tools
     /// <summary>URL が外の公開された http(s) を指しているか。駄目なら理由を投げる</summary>
     public static async Task<Uri> AssertPublicUrl(string raw, Resolve? resolve = null)
     {
-        var url = WebJs.ParseUrl(raw) ?? throw new InvalidOperationException($"URL として読めない: {raw}");
+        var url = Js.ParseUrl(raw) ?? throw new InvalidOperationException($"URL として読めない: {raw}");
         if (url.Scheme != "http" && url.Scheme != "https") throw new InvalidOperationException("http と https だけ読める");
         if (url.UserInfo != "") throw new InvalidOperationException("認証情報の付いた URL は読まない");
-        var host = WebJs.Hostname(url).TrimStart('[').TrimEnd(']');
-        var addrs = WebJs.IsIP(host) != 0 ? [host] : await (resolve ?? ResolveAll)(host);
+        var host = Js.Hostname(url).TrimStart('[').TrimEnd(']');
+        var addrs = Js.IsIP(host) != 0 ? [host] : await (resolve ?? ResolveAll)(host);
         if (addrs.Count == 0 || addrs.Any(IsPrivateAddress))
             throw new PrivateNetworkException($"手元のネットワークは読まない: {host}");
         return url;
     }
 
     /// <summary>中身ごと落とす要素。閉じずに終わるものは最後まで落とす</summary>
-    [GeneratedRegex(@"<(script|style|noscript|svg)(?![A-Za-z0-9_])[\s\S]*?(?:</\1[" + WebJs.S + @"]*>|\z)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"<(script|style|noscript|svg)(?![A-Za-z0-9_])[\s\S]*?(?:</\1[" + Js.S + @"]*>|\z)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DroppedBlock();
 
     /// <summary>タグ。HTML の生の `&lt;` は必ずタグの始まりなので、閉じずに終わるものも落とす</summary>
     [GeneratedRegex(@"<[^>]*(?:>|\z)")]
     private static partial Regex Tag();
 
-    [GeneratedRegex(@"<br[" + WebJs.S + @"]*/?>|</(p|div|li|h[1-6]|tr)>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"<br[" + Js.S + @"]*/?>|</(p|div|li|h[1-6]|tr)>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Breaks();
 
     [GeneratedRegex("[ \t]+")]
     private static partial Regex SpacesTabs();
 
-    [GeneratedRegex(@"\n[" + WebJs.S + @"]*\n+")]
+    [GeneratedRegex(@"\n[" + Js.S + @"]*\n+")]
     private static partial Regex BlankLines();
 
     /// <summary>
@@ -168,7 +168,7 @@ public static partial class Tools
             .Replace("&amp;", "&", StringComparison.Ordinal);
         t = SpacesTabs().Replace(t, " ");
         t = BlankLines().Replace(t, "\n\n");
-        return WebJs.Trim(t);
+        return Js.Trim(t);
     }
 
     /// <summary>PDF は大きいので、文字の上限とは別に持つ</summary>
@@ -179,7 +179,7 @@ public static partial class Tools
 
     private static bool IsPdf(string type, Uri url) =>
         type.Contains("pdf", StringComparison.Ordinal) ||
-        (type.Contains("octet-stream", StringComparison.Ordinal) && PdfExt().IsMatch(WebJs.Pathname(url)));
+        (type.Contains("octet-stream", StringComparison.Ordinal) && PdfExt().IsMatch(Js.Pathname(url)));
 
     /// <summary>JS の [^\S\n] (改行を除く JS の空白)</summary>
     [GeneratedRegex(@"[\t\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+")]
@@ -275,8 +275,8 @@ public static partial class Tools
             var loc = Header(res, "location");
             if (status >= 300 && status < 400 && !string.IsNullOrEmpty(loc))
             {
-                if (trusted) throw new InvalidOperationException($"{WebJs.Host(url)} が別の先へ転送した({status})");
-                url = await AssertPublicUrl(WebJs.Href(new Uri(url, loc)), deps.Resolve);
+                if (trusted) throw new InvalidOperationException($"{Js.Host(url)} が別の先へ転送した({status})");
+                url = await AssertPublicUrl(Js.Href(new Uri(url, loc)), deps.Resolve);
                 continue;
             }
             var type = Header(res, "content-type") ?? "";
@@ -296,7 +296,7 @@ public static partial class Tools
             }
             if (!TextLike().IsMatch(type)) return new GetResult { Status = status, Url = url, Type = type, Body = "" };
             var buf = await ReadUpTo(res, cfg.Fetch.MaxBytes, cts.Token);
-            return new GetResult { Status = status, Url = url, Type = type, Body = WebJs.DecodeUtf8(buf) };
+            return new GetResult { Status = status, Url = url, Type = type, Body = Js.DecodeUtf8(buf) };
         }
         throw new InvalidOperationException("転送が多すぎる");
     }
@@ -321,7 +321,7 @@ public static partial class Tools
         InputSchema = (JsonObject)UrlSchema.DeepClone(),
         Run = async (input, ct) =>
         {
-            var raw = WebJs.Arg(input, "url");
+            var raw = Js.Arg(input, "url");
             GetResult r;
             try
             {
@@ -332,8 +332,8 @@ public static partial class Tools
                 watch?.Blocked("", null);
                 throw;
             }
-            var host = WebJs.Hostname(r.Url);
-            var href = WebJs.Href(r.Url);
+            var host = Js.Hostname(r.Url);
+            var href = Js.Href(r.Url);
             // 論文の共有サイトは、ロボットにはいつも 403 を返し、Wayback にも写しがほとんど無い。持ち主にも
             // 手の打ちようが無いので「弾かれた」に積まず、公開版を探す道に戻す
             if (r.Status >= 400 && Walled().IsMatch(host))
@@ -343,23 +343,23 @@ public static partial class Tools
             if (r.Status is 401 or 403)
             {
                 watch?.Denied?.Invoke(host, r.Status);
-                return $"{r.Status} {href}\n\n({host} に締め出された。論文なら find_papers で公開版を探して read_paper で読む。それ以外のページは archived_copy で Wayback の写しを探す)\n\n{WebJs.Slice(r.Body != "" ? Text(r) : "", 0, 2000)}";
+                return $"{r.Status} {href}\n\n({host} に締め出された。論文なら find_papers で公開版を探して read_paper で読む。それ以外のページは archived_copy で Wayback の写しを探す)\n\n{Js.Slice(r.Body != "" ? Text(r) : "", 0, 2000)}";
             }
             if (r.Status >= 400) watch?.Blocked(host, r.Status);
             else watch?.Ok(host);
             if (r.Pdf is not null)
-                return $"{r.Status} {href}\n\n{WebJs.Slice(await PdfToText(r.Pdf), 0, cfg.Fetch.MaxBytes)}";
+                return $"{r.Status} {href}\n\n{Js.Slice(await PdfToText(r.Pdf), 0, cfg.Fetch.MaxBytes)}";
             // 表計算のファイルは、列のある表の要約にする
             if (r.Sheet is not null)
                 return $"{r.Status} {href}\n\n{await Sheets.SheetToText(r.Sheet.Kind, r.Sheet.Bytes)}";
             if (r.Body != "" && Sheets.SheetKind(r.Type, r.Url) == "csv")
-                return $"{r.Status} {href}\n\n{await Sheets.SheetToText("csv", r.Body)}\n\n## 元の文字(先頭)\n{WebJs.Slice(r.Body, 0, 4000)}";
+                return $"{r.Status} {href}\n\n{await Sheets.SheetToText("csv", r.Body)}\n\n## 元の文字(先頭)\n{Js.Slice(r.Body, 0, 4000)}";
             if (r.Body == "") return $"({r.Status} {r.Type}: 文字ではないので読まない)";
             return $"{r.Status} {href}\n\n{Text(r)}";
         },
     };
 
-    [GeneratedRegex(@"[" + WebJs.S + @"、,。]+")]
+    [GeneratedRegex(@"[" + Js.S + @"、,。]+")]
     private static partial Regex TermSplit();
 
     /// <summary>
@@ -410,12 +410,12 @@ public static partial class Tools
             InputSchema = (JsonObject)QuerySchema.DeepClone(),
             Run = (input, _) =>
             {
-                var q = WebJs.Trim(WebJs.Arg(input, "query"));
+                var q = Js.Trim(Js.Arg(input, "query"));
                 if (q == "") return Task.FromResult("語が空");
                 var hits = SearchNotes(store, q);
                 return Task.FromResult(hits.Count > 0
                     ? string.Join("\n", hits.Select(n =>
-                        $"[{n.Id}] {WebJs.Slice(Time.LocalStamp(n.CreatedAt), 0, 10)} ({n.Theme}) {n.Title}\n  {WebJs.Slice(n.Summary, 0, 160)}"))
+                        $"[{n.Id}] {Js.Slice(Time.LocalStamp(n.CreatedAt), 0, 10)} ({n.Theme}) {n.Title}\n  {Js.Slice(n.Summary, 0, 160)}"))
                     : "見つからない");
             },
         },
@@ -426,7 +426,7 @@ public static partial class Tools
             InputSchema = (JsonObject)IdSchema.DeepClone(),
             Run = (input, _) =>
             {
-                var id = WebJs.Arg(input, "id");
+                var id = Js.Arg(input, "id");
                 return Task.FromResult(store.NoteBody(id) ?? $"{id} というノートは無い");
             },
         },

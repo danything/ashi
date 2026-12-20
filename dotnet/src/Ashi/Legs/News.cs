@@ -24,7 +24,7 @@ public static partial class News
         var cfg = store.Config();
         if (!cfg.News.Enabled || cfg.News.Feeds.Count == 0) return null;
         var prev = store.News();
-        if (!string.IsNullOrEmpty(prev.LastAt) && Time.Ms(now) - WebJs.ParseDateMs(prev.LastAt) < cfg.News.EveryHours * 3600e3)
+        if (!string.IsNullOrEmpty(prev.LastAt) && Time.Ms(now) - Js.ParseDateMs(prev.LastAt) < cfg.News.EveryHours * 3600e3)
             return null;
         var fresh = new List<NewsItem>();
         foreach (var url in cfg.News.Feeds)
@@ -33,13 +33,13 @@ public static partial class News
             {
                 var r = await Tools.SafeGet(url, cfg, deps, ct: ct);
                 if (r.Status >= 400) continue;
-                var source = Www().Replace(WebJs.Hostname(WebJs.ParseUrl(url) ?? throw new UriFormatException(url)), "", 1);
+                var source = Www().Replace(Js.Hostname(Js.ParseUrl(url) ?? throw new UriFormatException(url)), "", 1);
                 foreach (var it in Feeds.ParseFeed(r.Body).Take(30))
                 {
-                    var at = !string.IsNullOrEmpty(it.At) ? WebJs.ParseDate(it.At) : now;
+                    var at = !string.IsNullOrEmpty(it.At) ? Js.ParseDate(it.At) : now;
                     fresh.Add(new NewsItem
                     {
-                        Title = WebJs.Slice(it.Title, 0, 120),
+                        Title = Js.Slice(it.Title, 0, 120),
                         At = at is { } a ? Time.Iso(a) : Time.Iso(now),
                         Source = source,
                     });
@@ -63,7 +63,7 @@ public static partial class News
         foreach (var it in prev.Concat(fresh)) byTitle.TryAdd(it.Title, it);
         var cutoff = Time.Ms(now) - cfg.KeepDays * 86400e3;
         return byTitle.Values
-            .Where(it => WebJs.ParseDateMs(it.At) >= cutoff)
+            .Where(it => Js.ParseDateMs(it.At) >= cutoff)
             .OrderByDescending(it => it.At, StringComparer.Ordinal)
             .Take(MaxItems)
             .ToList();
@@ -75,7 +75,7 @@ public static partial class News
         if (items.Count == 0) return "(この数日、ニュースは目にしていない)";
         static string Md(string iso)
         {
-            if (WebJs.ParseDate(iso) is not { } d) return "NaN/NaN";
+            if (Js.ParseDate(iso) is not { } d) return "NaN/NaN";
             var l = Time.Local(d);
             return $"{l.Month.ToString(CultureInfo.InvariantCulture)}/{l.Day.ToString(CultureInfo.InvariantCulture)}";
         }

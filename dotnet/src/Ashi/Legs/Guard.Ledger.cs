@@ -59,10 +59,10 @@ public static partial class Guard
         var unfinished = notes.Where(n => n.Incomplete == true).Select(n => n.Id).ToHashSet();
         var want = new Dictionary<string, string>();
         var refused = new List<QuestionNote>();
-        foreach (var x in JsLike.SliceList(JsLike.Arr(raw), 0, 10))
+        foreach (var x in Js.SliceList(Js.Arr(raw), 0, 10))
         {
-            var q = JsLike.Str(JsLike.Get(x, "question_id")) is { } qs0 ? JsLike.Trim(qs0) : "";
-            var n = JsLike.Str(JsLike.Get(x, "note_id")) is { } ns0 ? JsLike.Trim(ns0) : "";
+            var q = Js.Str(Js.Get(x, "question_id")) is { } qs0 ? Js.Trim(qs0) : "";
+            var n = Js.Str(Js.Get(x, "note_id")) is { } ns0 ? Js.Trim(ns0) : "";
             if (q != "" && known.Contains(n)) want[q] = n;
             else if (q != "" && unfinished.Contains(n)) refused.Add(new QuestionNote(q, n));
         }
@@ -86,7 +86,7 @@ public static partial class Guard
         return new DebtLedgerResult(
             debts.Where(q => q.Status == "open").OrderBy(q => q.CreatedAt, StringComparer.Ordinal).Take(30).ToList(),
             debts
-                .Where(q => q.Status != "open" && JsLike.DateParse(q.LastVisitedAt ?? q.CreatedAt) >= since)
+                .Where(q => q.Status != "open" && Js.DateParse(q.LastVisitedAt ?? q.CreatedAt) >= since)
                 .OrderByDescending(q => q.LastVisitedAt ?? q.CreatedAt, StringComparer.Ordinal)
                 .Take(15)
                 .ToList(),
@@ -126,10 +126,10 @@ public static partial class Guard
     {
         var open = qs.Where(q => q.Status == "open").Select(q => q.Id).ToHashSet();
         var output = new List<List<string>>();
-        foreach (var g in JsLike.Arr(raw))
+        foreach (var g in Js.Arr(raw))
         {
-            var given = JsLike.Arr(JsLike.Get(g, "ids"));
-            var ids = given.Select(JsLike.Str).OfType<string>().Where(open.Contains).Distinct().Take(4).ToList();
+            var given = Js.Arr(Js.Get(g, "ids"));
+            var ids = given.Select(Js.Str).OfType<string>().Where(open.Contains).Distinct().Take(4).ToList();
             if (ids.Count >= 2) output.Add(ids);
             if (output.Count >= 5) break;
         }
@@ -151,13 +151,13 @@ public static partial class Guard
     public static ReestimateResult ApplyReestimates(IReadOnlyList<Question> qs, JsonNode? raw)
     {
         var want = new Dictionary<string, (double I, double M, double F, string Why)>();
-        foreach (var x in JsLike.SliceList(JsLike.Arr(raw), 0, 5))
+        foreach (var x in Js.SliceList(Js.Arr(raw), 0, 5))
         {
-            if (JsLike.Str(JsLike.Get(x, "question_id")) is not { } id) continue;
-            static double? N(JsonNode? v) => JsLike.FiniteNum(v) is { } d ? Math.Min(1, Math.Max(0, d)) : null;
-            var (i, m, f) = (N(JsLike.Get(x, "interest")), N(JsLike.Get(x, "importance")), N(JsLike.Get(x, "feasibility")));
+            if (Js.Str(Js.Get(x, "question_id")) is not { } id) continue;
+            static double? N(JsonNode? v) => Js.FiniteNum(v) is { } d ? Math.Min(1, Math.Max(0, d)) : null;
+            var (i, m, f) = (N(Js.Get(x, "interest")), N(Js.Get(x, "importance")), N(Js.Get(x, "feasibility")));
             if (i is null || m is null || f is null) continue;
-            want[id] = (i.Value, m.Value, f.Value, JsLike.Slice(JsLike.String(JsLike.Get(x, "why")), 0, 300));
+            want[id] = (i.Value, m.Value, f.Value, Js.Slice(Js.String(Js.Get(x, "why")), 0, 300));
         }
         var changed = new List<Reestimate>();
         var questions = qs.Select(q =>
@@ -195,16 +195,16 @@ public static partial class Guard
         var missed = q.Visits - walked;
         string[] parts =
         [
-            $"見立て {JsLike.Fixed(@base, 2)}(面白さ {JsLike.Number(q.Interest)}・大事さ {JsLike.Number(q.Importance)}・歩けそうか {JsLike.Number(q.Feasibility)}。問いを作ったときの値で、あとからは変わらない)",
+            $"見立て {Js.Fixed(@base, 2)}(面白さ {Js.Number(q.Interest)}・大事さ {Js.Number(q.Importance)}・歩けそうか {Js.Number(q.Feasibility)}。問いを作ったときの値で、あとからは変わらない)",
             q.Visits == 0
                 ? "まだ歩いていない +0.15"
                 : walked == 0
                     ? $"歩いた {q.Visits} 回はどれも確かめきれなかったので、歩いていない扱い +0.15"
                     : missed > 0
-                        ? $"歩いた {q.Visits} 回のうち確かめきれなかった {missed} 回を除いて {walked} 回 −{JsLike.Fixed(0.12 * walked, 2)}"
-                        : $"歩いた {q.Visits} 回 −{JsLike.Fixed(0.12 * q.Visits, 2)}",
+                        ? $"歩いた {q.Visits} 回のうち確かめきれなかった {missed} 回を除いて {walked} 回 −{Js.Fixed(0.12 * walked, 2)}"
+                        : $"歩いた {q.Visits} 回 −{Js.Fixed(0.12 * q.Visits, 2)}",
         ];
-        return $"{JsLike.Fixed(Select.Score(q), 2)} = {string.Join("、", parts)}";
+        return $"{Js.Fixed(Select.Score(q), 2)} = {string.Join("、", parts)}";
     }
 
     /// <summary>
@@ -239,7 +239,7 @@ public static partial class Guard
             {
                 $"{(q.Track == "owner" ? "先回り" : "個性")}の系統の中で点数 {rank} 位 / {same.Count} 本",
                 // 何が点数を下げているかが分からなかった (Ashi の改善案、2026-10-06)
-                $"点数 {ScoreBreakdown(q)}{(top is not null && top.Id != q.Id ? $"。1 位は {JsLike.Fixed(Select.Score(top), 2)}" : "")}",
+                $"点数 {ScoreBreakdown(q)}{(top is not null && top.Id != q.Id ? $"。1 位は {Js.Fixed(Select.Score(top), 2)}" : "")}",
                 $"次の一歩に続けて書かれた回数 {q.Promised ?? 0}(2 回で先に歩く)",
             };
             if (resting.Contains(q.Theme)) reasons.Add($"テーマ「{q.Theme}」を休ませていた");
@@ -247,7 +247,7 @@ public static partial class Guard
             reasons.Add(ChoiceStory(q, steps));
             // 別の問いを歩いたノートで答えが出ているかもしれない
             var hint = hinted.TryGetValue(id, out var h)
-                ? $"。ただし、別の問いを歩いたノート [{h.Note.Id}]「{JsLike.Slice(h.Note.Title, 0, 60)}」が閉じる候補({(h.By == "id" ? "ノートにこの問いの ID が出ている" : "足が文字の近さだけで拾った")}。答えが出ていれば close_by_note で閉じられる)"
+                ? $"。ただし、別の問いを歩いたノート [{h.Note.Id}]「{Js.Slice(h.Note.Title, 0, 60)}」が閉じる候補({(h.By == "id" ? "ノートにこの問いの ID が出ている" : "足が文字の近さだけで拾った")}。答えが出ていれば close_by_note で閉じられる)"
                 : "";
             return new MissedPromise(id, $"開いたまま選ばれなかった({string.Join("、", reasons)}){hint}");
         }).ToList();
@@ -290,11 +290,11 @@ public static partial class Guard
         var output = new List<AdviceFollowup>();
         var sorted = chats.OrderByDescending(c => c.At, StringComparer.Ordinal).ToList();
         var recent = !string.IsNullOrEmpty(since)
-            ? sorted.Where(c => JsLike.Gt(c.At, since)).Take(RecentRepliesMax).ToList()
+            ? sorted.Where(c => Js.Gt(c.At, since)).Take(RecentRepliesMax).ToList()
             : [];
         List<NoteRef> LaterOf(ChatEntry c, HashSet<string> themes) =>
-            JsLike.SliceList(notes
-                .Where(n => JsLike.Gt(n.CreatedAt, c.At)
+            Js.SliceList(notes
+                .Where(n => Js.Gt(n.CreatedAt, c.At)
                     && (themes.Count == 0 || themes.Contains(n.Theme))
                     && !(c.Notes ?? []).Contains(n.Id))
                 .ToList(), -5)
@@ -338,17 +338,17 @@ public static partial class Guard
         walkedEvents.Reverse();
         var steps = walkedEvents.Select(e =>
         {
-            var questionId = JsLike.Str(e["questionId"]);
+            var questionId = Js.Str(e["questionId"]);
             return new TrailStep
             {
                 QuestionId = questionId,
-                Question = JsLike.String(e["question"]),
-                Theme = JsLike.String(e["theme"]),
-                Result = JsLike.Truthy(e["parked"]) ? "parked" : JsLike.Str(e["found"]) == "none" ? "none" : "note",
+                Question = Js.String(e["question"]),
+                Theme = Js.String(e["theme"]),
+                Result = Js.Truthy(e["parked"]) ? "parked" : Js.Str(e["found"]) == "none" ? "none" : "note",
                 Promised = !string.IsNullOrEmpty(questionId) && promised.Contains(questionId),
-                Track = JsLike.Str(e["track"]),
-                Reason = JsLike.Str(e["reason"]),
-                Resting = e["resting"] is JsonArray r ? r.Select(x => JsLike.Str(x) ?? JsLike.String(x)).ToList() : null,
+                Track = Js.Str(e["track"]),
+                Reason = Js.Str(e["reason"]),
+                Resting = e["resting"] is JsonArray r ? r.Select(x => Js.Str(x) ?? Js.String(x)).ToList() : null,
             };
         }).ToList();
         var walked = steps.Select(s => s.QuestionId).Where(x => !string.IsNullOrEmpty(x)).ToHashSet();
@@ -378,7 +378,7 @@ public static partial class Guard
         if (root.Source is "profile" or "chat") return "owner";
         if (root.Source == "x")
         {
-            var viaOwner = root.Via?.Split(',').Any(v => handles.Contains(JsLike.Lower(JsLike.Trim(v)))) ?? false;
+            var viaOwner = root.Via?.Split(',').Any(v => handles.Contains(Js.Lower(Js.Trim(v)))) ?? false;
             return viaOwner ? "owner" : "other";
         }
         // よそ者 (別のモデル) との対話から生まれたもの。持ち主の関心の外から来た

@@ -16,10 +16,10 @@ public static partial class Guard
     /// <summary>本文がこの字数 (空白を除く) に満たないノートは、書き損じとして扱う</summary>
     public const int NoteMinChars = 40;
 
-    [GeneratedRegex(@"^\(?" + JsLike.Ws + @"*(x|dummy|tbd|todo|n/a|-|…|\.\.\.)" + JsLike.Ws + @"*\)?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\(?" + Js.Ws + @"*(x|dummy|tbd|todo|n/a|-|…|\.\.\.)" + Js.Ws + @"*\)?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Placeholder();
 
-    [GeneratedRegex(JsLike.Ws)]
+    [GeneratedRegex(Js.Ws)]
     private static partial Regex OneSpace();
 
     /// <summary>
@@ -29,7 +29,7 @@ public static partial class Guard
     {
         _ = summary;
         var body = OneSpace().Replace(findings ?? "", "");
-        if (Placeholder().IsMatch(JsLike.Trim(title ?? ""))) return $"題が埋め草({title})";
+        if (Placeholder().IsMatch(Js.Trim(title ?? ""))) return $"題が埋め草({title})";
         if (Placeholder().IsMatch(body)) return $"本文が埋め草({body})";
         if (body.Length < NoteMinChars) return $"本文が {body.Length} 字しかない";
         return null;
@@ -37,7 +37,7 @@ public static partial class Guard
 
     /// <summary>ノートの本文から、足が付けた題 (# …) と問いの行を除いた、頭が書いた分</summary>
     public static string NoteFindings(string body) =>
-        JsLike.Trim(string.Join("\n", body.Split('\n').Where(l => !l.StartsWith("# ", StringComparison.Ordinal) && !l.StartsWith("問い: ", StringComparison.Ordinal))));
+        Js.Trim(string.Join("\n", body.Split('\n').Where(l => !l.StartsWith("# ", StringComparison.Ordinal) && !l.StartsWith("問い: ", StringComparison.Ordinal))));
 
     private const int ClaimsMax = 8;
 
@@ -45,10 +45,10 @@ public static partial class Guard
     public static List<string> AcceptClaims(JsonNode? v)
     {
         if (v is not JsonArray a) return [];
-        return a.Select(JsLike.Str).OfType<string>()
-            .Where(x => JsLike.Trim(x) != "")
+        return a.Select(Js.Str).OfType<string>()
+            .Where(x => Js.Trim(x) != "")
             .Take(ClaimsMax)
-            .Select(x => JsLike.Slice(JsLike.Trim(x), 0, 200))
+            .Select(x => Js.Slice(Js.Trim(x), 0, 200))
             .ToList();
     }
 
@@ -83,7 +83,7 @@ public static partial class Guard
         var output = new List<string>();
         foreach (var t in texts)
         {
-            var sentences = ClaimSplit().Split(t).Select(JsLike.Trim).Where(x => x != "").ToList();
+            var sentences = ClaimSplit().Split(t).Select(Js.Trim).Where(x => x != "").ToList();
             for (var i = 0; i < sentences.Count; i++)
             {
                 var x = sentences[i];
@@ -94,10 +94,10 @@ public static partial class Guard
                 {
                     var prev = i > 0 ? sentences[i - 1] : null;
                     if (prev is not null && !Declined.Any(d => prev.Contains(d, StringComparison.Ordinal)) && Substance(prev) >= 12)
-                        output.Add(JsLike.Slice($"{prev}{x}", 0, 200));
+                        output.Add(Js.Slice($"{prev}{x}", 0, 200));
                     continue;
                 }
-                output.Add(JsLike.Slice(x, 0, 200));
+                output.Add(Js.Slice(x, 0, 200));
             }
         }
         // 同じ主張から出た近い候補は 1 本に
@@ -207,9 +207,9 @@ public static partial class Guard
         var output = new List<SelfChange>();
         foreach (var c in a.Take(5))
         {
-            var what = JsLike.Str(JsLike.Get(c, "what")) is { } w ? JsLike.Slice(JsLike.Trim(w), 0, 300) : "";
-            var trigger = JsLike.Str(JsLike.Get(c, "trigger"));
-            var basis = JsLike.Str(JsLike.Get(c, "basis"));
+            var what = Js.Str(Js.Get(c, "what")) is { } w ? Js.Slice(Js.Trim(w), 0, 300) : "";
+            var trigger = Js.Str(Js.Get(c, "trigger"));
+            var basis = Js.Str(Js.Get(c, "basis"));
             if (what != "" && trigger is not null && Triggers.Contains(trigger) && basis is not null && Bases.Contains(basis))
                 output.Add(new SelfChange(what, trigger, basis));
         }
@@ -219,10 +219,10 @@ public static partial class Guard
     /// <summary>対話で頭が取った立場。新しいものを先頭に、20 件まで残す</summary>
     public static List<Stance> AddStances(IReadOnlyList<Stance>? prev, JsonNode? v, DateTimeOffset now)
     {
-        var fresh = JsLike.Arr(v).Select(JsLike.Str).OfType<string>()
-            .Where(x => JsLike.Trim(x) != "")
+        var fresh = Js.Arr(v).Select(Js.Str).OfType<string>()
+            .Where(x => Js.Trim(x) != "")
             .Take(3)
-            .Select(text => new Stance { At = Time.Iso(now), Text = JsLike.Slice(JsLike.Trim(text), 0, 300) });
+            .Select(text => new Stance { At = Time.Iso(now), Text = Js.Slice(Js.Trim(text), 0, 300) });
         return fresh.Concat(prev ?? []).Take(20).ToList();
     }
 
@@ -245,8 +245,8 @@ public static partial class Guard
     /// <summary>自己記述・持ち主の地図の書き直し。空や長すぎるものは受け取らない</summary>
     public static string? AcceptSelf(JsonNode? text, int max = SelfMax)
     {
-        if (JsLike.Str(text) is not { } t) return null;
-        var s = JsLike.Trim(t);
+        if (Js.Str(text) is not { } t) return null;
+        var s = Js.Trim(t);
         if (s.Length < 20 || s.Length > max) return null;
         return $"{s}\n";
     }
@@ -264,7 +264,7 @@ public static partial class Guard
         return new DateTimeOffset(midnight, tz.GetUtcOffset(midnight));
     }
 
-    private static string NormTitle(string t) => JsLike.Lower(JsLike.Spaces().Replace(JsLike.Nfkc(t), ""));
+    private static string NormTitle(string t) => Js.Lower(Js.Spaces().Replace(Js.Nfkc(t), ""));
 
     /// <summary>
     /// 内省で出た改善案を受け取る。1 回 3 件まで、長さを切り、同じ題の案 (未処理) は数を足すだけにする。
@@ -274,12 +274,12 @@ public static partial class Guard
     {
         var output = existing.Select(p => p with { }).ToList();
         var added = new List<string>();
-        foreach (var r in JsLike.SliceList(JsLike.Arr(raw), 0, 3))
+        foreach (var r in Js.SliceList(Js.Arr(raw), 0, 3))
         {
-            if (JsLike.Str(JsLike.Get(r, "title")) is not { } t || JsLike.Trim(t) == "") continue;
-            var title = JsLike.Slice(JsLike.Trim(t), 0, 120);
-            var why = JsLike.Slice(JsLike.Trim(JsLike.String(JsLike.Get(r, "why"))), 0, 2000);
-            var idea = JsLike.Slice(JsLike.Trim(JsLike.String(JsLike.Get(r, "idea"))), 0, 2000);
+            if (Js.Str(Js.Get(r, "title")) is not { } t || Js.Trim(t) == "") continue;
+            var title = Js.Slice(Js.Trim(t), 0, 120);
+            var why = Js.Slice(Js.Trim(Js.String(Js.Get(r, "why"))), 0, 2000);
+            var idea = Js.Slice(Js.Trim(Js.String(Js.Get(r, "idea"))), 0, 2000);
             var same = output.FirstOrDefault(p => NormTitle(p.Title) == NormTitle(title) && p.Status != "filed");
             if (same is not null)
             {
@@ -310,7 +310,7 @@ public static partial class Guard
     public static List<string> AcceptIntentions(JsonNode? raw)
     {
         if (raw is not JsonArray a) return [];
-        return a.Select(JsLike.Str).OfType<string>().Where(x => JsLike.Trim(x) != "").Take(3).Select(x => JsLike.Slice(JsLike.Trim(x), 0, 300)).ToList();
+        return a.Select(Js.Str).OfType<string>().Where(x => Js.Trim(x) != "").Take(3).Select(x => Js.Slice(Js.Trim(x), 0, 300)).ToList();
     }
 
     private static readonly Dictionary<string, string> DepthLabel = new()
@@ -333,8 +333,8 @@ public static partial class Guard
     {
         if (raw is not JsonArray a) return new ReadDepth("", 0);
         var rows = a
-            .Select(x => (Source: JsLike.Str(JsLike.Get(x, "source")), Depth: JsLike.Str(JsLike.Get(x, "depth"))))
-            .Where(x => x.Source is not null && JsLike.Trim(x.Source) != "" && x.Depth is not null && DepthLabel.ContainsKey(x.Depth))
+            .Select(x => (Source: Js.Str(Js.Get(x, "source")), Depth: Js.Str(Js.Get(x, "depth"))))
+            .Where(x => x.Source is not null && Js.Trim(x.Source) != "" && x.Depth is not null && DepthLabel.ContainsKey(x.Depth))
             .Take(12)
             .ToList();
         if (rows.Count == 0) return new ReadDepth("", 0);
@@ -342,7 +342,7 @@ public static partial class Guard
         var warn = shallow > 0 && Absence().IsMatch(findings)
             ? "\n\n> 足の注意: 要旨だけ・読めなかった出典がある。本文の「無い」「分けられない」は、読めた範囲での話かもしれない。"
             : "";
-        var list = string.Join("\n", rows.Select(r => $"- {DepthLabel[r.Depth!]}: {JsLike.Slice(JsLike.Trim(r.Source!), 0, 200)}"));
+        var list = string.Join("\n", rows.Select(r => $"- {DepthLabel[r.Depth!]}: {Js.Slice(Js.Trim(r.Source!), 0, 200)}"));
         return new ReadDepth($"\n## 読めた深さ\n\n{list}{warn}\n", shallow);
     }
 
@@ -350,7 +350,7 @@ public static partial class Guard
     public static List<string> AcceptSearched(JsonNode? raw)
     {
         if (raw is not JsonArray a) return [];
-        return a.Select(JsLike.Str).OfType<string>().Where(x => JsLike.Trim(x) != "").Take(10).Select(x => JsLike.Slice(JsLike.Trim(x), 0, 200)).ToList();
+        return a.Select(Js.Str).OfType<string>().Where(x => Js.Trim(x) != "").Take(10).Select(x => Js.Slice(Js.Trim(x), 0, 200)).ToList();
     }
 
     private const int BridgesMax = 30;
@@ -363,20 +363,20 @@ public static partial class Guard
         var seen = list.Select(b => NormTitle(b.Idea)).ToHashSet();
         foreach (var r in a.Take(3))
         {
-            if (JsLike.Str(JsLike.Get(r, "idea")) is not { } i || JsLike.Trim(i) == "") continue;
-            var idea = JsLike.Slice(JsLike.Trim(i), 0, 400);
+            if (Js.Str(Js.Get(r, "idea")) is not { } i || Js.Trim(i) == "") continue;
+            var idea = Js.Slice(Js.Trim(i), 0, 400);
             if (seen.Contains(NormTitle(idea))) continue;
             seen.Add(NormTitle(idea));
             list.Add(new BridgeIdea
             {
                 Id = Store.NewId(),
                 FromNoteId = fromNoteId,
-                ToTheme = NormalizeTheme(JsLike.Get(r, "to_theme")),
+                ToTheme = NormalizeTheme(Js.Get(r, "to_theme")),
                 Idea = idea,
                 CreatedAt = Time.Iso(now),
             });
         }
-        store.SaveBridgeIdeas(JsLike.SliceList(list, -BridgesMax));
+        store.SaveBridgeIdeas(Js.SliceList(list, -BridgesMax));
     }
 
     [GeneratedRegex("^@")]

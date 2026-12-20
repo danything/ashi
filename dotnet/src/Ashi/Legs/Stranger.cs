@@ -51,12 +51,12 @@ public static partial class Stranger
     {
         var cands = texts
             .SelectMany(t => SentenceSplit().Split(t))
-            .Select(XShared.Trim)
+            .Select(Js.Trim)
             .Where(x => x.Length >= 20 && !EndsWithQuestion().IsMatch(x) && Guard.MarkedClaims([x]).Count == 0)
             .ToList();
         if (cands.Count == 0) return null;
         var i = (int)Math.Floor(rng() * cands.Count);
-        return i >= 0 && i < cands.Count ? XShared.Slice(cands[i], 0, 200) : null;
+        return i >= 0 && i < cands.Count ? Js.Slice(cands[i], 0, 200) : null;
     }
 
     public static readonly string[] StrangerFields =
@@ -136,7 +136,7 @@ public static partial class Stranger
     private const int MaxTurnChars = 1200;
 
     private static string TurnText(JsonNode? v) =>
-        XShared.Str(v) is { } s ? XShared.Slice(XShared.Trim(s), 0, MaxTurnChars) : "";
+        Js.Str(v) is { } s ? Js.Slice(Js.Trim(s), 0, MaxTurnChars) : "";
 
     public static async Task<StrangerTalk> TalkWithStranger(StrangerOptions opts)
     {
@@ -193,7 +193,7 @@ public static partial class Stranger
 
         List<string> added = [];
         // よそ者から生まれた問いは個性の側
-        var raw = XShared.RawQuestions(final?["new_questions"], "self");
+        var raw = RawQuestion.ListOf(final?["new_questions"], "self");
         // 会話の中で記憶だけで言ったことも、X と同じく確かめる問いにして控える (Ashi の改善案、2026-09-26。
         // 「記憶で言います」と断ったまま確かめない、が起きていた)
         // 足が印で拾うのは、頭が判定した後に出た締めの発言だけ。それより前の文は締めで頭に分けさせた
@@ -202,25 +202,25 @@ public static partial class Stranger
         // 相手に押し返されたこと・さいころで選んだ文の事実も、どちらが正しいかを確かめる
         var pushedBack = Guard.AcceptClaims(final?["pushed_back"]);
         // 相手の言葉で引っ込めた主張と、きっかけの相手の主張 (Ashi の改善案、2026-10-17)
-        var retracted = XShared.Arr(final?["retracted"])
-            .Where(r => XShared.Str(r?["mine"]) is { } m && XShared.Str(r?["because"]) is { } b
-                && XShared.Trim(m) != "" && XShared.Trim(b) != "")
+        var retracted = Js.Arr(final?["retracted"])
+            .Where(r => Js.Str(r?["mine"]) is { } m && Js.Str(r?["because"]) is { } b
+                && Js.Trim(m) != "" && Js.Trim(b) != "")
             .Take(3)
             .Select(r =>
             {
                 // 相手の観察の強さで引っ込めたのか、ただ合わせたのかを後で数えるため、相手が何を添えていたかも残す
                 // (Ashi の改善案、2026-10-17)
-                var bk = XShared.Str(r?["backing"]);
+                var bk = Js.Str(r?["backing"]);
                 var backing = bk is "出典" or "確度" or "なし" ? bk : null;
                 // 比喩や解釈の言い方で、出典を探しても本当か嘘か決まらない主張は、確かめの問いにせず記録だけ残す
                 // (一歩を使っても答えの出ない問いが棚に残った。Ashi の改善案、2026-10-30)。申告が無い・真偽値で
                 // ないときは、これまで通り問いにする
                 return new Retracted
                 {
-                    Mine = XShared.Slice(XShared.Trim(XShared.Str(r?["mine"])!), 0, 200),
-                    Because = XShared.Slice(XShared.Trim(XShared.Str(r?["because"])!), 0, 200),
+                    Mine = Js.Slice(Js.Trim(Js.Str(r?["mine"])!), 0, 200),
+                    Because = Js.Slice(Js.Trim(Js.Str(r?["because"])!), 0, 200),
                     Backing = backing,
-                    Checkable = XShared.IsFalse(r?["checkable"]) ? false : null,
+                    Checkable = Js.IsFalse(r?["checkable"]) ? false : null,
                 };
             })
             .ToList();
@@ -230,7 +230,7 @@ public static partial class Stranger
         var claims = saidClaims.Where(c => !asked.Any(r => Guard.SameClaim(c, r.Mine))).ToList();
         // さいころの文から取り出した事実が、同じ会話の別の確かめの問いと同じ主張なら積まない。残すのは
         // 先に申告した側で、落としたことは会話の記録 (spot.duplicate) に残す (Ashi の改善案、2026-10-28)
-        var spotRaw = XShared.Slice(TurnText(final?["spot_check"]), 0, 200);
+        var spotRaw = Js.Slice(TurnText(final?["spot_check"]), 0, 200);
         var spotDuplicate = spotRaw != ""
             ? claims.Concat(pushedBack).Concat(asked.SelectMany(r => new[] { r.Mine, r.Because }))
                 .FirstOrDefault(c => Guard.SameClaim(spotRaw, c))
@@ -264,7 +264,7 @@ public static partial class Stranger
                 {
                     Put(Guard.ClaimQuestions([r.Mine], "", $"{field}の話し相手の言葉で引っ込めた、自分の主張"), "retract");
                     Put(Guard.ClaimQuestions([r.Because], "",
-                        $"{field}の話し相手の言葉。これを受けて「{XShared.Slice(r.Mine, 0, 40)}」を引っ込めた"), "retract");
+                        $"{field}の話し相手の言葉。これを受けて「{Js.Slice(r.Mine, 0, 40)}」を引っ込めた"), "retract");
                 }
                 if (spotClaim != "")
                     Put(Guard.ClaimQuestions([spotClaim], "", $"{field}の話し相手に言い切ったこと。足がさいころで選んだ"), "spot");
@@ -297,7 +297,7 @@ public static partial class Stranger
             .. store.RecentDialogues(5)
                 .Where(d => Time.Ms(d.At) >= dayAgo)
                 .Select(d => (
-                    $"{d.Field}の会話({ReplaceFirstT(XShared.Slice(d.At, 5, 16))})",
+                    $"{d.Field}の会話({ReplaceFirstT(Js.Slice(d.At, 5, 16))})",
                     string.Join("\n", d.Turns.Where(t => t.By == "ashi").Select(t => t.Text)))),
         ];
         var carried = Style.CarriedPhrases(ashiTexts, sources).Select(c => new CarriedPhrase { Reply = c.Reply, Phrase = c.Phrase, From = c.From }).ToList();
@@ -312,7 +312,7 @@ public static partial class Stranger
             Field = field,
             Turns = turns,
             Added = added,
-            Takeaway = XShared.Slice(TurnText(final?["takeaway"]), 0, 300),
+            Takeaway = Js.Slice(TurnText(final?["takeaway"]), 0, 300),
             Accepted = accepted.Count > 0 ? accepted : null,
             AboutSelf = aboutSelf.Count > 0 ? aboutSelf : null,
             PushedBack = pushedBack.Count > 0 ? pushedBack : null,
@@ -332,7 +332,7 @@ public static partial class Stranger
             ["field"] = field,
             ["fieldOpen"] = fieldOpen,
             ["model"] = stranger.Name,
-            ["added"] = XShared.JArr(added),
+            ["added"] = Js.JArr(added),
         };
         if (!string.IsNullOrEmpty(spotDuplicate)) log["spotDuplicate"] = spotDuplicate;
         store.Log("stranger", log);

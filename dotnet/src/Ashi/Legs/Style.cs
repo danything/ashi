@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Ashi.Core;
-using static Ashi.JsCompat;
+using static Ashi.Core.Js;
 
 namespace Ashi.Legs;
 

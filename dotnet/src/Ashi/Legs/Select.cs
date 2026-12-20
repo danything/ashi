@@ -63,7 +63,7 @@ public static partial class Select
 
     /// <summary>頭の checked の result が、足の知っている値か</summary>
     public static bool IsVerifyResult(JsonNode? v) =>
-        JsLike.Str(v) is "holds" or "overstated" or "wrong" or "unreadable";
+        Js.Str(v) is "holds" or "overstated" or "wrong" or "unreadable";
 
     /// <summary>頭の checked のうち、束ねて渡した問いの結果だけ</summary>
     public static Dictionary<string, string> BatchResults(JsonNode? raw, IReadOnlyList<Question> siblings)
@@ -73,8 +73,8 @@ public static partial class Select
         if (raw is not JsonArray arr) return output;
         foreach (var c in arr)
         {
-            if (JsLike.Str(JsLike.Get(c, "id")) is { } id && ids.Contains(id) && IsVerifyResult(JsLike.Get(c, "result")))
-                output[id] = JsLike.Str(JsLike.Get(c, "result"))!;
+            if (Js.Str(Js.Get(c, "id")) is { } id && ids.Contains(id) && IsVerifyResult(Js.Get(c, "result")))
+                output[id] = Js.Str(Js.Get(c, "result"))!;
         }
         return output;
     }
@@ -89,8 +89,8 @@ public static partial class Select
         if (raw is not JsonArray arr) return output;
         foreach (var c in arr)
         {
-            if (JsLike.Str(JsLike.Get(c, "id")) is not { } id || JsLike.Str(JsLike.Get(c, "note")) is not { } n) continue;
-            var note = JsLike.Slice(JsLike.Trim(JsLike.Spaces().Replace(n, " ")), 0, VerifyNoteMax);
+            if (Js.Str(Js.Get(c, "id")) is not { } id || Js.Str(Js.Get(c, "note")) is not { } n) continue;
+            var note = Js.Slice(Js.Trim(Js.Spaces().Replace(n, " ")), 0, VerifyNoteMax);
             if (note != "") output[id] = note;
         }
         return output;
@@ -103,7 +103,7 @@ public static partial class Select
     {
         var sa = Score(a);
         var sb = Score(b);
-        var d = JsLike.Round(sb * 100) - JsLike.Round(sa * 100);
+        var d = Js.Round(sb * 100) - Js.Round(sa * 100);
         if (d != 0) return Math.Sign(d);
         var p = (b.Promised is > 0 ? 1 : 0) - (a.Promised is > 0 ? 1 : 0);
         if (p != 0) return p;
@@ -211,7 +211,7 @@ public static partial class Select
                 && q.Visits == 0
                 && (Owner(q)
                     || (verifiedLately < VerifyWindowMax
-                        && Time.Ms(at) - JsLike.DateParse(q.CreatedAt) >= VerifyAfterDays * 86400e3)))
+                        && Time.Ms(at) - Js.DateParse(q.CreatedAt) >= VerifyAfterDays * 86400e3)))
             // 枠が限られるので、相手が返事を待っている X の約束と持ち主への借りを先に
             .OrderBy(q => q.Origin is null ? 1 : 0)
             .ThenBy(q => Owner(q) ? 0 : 1)

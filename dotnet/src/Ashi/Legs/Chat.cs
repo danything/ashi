@@ -59,7 +59,7 @@ public static partial class Chat
         var now = ctx.Now?.Invoke() ?? Time.Now();
         var today = Time.LocalDay(now);
         var cfg = store.Config();
-        var text = XShared.Slice(XShared.Trim(message), 0, MaxChars);
+        var text = Js.Slice(Js.Trim(message), 0, MaxChars);
         if (text == "") throw new ChatRefusedException("何か書いてください");
         // 持ち主と話すのは、1 日の予算を使い切っていても止めない (持ち主の希望、2026-10-19)。1 通にかける
         // 上限だけは 1 歩と同じにする。使った分は同じ財布に積むので、その日の歩みはそのぶん早く止まる
@@ -67,8 +67,8 @@ public static partial class Chat
 
         var turns = history
             .Skip(Math.Max(0, history.Count - MaxTurns))
-            .Where(t => (t.Role == "user" || t.Role == "assistant") && t.Text is not null && XShared.Trim(t.Text) != "")
-            .Select(t => new Turn(t.Role, XShared.Slice(t.Text, 0, MaxChars)))
+            .Where(t => (t.Role == "user" || t.Role == "assistant") && t.Text is not null && Js.Trim(t.Text) != "")
+            .Select(t => new Turn(t.Role, Js.Slice(t.Text, 0, MaxChars)))
             .ToList();
         // 先頭は user でなければならない
         while (turns.Count > 0 && turns[0].Role == "assistant") turns.RemoveAt(0);
@@ -104,7 +104,7 @@ public static partial class Chat
             store.Charge(today, usage);
             // 返事が空なら、道具を外して一度だけ作り直させる。持ち主の「今調べて回答して」に空で 2 回返していた
             // (Ashi の改善案、2026-10-21)
-            var empty = XShared.Trim(XShared.JsStringOr(output?["reply"], "")) == "";
+            var empty = Js.Trim(Js.JsStringOr(output?["reply"], "")) == "";
             if (empty && left - usage.CostUsd > 0)
             {
                 var again = await Ask(
@@ -114,18 +114,18 @@ public static partial class Chat
                 store.Charge(today, again.Usage);
                 usage = Usage.Add(usage, again.Usage);
                 output = again.Output;
-                empty = XShared.Trim(XShared.JsStringOr(output?["reply"], "")) == "";
+                empty = Js.Trim(Js.JsStringOr(output?["reply"], "")) == "";
             }
             if (empty) store.Log("failed", new JsonObject { ["task"] = "chat", ["error"] = "返事が空だった" });
             Blockers.ResolveBlockers(store, "head:", now);
             List<string> added = [];
             store.UpdateQuestions(qs =>
             {
-                var got = Guard.AcceptNewQuestions(XShared.RawQuestions(output?["new_questions"]), qs, cfg, null, now, new QuestionFrom("chat"));
+                var got = Guard.AcceptNewQuestions(RawQuestion.ListOf(output?["new_questions"]), qs, cfg, null, now, new QuestionFrom("chat"));
                 // 返事の中で記憶だけで言ったことも、確かめる問いにして控える (頭の申告と、足が印から拾ったもの)
                 var claims = Guard.MergeClaims(
                     Guard.AcceptClaims(output?["unverified"]),
-                    Guard.MarkedClaims([XShared.JsStringOr(output?["reply"], "")]));
+                    Guard.MarkedClaims([Js.JsStringOr(output?["reply"], "")]));
                 var checks = Guard.AcceptNewQuestions(
                         Guard.ClaimQuestions(claims, "持ち主に"),
                         [.. qs, .. got],
@@ -150,7 +150,7 @@ public static partial class Chat
                 Stances = Guard.AddStances(w.Stances, output?["stances"], now),
                 OwnerCorrections = told.Ledger,
             });
-            var reply = XShared.Trim(XShared.JsStringOr(output?["reply"], ""));
+            var reply = Js.Trim(Js.JsStringOr(output?["reply"], ""));
             if (reply == "") reply = "返事を作れなかった(頭が 2 回続けて空の返事を返した)。もう一度話しかけてください。";
             // 持ち主が指摘した言い回しは台帳に、頼まれた改善案は「直すこと」に積む
             var flagged = Style.AddPhrases(store, output?["flagged_phrases"], "owner", now);
@@ -178,7 +178,7 @@ public static partial class Chat
                         MaxCostUsd = Math.Max(0, left - usage.CostUsd),
                     });
                     store.Charge(today, r.Usage);
-                    var again = XShared.Trim(XShared.JsStringOr(r.Output?["reply"], ""));
+                    var again = Js.Trim(Js.JsStringOr(r.Output?["reply"], ""));
                     if (again != "")
                     {
                         draft = reply;
@@ -196,7 +196,7 @@ public static partial class Chat
             var sweeping = Style.SweepingSentences([reply]);
             // 拠ったノート。あとで同じテーマのノートが増えたら、内省でこの返事を全文で見せる (Ashi の改善案、2026-10-06)
             var known = store.Notes().Select(n => n.Id).ToHashSet();
-            var notes = XShared.Arr(output?["notes_used"]).Select(XShared.Str).Where(x => x is not null).Select(x => x!)
+            var notes = Js.Arr(output?["notes_used"]).Select(Js.Str).Where(x => x is not null).Select(x => x!)
                 .Concat(HexId().Matches(reply).Select(m => m.Value))
                 .Distinct()
                 .Where(known.Contains)
@@ -219,17 +219,17 @@ public static partial class Chat
             var log = new JsonObject
             {
                 ["by"] = by,
-                ["added"] = XShared.JArr(added),
+                ["added"] = Js.JArr(added),
                 ["usd"] = usage.CostUsd,
             };
             if (lint.Count > 0)
             {
-                log["lint"] = XShared.JArr(lint);
+                log["lint"] = Js.JArr(lint);
                 log["rewritten"] = rewritten;
             }
-            if (flagged.Count > 0) log["flagged"] = XShared.JArr(flagged);
-            if (proposed.Count > 0) log["proposed"] = XShared.JArr(proposed);
-            if (told.Delivered.Count > 0) log["delivered"] = XShared.JArr(told.Delivered);
+            if (flagged.Count > 0) log["flagged"] = Js.JArr(flagged);
+            if (proposed.Count > 0) log["proposed"] = Js.JArr(proposed);
+            if (told.Delivered.Count > 0) log["delivered"] = Js.JArr(told.Delivered);
             store.Log("chat", log);
             return new ChatResult(reply, added, crawl, usage.CostUsd);
         }

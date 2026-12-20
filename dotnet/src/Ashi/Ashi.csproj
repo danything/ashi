@@ -20,6 +20,10 @@
     <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
   <ItemGroup>
+    <!-- NFKC の表 (Core/Js.Nfkc.cs。dotnet/tools/nfkc-gen.cs が ICU から書き出す) -->
+    <EmbeddedResource Include="Core/nfkc.txt" LogicalName="nfkc.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Ashi.Tests" />
   </ItemGroup>
 </Project>

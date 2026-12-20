@@ -362,17 +362,17 @@ public sealed class GuardTests
     [TestMethod(DisplayName = "toFixed と Number の書き方は JS と同じ")]
     public void JsNumbers()
     {
-        Assert.AreEqual("0.13", JsLike.Fixed(0.125, 2));
-        Assert.AreEqual("-0.13", JsLike.Fixed(-0.125, 2));
-        Assert.AreEqual("1.00", JsLike.Fixed(1.005, 2));
-        Assert.AreEqual("0.00", JsLike.Fixed(-0.0, 2));
-        Assert.AreEqual("1.05", JsLike.Fixed(1.05, 2));
-        Assert.AreEqual("0.5", JsLike.Number(0.5));
-        Assert.AreEqual("1", JsLike.Number(1));
-        Assert.AreEqual("0.000001", JsLike.Number(0.000001));
-        Assert.AreEqual("1e-7", JsLike.Number(1e-7));
-        Assert.AreEqual("1e+21", JsLike.Number(1e21));
-        Assert.AreEqual("123456789012345680000", JsLike.Number(123456789012345678901.0));
+        Assert.AreEqual("0.13", Js.Fixed(0.125, 2));
+        Assert.AreEqual("-0.13", Js.Fixed(-0.125, 2));
+        Assert.AreEqual("1.00", Js.Fixed(1.005, 2));
+        Assert.AreEqual("0.00", Js.Fixed(-0.0, 2));
+        Assert.AreEqual("1.05", Js.Fixed(1.05, 2));
+        Assert.AreEqual("0.5", Js.Number(0.5));
+        Assert.AreEqual("1", Js.Number(1));
+        Assert.AreEqual("0.000001", Js.Number(0.000001));
+        Assert.AreEqual("1e-7", Js.Number(1e-7));
+        Assert.AreEqual("1e+21", Js.Number(1e21));
+        Assert.AreEqual("123456789012345680000", Js.Number(123456789012345678901.0));
     }
 
     [TestMethod(DisplayName = "単語の境目は JS と同じ (日本語の字は単語の字ではない)")]

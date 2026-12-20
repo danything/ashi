@@ -59,7 +59,7 @@ public static partial class Blockers
             store.Log("blocked", new JsonObject { ["key"] = b.Key, ["title"] = b.Title });
             var originEnv = Environment.GetEnvironmentVariable("ASHI_ORIGIN");
             var origin = !string.IsNullOrEmpty(originEnv) ? $"\n{originEnv}/blocked" : "";
-            var detail = !string.IsNullOrEmpty(b.Detail) ? $"\n> {JsLike.Slice(b.Detail, 0, 300)}" : "";
+            var detail = !string.IsNullOrEmpty(b.Detail) ? $"\n> {Js.Slice(b.Detail, 0, 300)}" : "";
             await notify($"Ashi が弾かれた: {b.Title}{detail}\n\n{b.Remedy}{origin}");
         }
         return fresh;

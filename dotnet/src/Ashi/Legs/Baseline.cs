@@ -144,7 +144,7 @@ public static class Baseline
         if (patterns.Count == 0 || walk.LastBaselineDay == today) return null;
 
         var external = Sample(store.Sources(), PerSide, rng)
-            .Select(src => JsLike.Slice(JsLike.Trim(store.SourceBody(src.Id) ?? ""), 0, DocChars))
+            .Select(src => Js.Slice(Js.Trim(store.SourceBody(src.Id) ?? ""), 0, DocChars))
             .Where(t => t.Length > 200)
             .ToList();
         var selfIds = store.Questions().Where(q => q.Track == "self").Select(q => q.Id).ToHashSet();
@@ -159,10 +159,10 @@ public static class Baseline
             patterns.Any(p => questionText.GetValueOrDefault(questionId, "").Contains(p, StringComparison.Ordinal));
         List<Doc> Texts(List<Note> ns) =>
             Sample(ns, PerSide, rng)
-                .Select(n => new Doc(JsLike.Slice(JsLike.Trim(store.NoteBody(n.Id) ?? ""), 0, DocChars), Carries(n.QuestionId), "", n.QuestionId))
+                .Select(n => new Doc(Js.Slice(Js.Trim(store.NoteBody(n.Id) ?? ""), 0, DocChars), Carries(n.QuestionId), "", n.QuestionId))
                 .Where(t => t.Text.Length > 200)
                 .ToList();
-        var mineTexts = Texts(JsLike.SliceList(selfNotes.Where(n => n.Blind != true).ToList(), -PerSide * 3));
+        var mineTexts = Texts(Js.SliceList(selfNotes.Where(n => n.Blind != true).ToList(), -PerSide * 3));
         var blindTexts = Texts(selfNotes.Where(n => n.Blind == true).ToList());
         if (mineTexts.Count < 2 || (blindTexts.Count < 1 && external.Count < 2)) return null;
 
@@ -216,12 +216,12 @@ public static class Baseline
             ["blindQuestions"] = Zero("blindQuestions"),
         };
         var judged = new Dictionary<string, List<JsonNode?>>();
-        foreach (var res in JsLike.Arr(JsLike.Get(output, "results")))
+        foreach (var res in Js.Arr(Js.Get(output, "results")))
         {
-            var docLabel = JsLike.Get(res, "doc");
-            var d = docs.FirstOrDefault(x => JsLike.Str(docLabel) == x.Label);
-            if (d is null || JsLike.Get(res, "applies") is not JsonArray applies) continue;
-            var answers = JsLike.SliceList<JsonNode?>([.. applies], 0, patterns.Count);
+            var docLabel = Js.Get(res, "doc");
+            var d = docs.FirstOrDefault(x => Js.Str(docLabel) == x.Label);
+            if (d is null || Js.Get(res, "applies") is not JsonArray applies) continue;
+            var answers = Js.SliceList<JsonNode?>([.. applies], 0, patterns.Count);
             judged[d.Label] = answers;
             tally[d.Side].Total += answers.Count;
             tally[d.Side].Hits += answers.Count(IsTrue);
@@ -284,13 +284,13 @@ public static class Baseline
         // 本数 (docs) は 2026-09-27 から記録している。それより前の記録は docs を -1 にして「まだ無い」と取り違えない
         static Tally T(JsonNode? v)
         {
-            var carried = JsLike.Get(v, "carried");
+            var carried = Js.Get(v, "carried");
             return new Tally
             {
-                Hits = JsLike.Num(JsLike.Get(v, "hits")) ?? 0,
-                Total = JsLike.Num(JsLike.Get(v, "total")) ?? 0,
-                Docs = JsLike.Num(JsLike.Get(v, "docs")) ?? -1,
-                Carried = carried is not null ? JsLike.Num(carried) : null,
+                Hits = Js.Num(Js.Get(v, "hits")) ?? 0,
+                Total = Js.Num(Js.Get(v, "total")) ?? 0,
+                Docs = Js.Num(Js.Get(v, "docs")) ?? -1,
+                Carried = carried is not null ? Js.Num(carried) : null,
             };
         }
         return log
@@ -298,14 +298,14 @@ public static class Baseline
             .Take(n)
             .Select(e => new BaselineRun
             {
-                At = JsLike.String(e["at"]),
-                Patterns = JsLike.Arr(e["patterns"]).Select(p => JsLike.Str(p) ?? JsLike.String(p)).ToList(),
+                At = Js.String(e["at"]),
+                Patterns = Js.Arr(e["patterns"]).Select(p => Js.Str(p) ?? Js.String(p)).ToList(),
                 External = T(e["external"]),
                 Blind = T(e["blind"]),
                 Mine = T(e["mine"]),
-                Questions = JsLike.Truthy(e["questions"]) ? T(e["questions"]) : null,
-                BlindQuestions = JsLike.Truthy(e["blindQuestions"]) ? T(e["blindQuestions"]) : null,
-                BlindClean = JsLike.Truthy(e["blindClean"]) ? T(e["blindClean"]) : null,
+                Questions = Js.Truthy(e["questions"]) ? T(e["questions"]) : null,
+                BlindQuestions = Js.Truthy(e["blindQuestions"]) ? T(e["blindQuestions"]) : null,
+                BlindClean = Js.Truthy(e["blindClean"]) ? T(e["blindClean"]) : null,
             })
             .ToList();
     }

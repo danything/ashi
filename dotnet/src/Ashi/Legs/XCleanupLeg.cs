@@ -49,12 +49,12 @@ public static partial class XCleanupLeg
         if (start < 0) throw new FormatException("tweets.js の形ではない(配列が見つからない)");
         var list = JsonNode.Parse(text[start..]);
         var ids = new List<string>();
-        foreach (var item in XShared.Arr(list))
+        foreach (var item in Js.Arr(list))
         {
             var tw = item?["tweet"];
-            var id = XShared.Str(tw?["id_str"]) ?? XShared.Str(tw?["id"]);
+            var id = Js.Str(tw?["id_str"]) ?? Js.Str(tw?["id"]);
             if (string.IsNullOrEmpty(id) || keep.Contains(id)) continue;
-            var created = XShared.Str(tw?["created_at"]);
+            var created = Js.Str(tw?["created_at"]);
             var at = string.IsNullOrEmpty(created) ? null : ParseCreatedAt(created);
             if (at is { } a && a >= before) continue;
             ids.Add(id);
@@ -133,7 +133,7 @@ public static partial class XCleanupLeg
                     done.Add(id);
                     continue;
                 }
-                lastError = XShared.Slice(e.Message, 0, 300);
+                lastError = Js.Slice(e.Message, 0, 300);
                 // 上限・認証・残高・X の側の不調・通信の失敗は、その投稿のせいではないので次の回に回す。
                 // 残高不足 (402) の間の 304 件を「消せなかった」にして、二度と回らなくなっていた (2026-10-03)
                 if (!IsPermanent(status)) break;

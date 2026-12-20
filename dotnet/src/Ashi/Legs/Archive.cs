@@ -24,12 +24,12 @@ public static class Archive
     {
         try
         {
-            var r = await Tools.SafeGet($"{Wayback}?{WebJs.SearchParams(("url", url))}", cfg, deps, ct: ct);
-            var c = WebJs.Get(WebJs.Get(JsonNode.Parse(r.Body), "archived_snapshots"), "closest");
-            var ts = WebJs.Get(c, "timestamp");
-            var available = WebJs.Get(c, "available");
+            var r = await Tools.SafeGet($"{Wayback}?{Js.SearchParams(("url", url))}", cfg, deps, ct: ct);
+            var c = Js.Get(Js.Get(JsonNode.Parse(r.Body), "archived_snapshots"), "closest");
+            var ts = Js.Get(c, "timestamp");
+            var available = Js.Get(c, "available");
             var notFalse = !(available is JsonValue av && av.GetValueKind() == JsonValueKind.False);
-            if (WebJs.Truthy(ts) && notFalse) return WebJs.Tpl(ts);
+            if (Js.Truthy(ts) && notFalse) return Js.Tpl(ts);
         }
         catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -38,13 +38,13 @@ public static class Archive
         try
         {
             var r = await Tools.SafeGet(
-                $"{Cdx}?{WebJs.SearchParams(("url", url), ("output", "json"), ("limit", "-1"), ("filter", "statuscode:200"), ("fl", "timestamp"))}",
+                $"{Cdx}?{Js.SearchParams(("url", url), ("output", "json"), ("limit", "-1"), ("filter", "statuscode:200"), ("fl", "timestamp"))}",
                 cfg, deps, ct: ct);
             // 先頭の行は見出し (["timestamp"])
             if (JsonNode.Parse(r.Body) is JsonArray rows && rows.Count > 1)
             {
-                var v = WebJs.At(rows[^1], 0);
-                return WebJs.Has(v) ? WebJs.Tpl(v) : null;
+                var v = Js.At(rows[^1], 0);
+                return Js.Has(v) ? Js.Tpl(v) : null;
             }
             return null;
         }
@@ -54,7 +54,7 @@ public static class Archive
         }
     }
 
-    public static string WarpSearchUrl(string url) => $"https://warp.ndl.go.jp/search/?{WebJs.SearchParams(("url", url))}";
+    public static string WarpSearchUrl(string url) => $"https://warp.ndl.go.jp/search/?{Js.SearchParams(("url", url))}";
 
     private static readonly JsonObject Schema = Json.Obj("""
         {"type":"object","properties":{"url":{"type":"string","description":"読めなかったページの URL"}},"required":["url"],"additionalProperties":false}
@@ -68,19 +68,19 @@ public static class Archive
         InputSchema = (JsonObject)Schema.DeepClone(),
         Run = async (input, ct) =>
         {
-            var raw = WebJs.Trim(WebJs.Arg(input, "url"));
-            var target = WebJs.ParseUrl(raw);
+            var raw = Js.Trim(Js.Arg(input, "url"));
+            var target = Js.ParseUrl(raw);
             if (target is null) return "URL として読めない";
             if (target.Scheme != "http" && target.Scheme != "https") return "http と https だけ";
-            var href = WebJs.Href(target);
+            var href = Js.Href(target);
             var ts = await LatestSnapshot(href, cfg, deps, ct);
             if (string.IsNullOrEmpty(ts))
                 return $"Wayback Machine に写しが無い。官公庁のページなら国立国会図書館の WARP にあるかもしれない: {WarpSearchUrl(href)}";
             var r = await Tools.SafeGet($"https://web.archive.org/web/{ts}id_/{href}", cfg, deps, ct: ct);
-            if (r.Status < 400) onCopy?.Invoke(WebJs.Hostname(target));
+            if (r.Status < 400) onCopy?.Invoke(Js.Hostname(target));
             var head = $"写し {SnapshotDate(ts)}({r.Status})元: {href}";
             if (r.Pdf is not null)
-                return $"{head}\n\n{WebJs.Slice(await Tools.PdfToText(r.Pdf), 0, cfg.Fetch.MaxBytes)}";
+                return $"{head}\n\n{Js.Slice(await Tools.PdfToText(r.Pdf), 0, cfg.Fetch.MaxBytes)}";
             if (r.Body == "") return $"{head}\n\n({r.Type}: 文字ではないので読まない)";
             var text = r.Type.Contains("html", StringComparison.Ordinal) ? Tools.HtmlToText(r.Body) : r.Body;
             return $"{head}\n\n{text}";

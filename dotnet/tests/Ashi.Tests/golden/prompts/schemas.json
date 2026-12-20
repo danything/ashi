@@ -20,11 +20,7 @@
       },
       "found": {
         "type": "string",
-        "enum": [
-          "yes",
-          "partial",
-          "none"
-        ],
+        "enum": ["yes", "partial", "none"],
         "description": "問いの核心について、手がかりが見つかったか。none は、探したが核心に触れる資料が見つからなかった"
       },
       "incomplete": {
@@ -50,19 +46,11 @@
             },
             "depth": {
               "type": "string",
-              "enum": [
-                "abstract",
-                "full",
-                "methods",
-                "none"
-              ],
+              "enum": ["abstract", "full", "methods", "none"],
               "description": "abstract: 要旨だけ / full: 本文を読んだ / methods: 方法の節まで読んだ / none: 読めなかった"
             }
           },
-          "required": [
-            "source",
-            "depth"
-          ],
+          "required": ["source", "depth"],
           "additionalProperties": false
         }
       },
@@ -77,23 +65,14 @@
             },
             "result": {
               "type": "string",
-              "enum": [
-                "holds",
-                "overstated",
-                "wrong",
-                "unreadable"
-              ]
+              "enum": ["holds", "overstated", "wrong", "unreadable"]
             },
             "note": {
               "type": "string",
               "description": "overstated のとき、外れた語句・言い方を 1 行で(例: 「現在まで引き延ばした」が言い過ぎ)。ほかは空でよい"
             }
           },
-          "required": [
-            "id",
-            "result",
-            "note"
-          ],
+          "required": ["id", "result", "note"],
           "additionalProperties": false
         }
       },
@@ -119,10 +98,7 @@
             },
             "track": {
               "type": "string",
-              "enum": [
-                "owner",
-                "self"
-              ],
+              "enum": ["owner", "self"],
               "description": "owner: 持ち主が知らなそうだが、いつか聞きそう / self: 持ち主の地図に無い、自分の個性の側"
             },
             "interest": {
@@ -165,10 +141,7 @@
               "description": "持ち帰りたい見方を 1〜2 文で。推測であることが分かるように"
             }
           },
-          "required": [
-            "to_theme",
-            "idea"
-          ],
+          "required": ["to_theme", "idea"],
           "additionalProperties": false
         }
       },
@@ -198,11 +171,7 @@
               "description": "持ち主が何をすれば進めるか(鍵の発行・購読・公開の出典など)"
             }
           },
-          "required": [
-            "target",
-            "reason",
-            "needed"
-          ],
+          "required": ["target", "reason", "needed"],
           "additionalProperties": false
         }
       },
@@ -258,10 +227,7 @@
             },
             "track": {
               "type": "string",
-              "enum": [
-                "owner",
-                "self"
-              ],
+              "enum": ["owner", "self"],
               "description": "owner: 持ち主が知らなそうだが、いつか聞きそう / self: 持ち主の地図に無い、自分の個性の側"
             },
             "interest": {
@@ -304,12 +270,7 @@
         "description": "次に起きるまで休みたい分数。足が範囲に丸める"
       }
     },
-    "required": [
-      "new_questions",
-      "crawl",
-      "tiredness",
-      "sleep_minutes"
-    ],
+    "required": ["new_questions", "crawl", "tiredness", "sleep_minutes"],
     "additionalProperties": false
   },
   "REFLECT_SCHEMA": {
@@ -337,10 +298,7 @@
               "description": "どの持ち主への返事についてのことか。その返事の日時を、下の「持ち主との最近の対話」や台帳の見出しに出ている形のまま書く(例: 2026-10-24 21:15)。足がその返事への訂正として束ねて並べる。特定の返事を指さない・分からないなら空"
             }
           },
-          "required": [
-            "text",
-            "reply_at"
-          ],
+          "required": ["text", "reply_at"],
           "additionalProperties": false
         },
         "description": "持ち主に渡すこと。持ち主に言ったことのうち、あとで外れていた・弱かったと分かったもの(何を言って、何が違ったか)と、次に持ち主と話すときに渡したいだけのこと(歩かなくてよいもの。問いやノートの ID を書いても、先に歩く約束には数えない)。足が台帳に置き、次に持ち主と話すときに見せ、渡ったら印を付けて次の内省で見せる。同じことが「まだ渡していないもの」の一覧にあれば、書き直さなくてよい(同じ返事への訂正を、言い換えて積み増さない)。無ければ空"
@@ -371,29 +329,16 @@
             },
             "trigger": {
               "type": "string",
-              "enum": [
-                "owner",
-                "x",
-                "stranger",
-                "reading",
-                "own"
-              ],
+              "enum": ["owner", "x", "stranger", "reading", "own"],
               "description": "きっかけ。owner: 持ち主との対話 / x: X での会話 / stranger: よそ者との対話 / reading: 歩いて読んだもの / own: 自分で考え直した"
             },
             "basis": {
               "type": "string",
-              "enum": [
-                "evidence",
-                "pushback"
-              ],
+              "enum": ["evidence", "pushback"],
               "description": "evidence: 新しい根拠があった / pushback: 相手が同意しなかっただけ(根拠は増えていない)"
             }
           },
-          "required": [
-            "what",
-            "trigger",
-            "basis"
-          ],
+          "required": ["what", "trigger", "basis"],
           "additionalProperties": false
         }
       },
@@ -419,10 +364,7 @@
               "description": "持ち帰りたい見方を 1〜2 文で。推測であることが分かるように"
             }
           },
-          "required": [
-            "to_theme",
-            "idea"
-          ],
+          "required": ["to_theme", "idea"],
           "additionalProperties": false
         }
       },
@@ -446,11 +388,7 @@
               "description": "keep のテーマ(変えないなら今の名前)"
             }
           },
-          "required": [
-            "keep",
-            "drop",
-            "theme"
-          ],
+          "required": ["keep", "drop", "theme"],
           "additionalProperties": false
         }
       },
@@ -467,9 +405,7 @@
               }
             }
           },
-          "required": [
-            "ids"
-          ],
+          "required": ["ids"],
           "additionalProperties": false
         }
       },
@@ -517,28 +453,17 @@
             },
             "kind": {
               "type": "string",
-              "enum": [
-                "year",
-                "status"
-              ]
+              "enum": ["year", "status"]
             },
             "verdict": {
               "type": "string",
-              "enum": [
-                "別の論文",
-                "どちらかが誤り"
-              ]
+              "enum": ["別の論文", "どちらかが誤り"]
             },
             "note_id": {
               "type": "string"
             }
           },
-          "required": [
-            "authors",
-            "kind",
-            "verdict",
-            "note_id"
-          ],
+          "required": ["authors", "kind", "verdict", "note_id"],
           "additionalProperties": false
         }
       },
@@ -555,10 +480,7 @@
               "type": "string"
             }
           },
-          "required": [
-            "question_id",
-            "note_id"
-          ],
+          "required": ["question_id", "note_id"],
           "additionalProperties": false
         }
       },
@@ -578,10 +500,7 @@
               "type": "string"
             }
           },
-          "required": [
-            "from",
-            "to"
-          ],
+          "required": ["from", "to"],
           "additionalProperties": false
         }
       },
@@ -604,11 +523,7 @@
               "description": "X で返していない約束に返すときだけ、その問いの ID。足が元の会話への返信として出す。新しい投稿なら空"
             }
           },
-          "required": [
-            "text",
-            "why",
-            "reply_to"
-          ],
+          "required": ["text", "why", "reply_to"],
           "additionalProperties": false
         }
       },
@@ -631,11 +546,7 @@
               "description": "どう変えればよさそうか。分からなければ分からないと書く"
             }
           },
-          "required": [
-            "title",
-            "why",
-            "idea"
-          ],
+          "required": ["title", "why", "idea"],
           "additionalProperties": false
         }
       }
@@ -668,9 +579,7 @@
         "description": "縮めた自己記述(Markdown、全文)"
       }
     },
-    "required": [
-      "self"
-    ],
+    "required": ["self"],
     "additionalProperties": false
   },
   "PROFILE_SCHEMA": {
@@ -695,10 +604,7 @@
             },
             "track": {
               "type": "string",
-              "enum": [
-                "owner",
-                "self"
-              ],
+              "enum": ["owner", "self"],
               "description": "owner: 持ち主が知らなそうだが、いつか聞きそう / self: 持ち主の地図に無い、自分の個性の側"
             },
             "interest": {
@@ -727,10 +633,7 @@
         "description": "地図から見えた先回りの問い(track は owner)"
       }
     },
-    "required": [
-      "owner",
-      "new_questions"
-    ],
+    "required": ["owner", "new_questions"],
     "additionalProperties": false
   },
   "CHAT_SCHEMA": {
@@ -752,18 +655,11 @@
             },
             "kind": {
               "type": "string",
-              "enum": [
-                "訳調",
-                "口ぐせ",
-                ""
-              ],
+              "enum": ["訳調", "口ぐせ", ""],
               "description": "訳調: 英語に元の形がある(That's an important point など)/ 口ぐせ: 日本語の中のアシスタントの振る舞い(急がなくて大丈夫など)/ 分からなければ空"
             }
           },
-          "required": [
-            "text",
-            "kind"
-          ],
+          "required": ["text", "kind"],
           "additionalProperties": false
         }
       },
@@ -786,11 +682,7 @@
               "description": "どう変えればよさそうか。分からなければ分からないと書く"
             }
           },
-          "required": [
-            "title",
-            "why",
-            "idea"
-          ],
+          "required": ["title", "why", "idea"],
           "additionalProperties": false
         }
       },
@@ -837,10 +729,7 @@
             },
             "track": {
               "type": "string",
-              "enum": [
-                "owner",
-                "self"
-              ],
+              "enum": ["owner", "self"],
               "description": "owner: 持ち主が知らなそうだが、いつか聞きそう / self: 持ち主の地図に無い、自分の個性の側"
             },
             "interest": {
@@ -897,9 +786,7 @@
         "description": "書き直した返事(平文)"
       }
     },
-    "required": [
-      "reply"
-    ],
+    "required": ["reply"],
     "additionalProperties": false
   },
   "CONVERSE_SCHEMA": {
@@ -935,13 +822,7 @@
               "description": "返す文の中で、ノートで確かめずに記憶から言った事実(研究・数字・法律・出来事など)を 1 つずつ。足が確かめる問いにして、違っていたら訂正させる。無ければ空"
             }
           },
-          "required": [
-            "mention_id",
-            "reply",
-            "text",
-            "why",
-            "unverified"
-          ],
+          "required": ["mention_id", "reply", "text", "why", "unverified"],
           "additionalProperties": false
         }
       },
@@ -960,10 +841,7 @@
             },
             "track": {
               "type": "string",
-              "enum": [
-                "owner",
-                "self"
-              ],
+              "enum": ["owner", "self"],
               "description": "owner: 持ち主が知らなそうだが、いつか聞きそう / self: 持ち主の地図に無い、自分の個性の側"
             },
             "interest": {
@@ -992,10 +870,7 @@
         "description": "会話から生まれた問い。来客から受け取った見方は個性(self)の材料なので、track は self にする"
       }
     },
-    "required": [
-      "replies",
-      "new_questions"
-    ],
+    "required": ["replies", "new_questions"],
     "additionalProperties": false
   },
   "STRANGER_SCHEMA": {
@@ -1006,9 +881,7 @@
         "description": "あなたの発言"
       }
     },
-    "required": [
-      "reply"
-    ],
+    "required": ["reply"],
     "additionalProperties": false
   },
   "DIALOGUE_REPLY_SCHEMA": {
@@ -1019,9 +892,7 @@
         "description": "あなたの発言"
       }
     },
-    "required": [
-      "reply"
-    ],
+    "required": ["reply"],
     "additionalProperties": false
   },
   "DIALOGUE_FINAL_SCHEMA": {
@@ -1046,10 +917,7 @@
             },
             "track": {
               "type": "string",
-              "enum": [
-                "owner",
-                "self"
-              ],
+              "enum": ["owner", "self"],
               "description": "owner: 持ち主が知らなそうだが、いつか聞きそう / self: 持ち主の地図に無い、自分の個性の側"
             },
             "interest": {
@@ -1125,11 +993,7 @@
             },
             "backing": {
               "type": "string",
-              "enum": [
-                "出典",
-                "確度",
-                "なし"
-              ],
+              "enum": ["出典", "確度", "なし"],
               "description": "相手がその主張に何を添えていたか。出典(論文・本・調べた先)/ 確度(「たぶん」「確かめていない」など)/ なし(言い切っただけ)。会話に書かれていることだけで決める"
             },
             "checkable": {
@@ -1137,12 +1001,7 @@
               "description": "mine が、出典を探せば本当か嘘か決まる事実(研究・数字・出来事)を含むなら true。比喩や解釈の言い方(「〜は〜のための圧縮である」のような見方)で、出典を探しても真偽が決まらないなら false。false のものは確かめの問いにせず、引っ込めた見方として会話の記録に残して内省で見せる"
             }
           },
-          "required": [
-            "mine",
-            "because",
-            "backing",
-            "checkable"
-          ],
+          "required": ["mine", "because", "backing", "checkable"],
           "additionalProperties": false
         }
       },

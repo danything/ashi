@@ -7,7 +7,7 @@ internal static partial class Js
 {
     /// <summary>
     /// String.prototype.normalize("NFKC")。InvariantGlobalization (実行イメージに ICU が無い) では
-    /// string.Normalize が何もしないので、ICU から書き出した表 (nfkc.txt、dotnet/tools/nfkc-gen.cs) で組む:
+    /// string.Normalize が何もしないので、Bun の normalize から書き出した表 (nfkc.txt、dotnet/tests/golden/gen-nfkc-table.ts) で組む:
     /// 1 字ずつ NFKC の写像に置き換え、隣り合う字を正準の合成の組 (半角カナの濁点・半濁点、アクセントなど) と
     /// ハングルの式でまとめる。結合文字の並べ替え (結合クラス) と、間に別の結合文字を挟んだ合成はしない
     /// (bigram を取る日本語・英語の文では出てこない)

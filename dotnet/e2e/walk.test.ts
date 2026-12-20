@@ -14,14 +14,14 @@ import { startStub } from "./helpers.ts";
 
 // 歩みの E2E: 偽の Anthropic (SSE、答えは output_config.format.schema から決まった形に組む) を
 // ANTHROPIC_BASE_URL で向け、ASHI_SEED でさいころを固定して `ashi step` を数回回す。状態ファイルと
-// 頭への要求 (プロンプトの文字・答えの形) を、ID と時刻を揃えてから golden/walk.json と比べる。
+// 頭への要求 (プロンプトの文字・答えの形) を、ID と時刻を揃えてから golden/walk.txt と比べる (整形の対象にしないため .txt)。
 // golden は Bun 版で書く (ASHI_E2E_UPDATE=1)。.NET 版はそれと 1 字も違わないこと。
 //   ASHI_E2E_CLI="bun build/cli.js" ASHI_E2E_UPDATE=1 bun test dotnet/e2e/walk.test.ts   (Bun 版、先に bun run build)
 //   ASHI_E2E_CMD=/app/Ashi bun test dotnet/e2e                                         (.NET 版。CLI も同じ実行ファイル)
 const CLI = (process.env.ASHI_E2E_CLI ?? process.env.ASHI_E2E_CMD ?? "")
   .split(" ")
   .filter(Boolean);
-const GOLDEN = join(import.meta.dir, "golden", "walk.json");
+const GOLDEN = join(import.meta.dir, "golden", "walk.txt");
 const STEPS = 5;
 
 type Schema = {
@@ -163,20 +163,24 @@ function sorted(v: unknown): unknown {
 /** ID と時刻を揃える。ID は出てきた順に id1, id2, … */
 function normalize(text: string): string {
   const ids = new Map<string, string>();
-  return text
-    .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/g, "<iso>")
-    .replace(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/g, "<stamp>")
-    .replace(/\d{2}-\d{2} \d{2}:\d{2}/g, "<md>")
-    .replace(/\d{4}-\d{2}-\d{2}/g, "<day>")
-    .replace(
-      /\d{1,4}\/\d{1,2}\/\d{1,4},? \d{1,2}:\d{2}:\d{2}( [AP]M)?/g,
-      "<local>",
-    )
-    .replace(/## \d{2}:\d{2}/g, "## <hm>")
-    .replace(/\b[0-9a-f]{8}\b/g, (id) => {
-      if (!ids.has(id)) ids.set(id, `id${ids.size + 1}`);
-      return ids.get(id) as string;
-    });
+  return (
+    text
+      .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/g, "<iso>")
+      .replace(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/g, "<stamp>")
+      .replace(/\d{2}-\d{2} \d{2}:\d{2}/g, "<md>")
+      .replace(/\d{4}-\d{2}-\d{2}/g, "<day>")
+      .replace(
+        /\d{1,4}\/\d{1,2}\/\d{1,4},? \d{1,2}:\d{2}:\d{2}( [AP]M)?/g,
+        "<local>",
+      )
+      .replace(/## \d{2}:\d{2}/g, "## <hm>")
+      // web 検索の道具の版は .NET 版で新しくした (Heads/ClaudeHead.cs の WebSearchType)。版だけは比べない
+      .replace(/"web_search_\d{8}"/g, '"web_search_<version>"')
+      .replace(/\b[0-9a-f]{8}\b/g, (id) => {
+        if (!ids.has(id)) ids.set(id, `id${ids.size + 1}`);
+        return ids.get(id) as string;
+      })
+  );
 }
 
 const json = (p: string) =>
@@ -191,113 +195,109 @@ const jsonl = (p: string) =>
 const text = (p: string) => (existsSync(p) ? readFileSync(p, "utf8") : null);
 
 describe.skipIf(!CLI.length)("E2E 歩み", () => {
-  test(
-    `偽の頭で ${STEPS} 歩。状態ファイルと頭への要求が Bun 版と同じ`,
-    async () => {
-      let n = 0;
-      let toolRound = false;
-      const stub = startStub(async (req, url) => {
-        if (url.pathname !== "/v1/messages") return undefined;
-        const body = (await req.json()) as {
-          tools?: { name: string }[];
-          output_config?: { format?: { schema?: Schema } };
-        };
-        n++;
-        // 道具の往復を 1 回入れる (歩みの最初の頼みで、ノートを探させる)
-        if (!toolRound && body.tools?.some((t) => t.name === "search_notes")) {
-          toolRound = true;
-          return sse(
-            [
-              {
-                type: "tool_use",
-                id: "toolu_e2e",
-                name: "search_notes",
-                input: { query: "問い" },
-              },
-            ],
-            "tool_use",
-          );
-        }
-        const schema = body.output_config?.format?.schema ?? {};
+  test(`偽の頭で ${STEPS} 歩。状態ファイルと頭への要求が Bun 版と同じ`, async () => {
+    let n = 0;
+    let toolRound = false;
+    const stub = startStub(async (req, url) => {
+      if (url.pathname !== "/v1/messages") return undefined;
+      const body = (await req.json()) as {
+        tools?: { name: string }[];
+        output_config?: { format?: { schema?: Schema } };
+      };
+      n++;
+      // 道具の往復を 1 回入れる (歩みの最初の頼みで、ノートを探させる)
+      if (!toolRound && body.tools?.some((t) => t.name === "search_notes")) {
+        toolRound = true;
         return sse(
-          [{ type: "text", text: JSON.stringify(answer(schema, "", n)) }],
-          "end_turn",
+          [
+            {
+              type: "tool_use",
+              id: "toolu_e2e",
+              name: "search_notes",
+              input: { query: "問い" },
+            },
+          ],
+          "tool_use",
         );
-      });
-      const home = mkdtempSync(join(tmpdir(), "ashi-e2e-walk-"));
-      const env = {
-        PATH: process.env.PATH ?? "",
-        HOME: home,
-        TZ: "Asia/Tokyo",
-        ASHI_SEED: "20261220",
-        ANTHROPIC_BASE_URL: stub.url,
-        ANTHROPIC_API_KEY: "sk-ant-e2e",
-      };
-      const run = async (...args: string[]) => {
-        const proc = Bun.spawn([...CLI, ...args, `--home=${home}`], {
-          env,
-          stdout: "pipe",
-          stderr: "pipe",
-        });
-        const [out, err, code] = await Promise.all([
-          new Response(proc.stdout).text(),
-          new Response(proc.stderr).text(),
-          proc.exited,
-        ]);
-        if (code !== 0) throw new Error(`${args.join(" ")}: ${code}\n${err}`);
-        return out.trim();
-      };
-      try {
-        const out: string[] = [];
-        out.push(
-          await run(
-            "init",
-            "人はなぜ道に迷うのか",
-            "地図を読むのが得意な人と苦手な人は何が違うのか",
-          ),
-        );
-        // 内省も通すため、内省の間を詰める
-        const cfgPath = join(home, "ashi.json");
-        writeFileSync(
-          cfgPath,
-          `${JSON.stringify({ ...json(cfgPath), reflectEvery: 2 }, null, "\t")}\n`,
-        );
-        for (let i = 0; i < STEPS; i++) out.push(await run("step"));
-
-        const notes = (json(join(home, "notes.json")) ?? []) as {
-          id: string;
-        }[];
-        const diaryDir = join(home, "diary");
-        const got = sorted({
-          stdout: out.map((o) => o.replace(home, "<home>")),
-          requests: stub.calls
-            .filter((c) => c.path === "/v1/messages")
-            .map((c) => JSON.parse(c.body)),
-          questions: json(join(home, "questions.json")),
-          notes,
-          noteBodies: notes.map((x) => text(join(home, "notes", `${x.id}.md`))),
-          walk: json(join(home, "walk.json")),
-          budget: json(join(home, "budget.json")),
-          bridges: json(join(home, "bridges.json")),
-          proposals: json(join(home, "proposals.json")),
-          self: text(join(home, "self.md")),
-          diary: existsSync(diaryDir)
-            ? readdirSync(diaryDir)
-                .sort()
-                .map((f) => text(join(diaryDir, f)))
-            : [],
-          log: jsonl(join(home, "log.jsonl")),
-        });
-        const actual = normalize(JSON.stringify(got, null, 1));
-        if (process.env.ASHI_E2E_UPDATE) {
-          mkdirSync(dirname(GOLDEN), { recursive: true });
-          writeFileSync(GOLDEN, `${actual}\n`);
-        }
-        expect(actual).toBe(readFileSync(GOLDEN, "utf8").trimEnd());
-      } finally {
-        stub.stop();
       }
-    },
-    120_000,
-  );
+      const schema = body.output_config?.format?.schema ?? {};
+      return sse(
+        [{ type: "text", text: JSON.stringify(answer(schema, "", n)) }],
+        "end_turn",
+      );
+    });
+    const home = mkdtempSync(join(tmpdir(), "ashi-e2e-walk-"));
+    const env = {
+      PATH: process.env.PATH ?? "",
+      HOME: home,
+      TZ: "Asia/Tokyo",
+      ASHI_SEED: "20261220",
+      ANTHROPIC_BASE_URL: stub.url,
+      ANTHROPIC_API_KEY: "sk-ant-e2e",
+    };
+    const run = async (...args: string[]) => {
+      const proc = Bun.spawn([...CLI, ...args, `--home=${home}`], {
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const [out, err, code] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      if (code !== 0) throw new Error(`${args.join(" ")}: ${code}\n${err}`);
+      return out.trim();
+    };
+    try {
+      const out: string[] = [];
+      out.push(
+        await run(
+          "init",
+          "人はなぜ道に迷うのか",
+          "地図を読むのが得意な人と苦手な人は何が違うのか",
+        ),
+      );
+      // 内省も通すため、内省の間を詰める
+      const cfgPath = join(home, "ashi.json");
+      writeFileSync(
+        cfgPath,
+        `${JSON.stringify({ ...json(cfgPath), reflectEvery: 2 }, null, "\t")}\n`,
+      );
+      for (let i = 0; i < STEPS; i++) out.push(await run("step"));
+
+      const notes = (json(join(home, "notes.json")) ?? []) as {
+        id: string;
+      }[];
+      const diaryDir = join(home, "diary");
+      const got = sorted({
+        stdout: out.map((o) => o.replace(home, "<home>")),
+        requests: stub.calls
+          .filter((c) => c.path === "/v1/messages")
+          .map((c) => JSON.parse(c.body)),
+        questions: json(join(home, "questions.json")),
+        notes,
+        noteBodies: notes.map((x) => text(join(home, "notes", `${x.id}.md`))),
+        walk: json(join(home, "walk.json")),
+        budget: json(join(home, "budget.json")),
+        bridges: json(join(home, "bridges.json")),
+        proposals: json(join(home, "proposals.json")),
+        self: text(join(home, "self.md")),
+        diary: existsSync(diaryDir)
+          ? readdirSync(diaryDir)
+              .sort()
+              .map((f) => text(join(diaryDir, f)))
+          : [],
+        log: jsonl(join(home, "log.jsonl")),
+      });
+      const actual = normalize(JSON.stringify(got, null, 1));
+      if (process.env.ASHI_E2E_UPDATE) {
+        mkdirSync(dirname(GOLDEN), { recursive: true });
+        writeFileSync(GOLDEN, `${actual}\n`);
+      }
+      expect(actual).toBe(readFileSync(GOLDEN, "utf8").trimEnd());
+    } finally {
+      stub.stop();
+    }
+  }, 120_000);
 });

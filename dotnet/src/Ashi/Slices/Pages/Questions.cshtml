@@ -1,0 +1,122 @@
+@inherits RazorSlice<QuestionsModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => new(Model.Chrome, "問い | Ashi", "questions");
+
+    static readonly Dictionary<string, string> Source = new()
+    {
+        ["explore"] = "歩いて",
+        ["seed"] = "問いを探して",
+        ["profile"] = "持ち主の地図から",
+        ["chat"] = "持ち主との対話から",
+        ["x"] = "X の会話から",
+        ["stranger"] = "よそ者との対話から",
+    };
+
+    /// <summary>先回りと個性を並べて見比べる (1 つの表だと系統が混ざって、偏りが見えにくかった)</summary>
+    (string Track, string Hint, List<ScoredQuestion> Qs, List<ScoredQuestion> Parked, List<ScoredQuestion> Closed)[] Columns() =>
+    [
+        ("owner", "持ち主がいつか聞きそうなこと", [.. Model.Open.Where(q => q.Q.Track == "owner")], [.. Model.Parked.Where(q => q.Q.Track == "owner")], [.. Model.Closed.Where(q => q.Q.Track == "owner")]),
+        ("self", "持ち主の地図の外で、自分が惹かれること", [.. Model.Open.Where(q => q.Q.Track == "self")], [.. Model.Parked.Where(q => q.Q.Track == "self")], [.. Model.Closed.Where(q => q.Q.Track == "self")]),
+    ];
+
+    static string Sub(Question q) =>
+        q.Theme
+        + (q.Source is { Length: > 0 } s ? $" ・ {Source.GetValueOrDefault(s) ?? s}{(q.Via is { Length: > 0 } v ? $"({v})" : "")}" : "")
+        + (q.Visits != 0 ? $" ・ {q.Visits} 歩" : "");
+}
+@{
+    var landing = Model.Landing;
+}
+<div class="stack">
+	<div class="panes">
+@foreach (var c in Columns())
+{
+		<section class="pane">
+			<div class="pane-head">
+				<span class="pane-name">@Fmt.Track(c.Track)</span>
+				<span class="count">@c.Qs.Count 本</span>
+				<span class="hint" title="@c.Hint">@c.Hint</span>
+@if (c.Track == "self")
+{
+				<span class="fact" title="個性の問いのうち、親をたどって先回りの問い・持ち主の地図・持ち主との対話・X での持ち主との会話に行き着くもの。問い探しから生まれたもの・記録の無いものは分母に入れない">持ち主から @Model.Pull.FromOwner / @Model.Pull.Known</span>
+    if (landing.Total != 0)
+    {
+				<span class="fact" title="よそ者との対話から生まれた問いの着地。持ち主由来のテーマ / 前からの自分のテーマ / 新しいテーマ。持ち主や自分のテーマが多ければ、頭が相手の話を引き戻している。確かめの借り @landing.Verify 本は、足がテーマ「確かめること」に入れるので数えていない">よそ者 → 持ち主 @landing.Home・自分 @landing.Own・新 @(landing.Total - landing.Home - landing.Own)</span>
+    }
+}
+			</div>
+			<div class="panel">
+@if (c.Qs.Count > 0)
+{
+				<ul class="item-list">
+@foreach (var s in c.Qs)
+{
+    var q = s.Q;
+					<li class="item q">
+						<span class="grow">
+							@q.Text
+@if (q.Echoes is > 0)
+{
+							<span class="tag warn" title="ほぼ同じ問いがまた出た回数">×@(q.Echoes + 1)</span>
+}
+							<span class="sub">@Sub(q)</span>
+@if (s.BridgedFrom is not null)
+{
+							<span class="sub">橋渡し・個性の問い「@s.BridgedFrom」から</span>
+}
+						</span>
+						<span class="score nums">
+							@Fmt.Fixed(s.Score, 2)
+							<span class="bar"><span style="width: @Fmt.Num(Math.Max(0, Math.Min(100, s.Score * 80)))%"></span></span>
+						</span>
+					</li>
+}
+				</ul>
+}
+else
+{
+				<p class="empty">無い。この系統が出たら、足が頭に問いを探させる。</p>
+}
+			</div>
+@if (c.Parked.Count > 0)
+{
+			<details class="fold">
+				<summary>未測定の棚(@c.Parked.Count) — 探しても見つからなかった問い</summary>
+				<ul class="rows">
+@foreach (var s in c.Parked)
+{
+					<li>
+						<span class="grow small">
+							@s.Q.Text
+							<span class="tiny muted meta">@Fmt.Track(s.Q.Track)・探した場所: @(s.Q.SearchedWhere is { Count: > 0 } w ? string.Join("、", w) : "記録なし")</span>
+						</span>
+						<form method="POST" action="?/reopen">
+							<input type="hidden" name="id" value="@s.Q.Id" />
+							<button type="submit" class="ghost mini">戻す</button>
+						</form>
+					</li>
+}
+				</ul>
+			</details>
+}
+@if (c.Closed.Count > 0)
+{
+			<details class="fold">
+				<summary>答えた・手放した問い(@c.Closed.Count)</summary>
+				<ul class="rows">
+@foreach (var s in c.Closed)
+{
+					<li>
+						<span class="tag@(s.Q.Status == "answered" ? " ok" : "")">@(s.Q.Status == "answered" ? "答えた" : "手放した")</span>
+						<span class="grow small">@s.Q.Text</span>
+						<span class="muted tiny nums">@Fmt.Slice(Fmt.When(s.Q.LastVisitedAt ?? s.Q.CreatedAt), 0, 10)</span>
+					</li>
+}
+				</ul>
+			</details>
+}
+		</section>
+}
+	</div>
+</div>

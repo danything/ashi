@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Ashi.Core;
+using Ashi.Web.Ui;
 
 namespace Ashi.Web;
 
@@ -37,6 +38,9 @@ public static partial class App
         builder.Services.AddHttpClient();
         builder.Services.AddSingleton(sp => new Auth(Environment.GetEnvironmentVariable, sp.GetRequiredService<IHttpClientFactory>().CreateClient("auth")));
         builder.Services.AddSingleton(_ => new Store(Path.GetFullPath(Environment.GetEnvironmentVariable("ASHI_HOME") is { Length: > 0 } home ? home : "data")));
+        builder.Services.AddSingleton<Runtime>();
+        // 既定の HtmlEncoder は ASCII の外を全部 &#x..; にする。日本語はそのまま出す (< > & " は変わらず逃がす)
+        builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All));
 
         var app = builder.Build();
         var store = app.Services.GetRequiredService<Store>();
@@ -53,6 +57,9 @@ public static partial class App
         }
         var auth = app.Services.GetRequiredService<Auth>();
         if (!auth.Configured()) Console.Error.WriteLine("ENTRA_* か SESSION_SECRET が空です。誰もログインできません");
+
+        // 画面のファイル (CSS・JS・アイコン) は門の前で配る (ログインの画面にも要る)
+        app.UseAssets();
 
         // よそのサイトからのフォームの送信は断る (SvelteKit の CSRF の確かめと同じ。ログインの門より先)。
         // GET・HEAD 以外で、フォームが送れる形 (中身の形が無い・urlencoded・multipart・text/plain) なら、
@@ -96,9 +103,13 @@ public static partial class App
             await next();
         });
 
+        // 画面の道で投げたエラーは SvelteKit の既定のエラー画面にする
+        app.UseErrorPages();
+
         app.MapGet("/health", () => Results.Text("ok"));
         app.MapGet("/healthz", () => Results.Text("ok"));
         AuthEndpoints.Map(app, auth);
+        app.MapPages();
         return app;
     }
 }

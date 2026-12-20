@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bundle": "bun build app.ts map.ts app.css --minify --outdir ../wwwroot"
+  },
+  "devDependencies": {
+    "3d-force-graph": "^1.81.2",
+    "@picocss/pico": "2.1.1",
+    "@types/bun": "^1.5.0"
+  }
+}

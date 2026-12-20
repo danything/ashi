@@ -1,0 +1,10 @@
+/*
+ * 画面の CSS (bun build で wwwroot/app.css に束ねて実行ファイルに埋め込む)。
+ * 土台は Pico CSS(v2)。**Pico は `pico` の層(@layer)に入れて読む。** 層に入らないこちらの規則は、
+ * 詳細度に関係なく必ず Pico に勝つ(Pico の強い selector と張り合わない)
+ */
+@import "@picocss/pico/css/pico.min.css" layer(pico);
+@import "./styles/base.css";
+@import "./styles/layout.css";
+@import "./styles/pages.css";
+@import "./styles/map.css";

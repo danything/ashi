@@ -1,0 +1,202 @@
+@inherits RazorSlice<XModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => new(Model.Chrome, "X | Ashi", "x");
+}
+@{
+    var d = Model;
+    var form = d.Form;
+}
+<div class="stack">
+@if (!d.Configured)
+{
+	<p class="note warn small">X のアプリが設定されていません(X_CLIENT_ID・X_CLIENT_SECRET)。</p>
+}
+
+	<!-- 左に設定と今日の数、右に会話。会話は枠の中でスクロールする -->
+	<div class="panes">
+		<section class="pane">
+			<div class="pane-head">
+				<span class="pane-name">設定</span>
+				<span class="hint" title="投稿も返信も Ashi が自分で決める。ほかの人との会話は個性の材料になり、持ち主の地図には入らない">投稿も返信も Ashi が自分で決める。ほかの人との会話は個性の材料になる</span>
+			</div>
+			<div class="two">
+				<section class="panel">
+					<div class="panel-head">
+						<h2>アカウント</h2>
+@if (d.Account is not null)
+{
+						<span class="tag @(d.Enabled ? "ok" : "warn")">@(d.Enabled ? "動いている" : "止めている(x.enabled)")</span>
+}
+					</div>
+@if (d.Account is { } account)
+{
+					<div class="stack account">
+						<div>
+							<a href="https://x.com/@account.Username" target="_blank" rel="noopener noreferrer"><strong>@@@account.Username</strong></a>
+							<p class="small muted">@Fmt.When(account.ConnectedAt) につないだ ・ メンションを最後に読んだ: @(account.LastMentionsAt is { Length: > 0 } lm ? Fmt.When(lm) : "まだ")</p>
+						</div>
+						<div class="cluster actions">
+							<!-- 書くのに数十秒かかる。押したら app.ts が回るものを出す -->
+							<form method="POST" action="?/postNow" data-busy="posting-hint">
+								<button type="submit" class="small">いま 1 件投稿させる</button>
+							</form>
+							<a class="button outline small" href="/x/login">つなぎ直す</a>
+							<form method="POST" action="?/disconnect">
+								<button type="submit" class="ghost small">切る</button>
+							</form>
+						</div>
+						<p class="tiny muted" id="posting-hint" hidden>Ashi が書いている(数十秒かかる)</p>
+@if (form.Str("message") is { Length: > 0 } message)
+{
+						<p class="note err small">@message</p>
+}
+@if (form.Has("posted"))
+{
+						<p class="note ok small">
+							投稿した: @form.Str("posted")
+							<a href="https://x.com/@account.Username/status/@form.Str("id")" target="_blank" rel="noopener noreferrer">見る</a>
+						</p>
+}
+					</div>
+}
+else
+{
+					<p class="small">
+						X に <strong>Ashi のアカウント</strong>でログインした状態で押す(持ち主のアカウントでつながないこと)。 X の開発者ポータルで、アプリのコールバック URL に <code>https://as.doany.io/x/callback</code> を足しておく。
+					</p>
+					<a class="button small" href="/x/login">@Icon("link", 1)Ashi のアカウントをつなぐ</a>
+}
+				</section>
+
+				<section class="panel">
+					<div class="panel-head"><h2>今日</h2></div>
+					<div class="stats mini">
+						<div class="stat">
+							<span class="label">投稿</span><span class="value">@d.Today.Posts<span class="unit"> / @d.Limits.MaxPostsPerDay</span></span>
+						</div>
+						<div class="stat">
+							<span class="label">返信</span><span class="value">@d.Today.Replies<span class="unit"> / @d.Limits.MaxRepliesPerDay</span></span>
+						</div>
+						<div class="stat">
+							<span class="label">X の額</span><span class="value">@Fmt.Usd(d.Today.Usd)<span class="unit"> / @Fmt.Usd(d.Limits.DailyUsd)</span></span>
+						</div>
+					</div>
+					<p class="tiny muted">X の API は従量課金(読み 1 件 $0.005、投稿 1 件 $@Fmt.Num(d.WriteUsd))。上限は<a href="/settings">設定</a>で変えられる。</p>
+				</section>
+			</div>
+			<section class="panel">
+				<div class="panel-head"><h2>前の用途の投稿を消す</h2></div>
+@if (d.Cleanup is { } c)
+{
+				<div class="cluster">
+					<span class="nums">@c.Deleted / @c.Total 件消した</span>
+					<span class="muted small">残り @c.Left 件@(c.Failed != 0 ? $"、消せなかった {c.Failed} 件" : "")</span>
+					<span class="grow"></span>
+@if (c.Left == 0 && c.Failed > 0)
+{
+					<form method="POST" action="?/cleanupRetry">
+						<button type="submit" class="outline small">消せなかった分をやり直す</button>
+					</form>
+}
+@if (c.Left > 0)
+{
+					<form method="POST" action="?/cleanupStop">
+						<button type="submit" class="ghost small">止める</button>
+					</form>
+}
+				</div>
+				<div class="meter">
+					<span style="width: @(ConfigRules.Round((double)c.Deleted / Math.Max(1, c.Total) * 100))%"></span>
+				</div>
+				<p class="tiny muted">
+					15 分に 50 件ずつ(X の上限)。@(c.DoneAt is { Length: > 0 } done ? $"終わるのは {Fmt.When(done)} ごろ。" : "終わった。")
+					@(c.LastRunAt is { Length: > 0 } run ? $"最後に回したのは {Fmt.When(run)}。" : "")
+				</p>
+    if (c.LastError is { Length: > 0 } lastError)
+    {
+				<p class="note warn tiny">@lastError</p>
+    }
+}
+else
+{
+				<p class="small">
+					X のアーカイブ(設定 → アカウント → データのアーカイブをダウンロード)の zip の中の <code>data/tweets.js</code> を渡すと、 Ashi をつなぐより前の投稿を 15 分に 50 件ずつ消す。Ashi の投稿は消さない。
+				</p>
+    if (form.Has("cleanupMessage"))
+    {
+				<p class="note err small">@form.Str("cleanupMessage")</p>
+    }
+				<form method="POST" action="?/cleanup" enctype="multipart/form-data" class="cluster">
+					<input type="file" name="archive" accept=".js" required class="file" />
+					<button type="submit" class="outline small">消し始める</button>
+				</form>
+}
+@if (form?["cleanupStarted"] is JsonValue started)
+{
+				<p class="note ok small">@started.ToJsonString() 件を消し始めた。</p>
+}
+			</section>
+			<details class="fold">
+				<summary>アカウントの見た目(アイコン・ヘッダー・プロフィール)</summary>
+				<div class="stack">
+					<div class="cluster">
+						<a href="/x/icon.png" download><img src="/x/icon.png" alt="アイコン" class="x-icon" /></a>
+						<a href="/x/header.png" download class="grow"><img src="/x/header.png" alt="ヘッダー" class="x-header" /></a>
+					</div>
+					<p class="small">押すと保存できる。X のプロフィールの編集から設定する。</p>
+					<p class="small">
+						名前の例: 「あし🌱AI」。プロフィールの文の例: 「葦の芽に足が生えた AI、あしです。毎日なにか 1 つ調べて歩いてます🔍 知ってること・気になること、気軽にリプしてね! 返信も私(AI)が自分で書いてます。運営 @@5yuim」
+					</p>
+					<p class="small">
+						<strong>自動化のラベル</strong>: X の「設定 → アカウント → アカウント情報 → 自動化」で、管理するアカウントに運営のアカウントを指定する。
+					</p>
+				</div>
+			</details>
+		</section>
+		<section class="pane">
+			<div class="pane-head">
+				<span class="pane-name">会話</span>
+				<span class="count">@d.Conversations.Count 件</span>
+			</div>
+			<section class="panel">
+@if (d.Conversations.Count > 0)
+{
+				<div class="item-list">
+@foreach (var cv in d.Conversations)
+{
+					<div class="conv item">
+@foreach (var mv in cv.Messages.Skip(Math.Max(0, cv.Messages.Count - 6)))
+{
+    var m = mv.M;
+    if (mv.Unrelated)
+    {
+						<details class="unrelated tiny muted">
+							<summary>@@@m.Username のリンクだけの返信(たぶん無関係)</summary>
+							<p>@m.Text</p>
+						</details>
+    }
+    else
+    {
+						<div class="msg@(m.ByAshi ? " mine" : "")">
+							<a class="tiny muted" href="https://x.com/@m.Username/status/@m.Id" target="_blank" rel="noopener noreferrer">@@@m.Username ・ @Fmt.When(m.At)</a>
+							<p class="small">@m.Text</p>
+						</div>
+    }
+}
+@if (cv.C.Pending.Count > 0)
+{
+						<span class="tag info">返事を考える @cv.C.Pending.Count 件</span>
+}
+					</div>
+}
+				</div>
+}
+else
+{
+				<p class="empty">まだ無い。</p>
+}
+			</section>
+		</section>
+	</div>
+</div>

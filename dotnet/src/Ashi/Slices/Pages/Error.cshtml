@@ -1,0 +1,8 @@
+@inherits RazorSlice<ErrorModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => new(Model.Chrome, "Ashi", "error");
+}
+@* SvelteKit の既定のエラー画面と同じ (状態と文だけ) *@
+<h1>@Model.Status</h1>
+<p>@Model.Message</p>

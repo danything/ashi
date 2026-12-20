@@ -1,0 +1,68 @@
+@inherits RazorSlice<MapModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => new(Model.Chrome, "つながり | Ashi", "map") { MapScript = Model.Map.Nodes.Count > 0 };
+
+    static readonly (string Kind, string Label)[] LegendNodes =
+    [
+        ("owner", "先回りの問い"), ("self", "個性の問い"), ("closed", "閉じた問い"), ("note", "ノート"),
+        ("origin", "出どころ"), ("idea", "橋の候補"), ("me", "持ち主"),
+    ];
+
+    static readonly (string Kind, string Label)[] LegendLinks =
+    [
+        ("parent", "歩いて生まれた"), ("bridge", "個性から持ち帰った"), ("near", "文字が近い(ゆるい連想)"), ("merged", "統合した"),
+    ];
+}
+<!-- 図を画面いっぱいにし、操作・凡例・中身は図の上に重ねる(縦も横も図に使う)。描くのは map.ts -->
+@if (Model.Map.Nodes.Count > 0)
+{
+<div class="map-wrap" data-map>
+	<script type="application/json" data-map-data>@(new HtmlString(System.Text.Json.JsonSerializer.Serialize(Model.Map, StateJson.Default.ThoughtMap)))</script>
+	<div class="canvas" data-canvas></div>
+
+	<div class="overlay float controls">
+		<div class="row head-row">
+			<button type="button" class="mini" data-play>
+				<span data-when-stopped>@Icon("arrow-right", 0.9)育ち方を再生</span>
+				<span data-when-playing hidden>@Icon("check", 0.9)止める</span>
+			</button>
+			<span class="tiny muted nums stat" data-stat></span>
+		</div>
+		<input type="range" min="0" max="0" value="0" aria-label="いつまでを見せるか" data-step />
+		<div class="row toggles">
+			<label><input type="checkbox" role="switch" checked data-show="near" />ゆるい連想</label>
+			<label><input type="checkbox" role="switch" checked data-show="notes" />ノートと橋の候補</label>
+			<label><input type="checkbox" role="switch" checked data-show="closed" />閉じた問い</label>
+		</div>
+	</div>
+
+	<div class="overlay float legend">
+@foreach (var (k, label) in LegendNodes)
+{
+		<span><i class="dot k-@k"></i>@label</span>
+}
+@foreach (var (k, label) in LegendLinks)
+{
+		<span><i class="bar k-@k"></i>@label</span>
+}
+		<span class="muted">ドラッグで回す・ホイールで寄る・点を押すと中身</span>
+	</div>
+
+	<aside class="overlay float detail" data-detail hidden>
+		<div class="cluster">
+			<span class="muted tiny grow" data-detail-kind></span>
+			<button type="button" class="ghost small close" aria-label="閉じる" data-detail-close>×</button>
+		</div>
+		<p data-detail-label></p>
+		<div class="cluster">
+			<span class="muted tiny nums grow" data-detail-at></span>
+			<a class="small" href="" data-detail-href hidden>開く@Icon("arrow-right", 0.9)</a>
+		</div>
+	</aside>
+</div>
+}
+else
+{
+<div class="panel"><p class="empty">まだ問いが無い。</p></div>
+}

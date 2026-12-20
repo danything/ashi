@@ -15,8 +15,20 @@
     <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Markdig" Version="1.8.0" />
     <PackageReference Include="RazorSlices" Version="0.12.2" />
   </ItemGroup>
+  <!-- 画面のファイルは実行ファイルに埋め込む (Web/Ui/Assets.cs)。ばらで publish しない。x/icon.png は wwwroot.x.icon.png の名前で入る -->
+  <ItemGroup>
+    <Content Remove="wwwroot/**" />
+    <EmbeddedResource Include="wwwroot/**/*" LogicalName="wwwroot.$([System.String]::Copy('%(RecursiveDir)').Replace('\', '.').Replace('/', '.'))%(Filename)%(Extension)" />
+    <Content Remove="client/**" />
+    <None Remove="client/**" />
+  </ItemGroup>
+  <!-- wwwroot の app.js・map.js・app.css は client/ から bun で作る (Bun は組むときだけ)。無いまま組むと画面が壊れるので止める -->
+  <Target Name="RequireClientBundle" BeforeTargets="BeforeBuild" Condition="!Exists('wwwroot/app.js') Or !Exists('wwwroot/map.js') Or !Exists('wwwroot/app.css')">
+    <Error Text="wwwroot の app.js・map.js・app.css がありません。src/Ashi/client で bun run bundle を実行してください" />
+  </Target>
   <ItemGroup>
     <InternalsVisibleTo Include="Ashi.Tests" />
   </ItemGroup>

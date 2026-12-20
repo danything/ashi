@@ -1,0 +1,26 @@
+@inherits RazorSlice<DiaryView>
+@* 日記 (DiaryPane.svelte)。日付は ?day= で選ぶ (いまの画面のまま切り替える) *@
+@functions {
+    static string Label(string d) => Fmt.Slice(d, 5).Replace('-', '/');
+}
+<div class="pane-head">
+	<span class="pane-name">日記</span>
+@if (Model.Day is not null)
+{
+	<nav class="days hint" aria-label="日付">
+@foreach (var d in Model.Days.Take(14))
+{
+		<a href="?day=@d" aria-current="@(d == Model.Day ? "page" : null)" class="nums">@Label(d)</a>
+}
+	</nav>
+}
+</div>
+
+@if (Model.Day is not null)
+{
+<article class="prose">@(new HtmlString(Model.Html))</article>
+}
+else
+{
+<div class="panel"><p class="empty">まだ日記が無い。</p></div>
+}

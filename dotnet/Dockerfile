@@ -5,11 +5,18 @@
 
 ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot
 
+# 画面の JS と CSS (src/Ashi/client)。Bun は組むときだけ使い、出来た wwwroot を実行ファイルに埋め込む
+FROM --platform=$BUILDPLATFORM oven/bun:1.5.0-slim AS client
+WORKDIR /src/client
+COPY dotnet/src/Ashi/client/ ./
+RUN bun install --frozen-lockfile && bun lint && bun fmt --check && bun check && bun test && bun run bundle
+
 FROM ${SDK_IMAGE} AS test
 WORKDIR /src
 COPY dotnet/global.json dotnet/Directory.Build.props dotnet/Ashi.slnx ./
 COPY dotnet/src/ src/
 COPY dotnet/tests/ tests/
+COPY --from=client /src/wwwroot/ src/Ashi/wwwroot/
 RUN dotnet format Ashi.slnx --verify-no-changes && dotnet run --project tests/Ashi.Tests
 
 # AOT は動かす CPU と同じ CPU で組む
@@ -25,6 +32,7 @@ RUN case "$TARGETARCH" in \
     esac > /rid \
  && dotnet restore src/Ashi/Ashi.csproj -r "$(cat /rid)"
 COPY dotnet/src/ src/
+COPY --from=client /src/wwwroot/ src/Ashi/wwwroot/
 RUN dotnet publish src/Ashi/Ashi.csproj -c Release --no-restore -r "$(cat /rid)" -p:CopyOutputSymbolsToPublishDirectory=false -o /out/app
 
 # E2E: dotnet/e2e の試験を AOT の実行ファイルに流す (偽の Entra・Anthropic 越し。外へは出ない)
@@ -32,4 +40,6 @@ FROM oven/bun:1.5.0-slim AS e2e
 WORKDIR /usr/src/app
 COPY dotnet/e2e/ e2e/
 COPY --from=build /out/app/ .e2e-bin/
-RUN ASHI_E2E_CMD=/usr/src/app/.e2e-bin/Ashi bun test e2e
+# 仮のもの (src/Ashi/Stubs) に当たる画面は飛ばす (例: /chat,/questions)。移し終えたら空に
+ARG ASHI_E2E_SKIP=""
+RUN ASHI_E2E_SKIP="$ASHI_E2E_SKIP" ASHI_E2E_CMD=/usr/src/app/.e2e-bin/Ashi bun test e2e

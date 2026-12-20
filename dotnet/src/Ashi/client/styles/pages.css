@@ -1,0 +1,482 @@
+/*
+ * 画面ごとの並べ方(前は各画面の <style>。Svelte の scoped style の代わりに、<body data-page> と
+ * 束ねた画面の面 [data-pane] で絞る)
+ */
+
+/* ---- ログイン ---- */
+[data-page="login"] {
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--dp-space-3);
+    color: var(--pico-primary);
+    font-size: var(--dp-text-xl);
+    font-weight: var(--dp-weight-bold);
+  }
+  .brand .logo-mark {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+  .lead {
+    font-size: var(--dp-text-lg);
+  }
+  .button {
+    margin-block: var(--dp-space-2);
+  }
+  /* 通知の字は本文の色のまま(`.solo p` の控えた字にしない) */
+  .note {
+    color: var(--dp-fg);
+  }
+}
+
+/* ---- いま ---- */
+[data-page="home"] {
+  .wake {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dp-space-2);
+  }
+  .small-value {
+    font-size: var(--dp-text-lg);
+  }
+  /* 足どりは 1 行の並び。地のまま、線も面も付けない。つまずきだけ、言葉の前に状態の色の点を添える */
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .timeline li {
+    display: flex;
+    gap: var(--dp-space-3);
+    align-items: baseline;
+    padding: 0.375rem 0;
+    font-size: var(--dp-text-sm);
+    list-style: none;
+  }
+  .timeline li.bad strong {
+    color: var(--dp-rec-text);
+  }
+  .timeline li.bad strong::before {
+    content: "";
+    display: inline-block;
+    width: 0.375rem;
+    height: 0.375rem;
+    margin-inline-end: 0.375rem;
+    vertical-align: 0.125em;
+    border-radius: var(--dp-radius-full);
+    background: var(--dp-rec);
+  }
+  .timeline .when {
+    flex: none;
+    width: 6.5rem;
+  }
+  .timeline .what {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* ---- 話す ---- */
+[data-page="chat"] {
+  .chat {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dp-space-4);
+  }
+  .log {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dp-space-5);
+  }
+  /* 前回からの続きの一言。線で区切らず、控えた字を真ん中に置くだけ */
+  .divider {
+    text-align: center;
+  }
+  .hello ul {
+    margin: var(--dp-space-1) 0 0;
+    padding-left: 1.2rem;
+  }
+  /*
+   * 発言は地にそのまま置き、吹き出しで囲まない。自分(持ち主)の発言は、塗らずに左の縦線で示す
+   * (左の縦線は「自分のもの」の印)。Ashi の返事は頭にロゴを置く
+   */
+  .me {
+    position: relative;
+    max-width: 92%;
+    margin-inline-start: calc(1.6rem + var(--dp-space-3));
+    padding-inline-start: var(--dp-space-3);
+    white-space: pre-wrap;
+  }
+  .me::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.25rem;
+    left: 0;
+    width: var(--dp-mark);
+    border-radius: var(--dp-mark);
+    background: var(--pico-primary);
+  }
+  .ashi {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--dp-space-3);
+    max-width: 92%;
+  }
+  .avatar {
+    display: inline-flex;
+    color: var(--pico-primary);
+  }
+  .bubble {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--dp-space-2);
+  }
+  .bubble.cluster {
+    flex-direction: row;
+  }
+  /*
+   * 入力欄は画面の下に貼り付ける。発言がその裏を流れるので、操作の層の面(`.float`)に乗せる。
+   * 中の「送る」は浮かせず太字だけ(浮いたものの上に、さらに浮いたものを重ねない)
+   */
+  .composer {
+    position: sticky;
+    /* ページ下の余白と同じ位置に貼り付ける(違うと、いちばん下まで来たときに入力欄がずれる) */
+    bottom: calc(var(--dp-gutter) + var(--dp-tabbar));
+    z-index: var(--dp-z-dock);
+    display: flex;
+    flex-direction: column;
+    gap: var(--dp-space-2);
+    padding: var(--dp-bar-pad);
+  }
+  .unsaid {
+    margin: 0;
+    padding: 0 var(--dp-space-1);
+  }
+  .line {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--dp-space-2);
+  }
+  .line textarea {
+    flex: 1;
+    margin: 0;
+    resize: none;
+    /* 書いた分だけ伸びる(対応していないブラウザでは 1 行のまま中でスクロール) */
+    field-sizing: content;
+    min-height: 2.625rem;
+    max-height: 10rem;
+  }
+  .line button {
+    flex: none;
+    margin: 0;
+    min-height: 2.625rem;
+  }
+}
+
+/* ---- ノート ---- */
+[data-page="notes"] {
+  .search {
+    flex: 1;
+    margin: 0;
+  }
+  .search fieldset {
+    margin: 0;
+  }
+  /* 件いっぱいを押せる。余白はリンクの側に持たせ、焦点の線は内側に引く */
+  .note-item {
+    padding: 0;
+  }
+  .note-row {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.125rem;
+    border-radius: inherit;
+    padding: var(--dp-space-3) var(--dp-space-4);
+    color: inherit;
+    text-decoration: none;
+  }
+  .note-row:focus-visible {
+    outline-offset: -2px;
+  }
+  .meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dp-space-2);
+  }
+  .title {
+    line-height: 1.45;
+  }
+}
+
+/*
+ * 日記(DiaryPane)。日付の並び。枠も地も付けず、選んでいる日は主の色の太字と、字の幅いっぱいの下線(塗らない)。
+ * Pico は nav の中身を左右に振り分けるので、左から詰める(日付が端から端まで散らばっていた)
+ */
+[data-pane="diary"] {
+  .days {
+    display: flex;
+    justify-content: flex-start;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .days a {
+    position: relative;
+    flex: none;
+    border-radius: var(--dp-radius-full);
+    padding: 0.375rem var(--dp-space-3);
+    color: var(--dp-fg);
+    font-size: var(--dp-text-sm);
+    text-decoration: none;
+    transition: background-color var(--dp-duration) var(--dp-ease);
+  }
+  .days a:hover {
+    background: var(--dp-hover-soft);
+  }
+  .days a:focus-visible {
+    outline-offset: -2px;
+  }
+  .days a[aria-current="page"] {
+    color: var(--dp-primary-text);
+    font-weight: var(--dp-weight-bold);
+  }
+  .days a[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--dp-space-3);
+    bottom: 0.2rem;
+    height: var(--dp-mark);
+    border-radius: var(--dp-mark);
+    background: var(--pico-primary);
+    pointer-events: none;
+  }
+}
+
+/* ---- ノート 1 本 ---- */
+[data-page="note"] {
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dp-space-1);
+    align-self: flex-start;
+    text-decoration: none;
+  }
+}
+
+/* ---- 問い ---- */
+[data-page="questions"] {
+  .q {
+    align-items: flex-start;
+  }
+  .meta {
+    display: block;
+    margin-top: 0.125rem;
+  }
+  .rows > li {
+    align-items: center;
+  }
+  .score {
+    flex: none;
+    width: 3.5rem;
+    color: var(--dp-muted);
+    font-size: var(--dp-text-xs);
+    text-align: right;
+  }
+  /* 点数の棒。淡い溝に主の色 */
+  .bar {
+    display: block;
+    height: 0.25rem;
+    margin-top: var(--dp-space-1);
+    border-radius: var(--dp-radius-full);
+    background: var(--dp-subtle);
+  }
+  .bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--pico-primary-background);
+  }
+}
+
+/* ---- 頭の中 ---- */
+[data-page="context"] [data-pane="self"] {
+  .confirm {
+    width: 16rem;
+    margin: 0;
+  }
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+  .bridge {
+    align-items: flex-start;
+  }
+  .more {
+    margin-top: var(--dp-space-2);
+  }
+  .dialogue summary {
+    display: flex;
+    align-items: baseline;
+    gap: var(--dp-space-2);
+  }
+  /* 会話は地にそのまま並べる(吹き出しで囲まない)。話し手は頭の太字で分かる */
+  .turn {
+    margin: 0;
+  }
+  .turn strong {
+    margin-right: var(--dp-space-2);
+  }
+}
+
+/* 持ち主の地図(OwnerPane) */
+[data-pane="owner"] {
+  .give {
+    display: grid;
+    gap: var(--dp-space-4);
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+  .rows > li {
+    align-items: center;
+  }
+}
+
+/* ---- 直すこと ---- */
+[data-page="proposals"] [data-pane="proposals"] {
+  .prop {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dp-space-3);
+  }
+  /* 題は、札と日時に押されて数文字ずつに折れないよう、幅が足りなければ行を分ける */
+  .prop strong {
+    flex-basis: 14rem;
+  }
+  .lab {
+    margin-bottom: var(--dp-space-1);
+  }
+  .url {
+    width: 16rem;
+    margin: 0;
+    padding-block: 0.375rem;
+    font-size: var(--dp-text-sm);
+  }
+}
+
+/* 弾かれたこと(BlockedPane) */
+[data-pane="blocked"] {
+  .blocked {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dp-space-2);
+  }
+  .icon-alert {
+    display: inline-flex;
+    color: var(--dp-warn-text);
+  }
+  .detail {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---- 設定 ---- */
+[data-page="settings"] {
+  /* 節は地のまま、線でも面でも囲まず、見出しと余白で分ける */
+  .sections {
+    gap: var(--dp-space-6);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--dp-space-3) var(--dp-space-4);
+  }
+  /* 「保存する」は、欄を送っても下に見えたままにする。下のタブ(スマホの形)のすぐ上 */
+  .save-bar {
+    position: sticky;
+    bottom: calc(var(--dp-gutter) + var(--dp-tabbar));
+    z-index: var(--dp-z-dock);
+    align-self: flex-start;
+  }
+  .feeds {
+    display: grid;
+    grid-template-columns: 1fr 7rem 2fr 1fr auto;
+    gap: var(--dp-space-1) var(--dp-space-2);
+    align-items: center;
+    overflow-x: auto;
+    /* 焦点の線(外側の 2px)が、巻く箱の端で欠けないように */
+    padding: var(--dp-space-1);
+  }
+  .feeds input,
+  .feeds select {
+    margin: 0;
+  }
+  .mono {
+    font-family: var(--dp-font-mono);
+    font-size: var(--dp-text-xs);
+  }
+  @media (max-width: 640px) {
+    .feeds {
+      grid-template-columns: 1fr 1fr;
+    }
+    .feeds .lab {
+      display: none;
+    }
+  }
+}
+
+/* ---- X ---- */
+[data-page="x"] {
+  .stats.mini {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--dp-space-3);
+  }
+  .stats.mini .value {
+    font-size: var(--dp-text-lg);
+  }
+  /* 会話は 1 つずつ件の面に乗せる。中の発言は線でも地でも分けず、名前と日時の行で分ける */
+  .conv {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dp-space-2);
+  }
+  .conv > .tag {
+    align-self: flex-start;
+  }
+  .unrelated p {
+    margin: var(--dp-space-1) 0 0;
+    overflow-wrap: anywhere;
+  }
+  .msg p {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+  .account {
+    --gap: var(--dp-space-3);
+  }
+  .account p {
+    margin-top: 0.125rem;
+  }
+  .file {
+    width: auto;
+    max-width: 100%;
+    margin: 0;
+  }
+  .x-icon {
+    width: 6rem;
+    height: 6rem;
+    border-radius: var(--dp-radius-full);
+  }
+  .x-header {
+    width: 100%;
+    max-width: 30rem;
+    border-radius: var(--dp-radius);
+  }
+}

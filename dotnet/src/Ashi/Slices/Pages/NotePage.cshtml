@@ -1,0 +1,17 @@
+@inherits RazorSlice<NoteModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => new(Model.Chrome, $"{Model.Note.Title} | Ashi", "note");
+}
+<div class="stack">
+	<a href="/notes" class="small back">@Icon("arrow-left", 0.9)ノート</a>
+	<!-- 読み物は地にそのまま置く(枠も面も付けない)。系統・テーマ・日時は控えた字で -->
+	<article class="stack">
+		<div class="cluster muted small">
+			<span>@(Model.Question is not null ? Fmt.Track(Model.Question.Track) + "・" : "")@Model.Note.Theme</span>
+			<span class="grow"></span>
+			<span class="nums">@Fmt.When(Model.Note.CreatedAt)</span>
+		</div>
+		<div class="prose">@(new HtmlString(Model.Html))</div>
+	</article>
+</div>

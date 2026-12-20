@@ -1,0 +1,120 @@
+@inherits RazorLayoutSlice<LayoutModel>
+@* 全部の画面の枠 (+layout.svelte と app.html)。ふるまいは app.js が data 属性で受け持つ *@
+@{
+    var c = Model.Chrome;
+    var user = c.User;
+}
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="stylesheet" href="@Assets.Url("/app.css")" />
+		<script type="module" src="@Assets.Url("/app.js")"></script>
+@if (Model.MapScript)
+{
+		<script type="module" src="@Assets.Url("/map.js")"></script>
+}
+		@* 指を乗せたら先に読んでおく (SvelteKit の data-sveltekit-preload-data="hover" の代わり)。ログインの入口と X をつなぐ道は読んだだけで動くので外す *@
+		<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/auth/*","/x/login","/x/callback","/logout"]}},{"not":{"selector_matches":"[target=_blank],[download]"}}]},"eagerness":"moderate"}]}</script>
+		<title>@Model.Title</title>
+	</head>
+	<body data-page="@Model.Page">
+@if (user is null)
+{
+@await RenderBodyAsync()
+}
+else
+{
+		<a class="skip" href="#main">本文へ移動</a>
+		<div class="site">
+			<!-- 広い形 (1000px から) のヘッダー。操作の層: 上端では平らで、巻くと面と影が出る -->
+			<header class="site-header">
+				<nav class="bar" aria-label="画面">
+					<a class="logo" href="/">@(Logo)Ashi</a>
+					<ul class="links">
+@foreach (var (href, label, icon, _) in Chrome.Nav)
+{
+						<li>
+							<a aria-current="@c.Here(href)" href="@href">@Icon(icon, 1)@label
+@if (c.Badge(href) > 0)
+{
+								<span class="count">@c.Badge(href)</span>
+}
+@if (c.Here(href) is not null)
+{
+								<i class="nav-mark" aria-hidden="true"></i>
+}
+							</a>
+						</li>
+}
+					</ul>
+					<form method="POST" action="/logout" class="logout">
+						<button type="submit" class="ghost small" title="@user.Name をログアウト" aria-label="ログアウト">@Icon("log-out", 1)</button>
+					</form>
+				</nav>
+			</header>
+
+@if (c.Paused)
+{
+			<a class="note top-note" href="/">
+				Ashi を止めています(歩み・X の自動返信を止めている。話すは使える)。再開は「いま」から
+				@Icon("arrow-right", 1)
+			</a>
+}
+@if (c.Blocked > 0 && c.Path != "/proposals")
+{
+			<a class="note warn top-note" href="/proposals">
+				弾かれていることが @c.Blocked 件あります。権限を足すと先へ進めます
+				@Icon("arrow-right", 1)
+			</a>
+}
+
+			<main id="main" tabindex="-1" class="page-container site-main">
+@await RenderBodyAsync()
+			</main>
+
+			<!-- スマホの形 (1000px 未満) は上のヘッダーを出さず、下のタブに寄せる。いつも中身の上に浮いている -->
+			<nav class="tabbar" aria-label="画面">
+@for (var i = 0; i < Chrome.Nav.Length; i++)
+{
+    var (href, label, icon, _) = Chrome.Nav[i];
+				<a class="tab@(i >= Chrome.Tabs ? " wide" : "")" aria-current="@c.Here(href)" href="@href">
+					@Icon(icon)
+					<span>@label@if (c.Badge(href) > 0)
+{<span class="count">@c.Badge(href)</span>}@if (c.Here(href) is not null)
+{<i class="tab-mark" aria-hidden="true"></i>}</span>
+				</a>
+}
+				<button type="button" class="tab plain narrow" popovertarget="more-menu" aria-current="@(c.InMore ? "true" : null)">
+					@Icon("more")
+					<span>その他@if (c.Badge("/proposals") > 0)
+{<span class="count">@c.Badge("/proposals")</span>}@if (c.InMore)
+{<i class="tab-mark" aria-hidden="true"></i>}</span>
+				</button>
+				<form method="POST" action="/logout" class="wide">
+					<button type="submit" class="tab plain" title="@user.Name をログアウト">
+						@Icon("log-out")
+						<span>ログアウト</span>
+					</button>
+				</form>
+			</nav>
+			<div id="more-menu" popover class="menu more-menu">
+@foreach (var (href, label, icon, _) in Chrome.Nav.Skip(Chrome.Tabs))
+{
+				<a class="menu-item" aria-current="@c.Here(href)" href="@href">@Icon(icon, 1)@label
+@if (c.Badge(href) > 0)
+{
+					<span class="count">@c.Badge(href)</span>
+}
+				</a>
+}
+				<form method="POST" action="/logout">
+					<button type="submit" class="menu-item plain">@Icon("log-out", 1)@user.Name をログアウト</button>
+				</form>
+			</div>
+		</div>
+}
+	</body>
+</html>

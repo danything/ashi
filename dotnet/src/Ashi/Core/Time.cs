@@ -55,7 +55,10 @@ public static class Time
     public static DateTimeOffset FromMs(double ms) => DateTimeOffset.FromUnixTimeMilliseconds((long)ms);
 
     /// <summary>ローカル時刻にする (TZ の環境変数に従う)</summary>
-    public static DateTime Local(DateTimeOffset t) => TimeZoneInfo.ConvertTime(t, TimeZoneInfo.Local).DateTime;
+    public static DateTime Local(DateTimeOffset t) => TimeZoneInfo.ConvertTime(t, Zone ?? TimeZoneInfo.Local).DateTime;
+
+    /// <summary>テストで時間帯を替える口 (null なら TZ の環境変数に従う)</summary>
+    internal static TimeZoneInfo? Zone { get; set; }
 
     /// <summary>ローカル時刻の YYYY-MM-DD (state.ts の localDay)</summary>
     public static string LocalDay(DateTimeOffset t) => Local(t).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

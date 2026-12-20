@@ -11,6 +11,8 @@ public static partial class App
 {
     public static async Task<int> Start(string[] args)
     {
+        // TZ の表が無ければ、画面でも CLI でも日の区切りがずれるので、どちらでも先に確かめる
+        Time.EnsureZone(Environment.GetEnvironmentVariable);
         if (args.Length > 0) return await Cli.Run(args);
         var app = Build(args);
         await app.RunAsync();
@@ -39,7 +41,6 @@ public static partial class App
         builder.Services.AddSingleton(sp => new Auth(Environment.GetEnvironmentVariable, () => sp.GetRequiredService<IHttpClientFactory>().CreateClient("auth")));
         builder.Services.AddSingleton(_ => new Store(Path.GetFullPath(Environment.GetEnvironmentVariable("ASHI_HOME") is { Length: > 0 } home ? home : "data")));
 
-        Time.EnsureZone(Environment.GetEnvironmentVariable);
         var app = builder.Build();
         var store = app.Services.GetRequiredService<Store>();
         if (!store.Exists()) store.Init();

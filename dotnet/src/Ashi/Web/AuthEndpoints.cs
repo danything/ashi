@@ -79,12 +79,12 @@ public static class AuthEndpoints
     }
 
     /// <summary>
-    /// 門と CSRF の断り (SvelteKit の text(…) と同じく text/plain)。json なら、Accept が JSON のとき {"message": …}
+    /// 門と CSRF の断り (SvelteKit の text(…) と同じく text/plain)。json なら、Accept がちょうど application/json のとき {"message": …}
     /// </summary>
     public static Task Text(HttpContext ctx, int status, string message, bool json = false)
     {
         ctx.Response.StatusCode = status;
-        if (json && ctx.Request.Headers.Accept.ToString().Contains("application/json", StringComparison.Ordinal))
+        if (json && ctx.Request.Headers.Accept.ToString() == "application/json")
         {
             ctx.Response.ContentType = "application/json";
             return ctx.Response.WriteAsync(Core.Json.Stringify(new System.Text.Json.Nodes.JsonObject { ["message"] = message }));

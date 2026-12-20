@@ -5,9 +5,6 @@ namespace Ashi.Tests;
 [TestClass]
 public sealed class TimeTests
 {
-    // 日本時間で確かめる (TZ を変えられないので、Local と同じ変換を Asia/Tokyo で確かめる)
-    private static readonly TimeZoneInfo Tokyo = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo");
-
     [TestMethod(DisplayName = "ISO は Z・オフセット付き・日付だけを JS と同じに読み、ISO でない形は読まない")]
     public void Parse()
     {
@@ -28,13 +25,20 @@ public sealed class TimeTests
         Assert.AreEqual(t, Time.Parse("2026-11-10 12:00"));
     }
 
-    [TestMethod(DisplayName = "日本時間の日の区切り (UTC の 15 時で日が変わる)")]
-    public void LocalDayInTokyo()
+    // IANA の時間帯の名前は Linux で確かめる (CI と wslc)
+    [OSCondition(OperatingSystems.Linux)]
+    [TestMethod(DisplayName = "日本時間の日の区切り・見出しの時刻 (UTC の 15 時で日が変わる)")]
+    public void LocalInTokyo()
     {
-        var before = TimeZoneInfo.ConvertTime(DateTimeOffset.Parse("2026-11-10T14:59:00Z", System.Globalization.CultureInfo.InvariantCulture), Tokyo);
-        var after = TimeZoneInfo.ConvertTime(DateTimeOffset.Parse("2026-11-10T15:00:00Z", System.Globalization.CultureInfo.InvariantCulture), Tokyo);
-        Assert.AreEqual("2026-11-10", before.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
-        Assert.AreEqual("2026-11-11", after.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        Time.Zone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo");
+        try
+        {
+            Assert.AreEqual("2026-11-10", Time.LocalDay(Time.Parse("2026-11-10T14:59:00Z")!.Value));
+            Assert.AreEqual("2026-11-11", Time.LocalDay(Time.Parse("2026-11-10T15:00:00Z")!.Value));
+            Assert.AreEqual("2026-11-11 00:00", Time.LocalStamp("2026-11-10T15:00:00.000Z"));
+            Assert.AreEqual("09:30", Time.LocalHm(Time.Parse("2026-11-10T00:30:00Z")!.Value));
+        }
+        finally { Time.Zone = null; }
     }
 
     [TestMethod(DisplayName = "TZ の表が無ければ起動で止める")]

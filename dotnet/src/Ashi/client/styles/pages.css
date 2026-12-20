@@ -290,14 +290,14 @@
     text-align: right;
   }
   /* 点数の棒。淡い溝に主の色 */
-  .bar {
+  .score .bar {
     display: block;
     height: 0.25rem;
     margin-top: var(--dp-space-1);
     border-radius: var(--dp-radius-full);
     background: var(--dp-subtle);
   }
-  .bar > span {
+  .score .bar > span {
     display: block;
     height: 100%;
     border-radius: inherit;

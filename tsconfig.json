@@ -2,6 +2,15 @@
   "extends": "$app/tsconfig",
   // .svelte は mapper で TS にして bun check に見せる (--runExternalCode。Node で動く)
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
+  // 作ったもの (build と dotnet の obj・bin・wwwroot の束) は見ない。exclude を書くと既定が消えるので全部並べる
+  "exclude": [
+    "node_modules",
+    "build",
+    ".svelte-kit/output",
+    "dotnet/**/bin",
+    "dotnet/**/obj",
+    "dotnet/src/Ashi/wwwroot"
+  ],
   "compilerOptions": {
     "noUncheckedIndexedAccess": true,
     "types": ["bun", "$app/types"]

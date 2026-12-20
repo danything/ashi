@@ -73,13 +73,13 @@ else
 					<div class="panel-head"><h2>今日</h2></div>
 					<div class="stats mini">
 						<div class="stat">
-							<span class="label">投稿</span><span class="value">@d.Today.Posts<span class="unit"> / @d.Limits.MaxPostsPerDay</span></span>
+							<span class="label">投稿</span><span class="value">@d.Today.Posts<span class="unit">/ @d.Limits.MaxPostsPerDay</span></span>
 						</div>
 						<div class="stat">
-							<span class="label">返信</span><span class="value">@d.Today.Replies<span class="unit"> / @d.Limits.MaxRepliesPerDay</span></span>
+							<span class="label">返信</span><span class="value">@d.Today.Replies<span class="unit">/ @d.Limits.MaxRepliesPerDay</span></span>
 						</div>
 						<div class="stat">
-							<span class="label">X の額</span><span class="value">@Fmt.Usd(d.Today.Usd)<span class="unit"> / @Fmt.Usd(d.Limits.DailyUsd)</span></span>
+							<span class="label">X の額</span><span class="value">@Fmt.Usd(d.Today.Usd)<span class="unit">/ @Fmt.Usd(d.Limits.DailyUsd)</span></span>
 						</div>
 					</div>
 					<p class="tiny muted">X の API は従量課金(読み 1 件 $0.005、投稿 1 件 $@Fmt.Num(d.WriteUsd))。上限は<a href="/settings">設定</a>で変えられる。</p>

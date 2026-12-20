@@ -11,6 +11,10 @@
     static HtmlString On(bool b, string attr) => b ? new HtmlString(attr) : HtmlString.Empty;
 
     static string F1(double v) => Fmt.Fixed(v, 1);
+
+    /// <summary>締めの文。字のすぐ後に @if を書くと Razor がメールアドレスと見るので、式で書く</summary>
+    static HtmlString Edge(string? last) =>
+        last is { Length: > 0 } ? new($"<span class=\"muted\">…</span>{System.Net.WebUtility.HtmlEncode(last)}") : HtmlString.Empty;
 }
 @{
     var d = Model;
@@ -234,8 +238,7 @@
 {
 			<li>
 				<span class="muted tiny nums">@Fmt.Slice(e.At, 5, 16).Replace('T', ' ')</span>
-				<span class="grow">@e.First@if (e.Last is { Length: > 0 } last)
-{<span class="muted"> … </span>@last}</span>
+				<span class="grow">@e.First@Edge(e.Last)</span>
 			</li>
 }
 		</ul>

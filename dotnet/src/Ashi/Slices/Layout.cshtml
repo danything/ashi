@@ -1,5 +1,11 @@
 @inherits RazorLayoutSlice<LayoutModel>
 @* 全部の画面の枠 (+layout.svelte と app.html)。ふるまいは app.js が data 属性で受け持つ *@
+@functions {
+    // 字のすぐ後に @if を書くと Razor がメールアドレスと見て字のまま出すので、式で書く
+    static HtmlString Count(int n) => n > 0 ? new($"<span class=\"count\">{n}</span>") : HtmlString.Empty;
+
+    static HtmlString TabMark(bool on) => on ? new("<i class=\"tab-mark\" aria-hidden=\"true\"></i>") : HtmlString.Empty;
+}
 @{
     var c = Model.Chrome;
     var user = c.User;
@@ -21,6 +27,8 @@
 		<title>@Model.Title</title>
 	</head>
 	<body data-page="@Model.Page">
+		@* app.html と同じく包む (Pico の body > main の余白が当たらないように) *@
+		<div style="display: contents">
 @if (user is null)
 {
 @await RenderBodyAsync()
@@ -82,16 +90,12 @@ else
     var (href, label, icon, _) = Chrome.Nav[i];
 				<a class="tab@(i >= Chrome.Tabs ? " wide" : "")" aria-current="@c.Here(href)" href="@href">
 					@Icon(icon)
-					<span>@label@if (c.Badge(href) > 0)
-{<span class="count">@c.Badge(href)</span>}@if (c.Here(href) is not null)
-{<i class="tab-mark" aria-hidden="true"></i>}</span>
+					<span>@label@Count(c.Badge(href))@TabMark(c.Here(href) is not null)</span>
 				</a>
 }
 				<button type="button" class="tab plain narrow" popovertarget="more-menu" aria-current="@(c.InMore ? "true" : null)">
 					@Icon("more")
-					<span>その他@if (c.Badge("/proposals") > 0)
-{<span class="count">@c.Badge("/proposals")</span>}@if (c.InMore)
-{<i class="tab-mark" aria-hidden="true"></i>}</span>
+					<span>その他@(Count(c.Badge("/proposals")))@TabMark(c.InMore)</span>
 				</button>
 				<form method="POST" action="/logout" class="wide">
 					<button type="submit" class="tab plain" title="@user.Name をログアウト">
@@ -116,5 +120,6 @@ else
 			</div>
 		</div>
 }
+		</div>
 	</body>
 </html>

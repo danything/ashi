@@ -41,7 +41,7 @@
 	<div class="stats">
 		<div class="stat">
 			<span class="label">@Icon("footprints", 0.9)今日の歩数</span>
-			<span class="value">@stepsToday<span class="unit"> / @d.Cfg.MaxStepsPerDay</span></span>
+			<span class="value">@stepsToday<span class="unit">/ @d.Cfg.MaxStepsPerDay</span></span>
 			<div class="meter"><span style="width: @Fmt.Pct(stepsToday, d.Cfg.MaxStepsPerDay)"></span></div>
 			<span class="sub">通算 @d.Walk.Steps 歩</span>
 		</div>
@@ -103,7 +103,7 @@ else
 }
 else
 {
-			<span class="value">@Fmt.Usd(d.Budget.SpentUsd)<span class="unit"> / @Fmt.Usd(d.Cfg.Budget.DailyUsd)</span></span>
+			<span class="value">@Fmt.Usd(d.Budget.SpentUsd)<span class="unit">/ @Fmt.Usd(d.Cfg.Budget.DailyUsd)</span></span>
 			<div class="meter"><span style="width: @Fmt.Pct(d.Budget.SpentUsd, d.Cfg.Budget.DailyUsd)"></span></div>
 			<span class="sub">@d.Cfg.Model</span>
 }

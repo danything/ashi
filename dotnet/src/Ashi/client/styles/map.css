@@ -98,14 +98,14 @@ main.site-main:has(.map-wrap) {
     line-height: 1.4;
   }
   /* 凡例の印。k- を付けるのは、全体の .note(お知らせの枠)などと名前がぶつかって形が崩れたから */
-  .dot {
+  .legend .dot {
     display: inline-block;
     flex: none;
     width: 0.65rem;
     height: 0.65rem;
     border-radius: 50%;
   }
-  .bar {
+  .legend .bar {
     display: inline-block;
     flex: none;
     width: 1.1rem;
@@ -117,14 +117,14 @@ main.site-main:has(.map-wrap) {
     background: var(--pico-primary);
   }
   .k-self,
-  .bar.k-bridge {
+  .legend .bar.k-bridge {
     background: var(--ui-accent);
   }
-  .bar.k-bridge {
+  .legend .bar.k-bridge {
     height: 3px;
   }
   .k-closed,
-  .bar.k-merged {
+  .legend .bar.k-merged {
     background: var(--dp-line-strong);
   }
   .k-note {
@@ -139,7 +139,7 @@ main.site-main:has(.map-wrap) {
   .k-me {
     background: var(--dp-rec);
   }
-  .bar.k-near {
+  .legend .bar.k-near {
     height: 1px;
     opacity: 0.5;
   }
@@ -158,4 +158,8 @@ main.site-main:has(.map-wrap) {
 }
 .map-tip small {
   color: var(--dp-muted);
+}
+/* 再生のボタンは中身 (止まっている・再生している) を map.ts が出し分ける。包みの span は並びに入れない */
+[data-play] > span:not([hidden]) {
+  display: contents;
 }

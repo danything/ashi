@@ -38,6 +38,9 @@ public sealed class ConfigTests
         }
     }
 
+    [TestMethod(DisplayName = "桁あふれの数は既定に戻す (JS では Infinity で範囲の外)")]
+    public void Overflow() => Assert.AreEqual(30, ConfigRules.Normalize(JsonNode.Parse("""{"maxStepsPerDay":1e400}""")).MaxStepsPerDay);
+
     [TestMethod(DisplayName = "既定値は丸めても変わらない")]
     public void DefaultIsStable()
     {

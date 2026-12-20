@@ -19,7 +19,7 @@ public sealed class AuthTests
     {
         var env = new Dictionary<string, string?>(Env);
         foreach (var (k, v) in over ?? []) env[k] = v;
-        return new Auth(k => env.GetValueOrDefault(k), new HttpClient());
+        return new Auth(k => env.GetValueOrDefault(k), () => new HttpClient());
     }
 
     private static JsonObject Ok(DateTimeOffset now) => new()
@@ -115,5 +115,7 @@ public sealed class AuthTests
         Assert.AreEqual("/", Auth.SafeTo("/\\evil.example"));
         Assert.AreEqual("/", Auth.SafeTo("https://evil.example"));
         Assert.AreEqual("/", Auth.SafeTo(null));
+        Assert.AreEqual("/", Auth.SafeTo("/\t/evil.example"));
+        Assert.AreEqual("/", Auth.SafeTo("/\n/evil.example"));
     }
 }

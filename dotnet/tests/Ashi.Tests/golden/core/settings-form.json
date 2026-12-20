@@ -198,6 +198,73 @@
   },
   {
     "pairs": [
+      ["maxStepsPerDay", " 12 "],
+      ["maxToolRounds", "0x1F"],
+      ["budget.dailyUsd", "1e1"],
+      ["budget.stepUsd", "Infinity"],
+      ["verifyBatch", "2.5"],
+      ["x.maxPostsPerDay", "-0.5"]
+    ],
+    "output": {
+      "head": "api",
+      "model": "claude-opus-5-5",
+      "maxStepsPerDay": 12,
+      "effort": "high",
+      "budget": {
+        "dailyUsd": 10,
+        "stepUsd": 0.5
+      },
+      "sleep": {
+        "minMinutes": 10,
+        "maxMinutes": 360
+      },
+      "themeWindow": 10,
+      "themeWindowMax": 3,
+      "missesToPark": 2,
+      "verifyBatch": 3,
+      "maxOpenPerTheme": 6,
+      "themeStreakLimit": 3,
+      "detourRate": 0.15,
+      "ownerShare": 0.6,
+      "profileEvery": 10,
+      "reflectEvery": 5,
+      "feeds": [],
+      "feedMinHours": 6,
+      "x": {
+        "enabled": false,
+        "dailyUsd": 1,
+        "maxPostsPerDay": 0,
+        "maxRepliesPerDay": 10,
+        "mentionsEveryMinutes": 60
+      },
+      "stranger": {
+        "enabled": true,
+        "model": "claude-sonnet-5-5",
+        "turns": 3
+      },
+      "news": {
+        "enabled": true,
+        "feeds": [
+          "https://www.nhk.or.jp/rss/news/cat0.xml",
+          "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
+        ],
+        "everyHours": 12,
+        "keepDays": 3
+      },
+      "ownerCorrections": "relevant",
+      "selfBlindEvery": 5,
+      "maxNewQuestions": 3,
+      "maxOpenQuestions": 50,
+      "maxToolRounds": 31,
+      "allowWeb": true,
+      "fetch": {
+        "maxBytes": 200000,
+        "timeoutMs": 15000
+      }
+    }
+  },
+  {
+    "pairs": [
       ["feeds:shown", "1"],
       ["feed.id", ""],
       ["feed.kind", "rss"],

@@ -15,12 +15,36 @@ public static class Time
     /// <summary>テストで時刻を止めるときは、呼ぶ側が now を渡す。ここは本物の今</summary>
     public static DateTimeOffset Now() => DateTimeOffset.UtcNow;
 
-    /// <summary>ISO の文字列を読む (new Date(iso))。読めなければ null</summary>
+    private static readonly string[] WithTime =
+    [
+        "yyyy-MM-dd'T'HH:mmK", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK",
+        // 頭に見せる「YYYY-MM-DD HH:mm」(localStamp) も JS はローカル時刻として読む
+        "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss",
+    ];
+
+    /// <summary>
+    /// ISO の文字列を読む (new Date(iso) と同じく、オフセットの無い日時はローカル時刻、日付だけなら UTC)。
+    /// ISO でない形は読まない。読めなければ null
+    /// </summary>
     public static DateTimeOffset? Parse(string? iso)
     {
         if (string.IsNullOrEmpty(iso)) return null;
-        return DateTimeOffset.TryParse(iso, CultureInfo.InvariantCulture,
-            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var t) ? t : null;
+        if (DateTimeOffset.TryParseExact(iso, WithTime, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeLocal | DateTimeStyles.AdjustToUniversal, out var t))
+            return t;
+        return DateTimeOffset.TryParseExact(iso, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var d) ? d : null;
+    }
+
+    /// <summary>
+    /// TZ を渡したのに時間帯の表が無いと、.NET は黙って UTC にする (1 日の区切りが 9 時間ずれる)。起動時に確かめて止める
+    /// </summary>
+    public static void EnsureZone(Func<string, string?> env)
+    {
+        var tz = env("TZ")?.TrimStart(':');
+        if (string.IsNullOrEmpty(tz) || tz is "UTC" or "Etc/UTC" or "UTC0") return;
+        if (TimeZoneInfo.Local.Id is "UTC" or "Etc/UTC")
+            throw new InvalidOperationException($"TZ={tz} の時間帯の表が見つからない (/usr/share/zoneinfo)");
     }
 
     /// <summary>Date.getTime() と同じミリ秒。読めなければ NaN</summary>
@@ -31,7 +55,10 @@ public static class Time
     public static DateTimeOffset FromMs(double ms) => DateTimeOffset.FromUnixTimeMilliseconds((long)ms);
 
     /// <summary>ローカル時刻にする (TZ の環境変数に従う)</summary>
-    public static DateTime Local(DateTimeOffset t) => TimeZoneInfo.ConvertTime(t, TimeZoneInfo.Local).DateTime;
+    public static DateTime Local(DateTimeOffset t) => TimeZoneInfo.ConvertTime(t, Zone ?? TimeZoneInfo.Local).DateTime;
+
+    /// <summary>テストで時間帯を替える口 (null なら TZ の環境変数に従う)</summary>
+    internal static TimeZoneInfo? Zone { get; set; }
 
     /// <summary>ローカル時刻の YYYY-MM-DD (state.ts の localDay)</summary>
     public static string LocalDay(DateTimeOffset t) => Local(t).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

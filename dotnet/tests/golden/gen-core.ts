@@ -90,6 +90,14 @@ const forms: [string, string][][] = [
     ["stranger.model", "claude-opus-5-5"],
   ],
   [
+    ["maxStepsPerDay", " 12 "],
+    ["maxToolRounds", "0x1F"],
+    ["budget.dailyUsd", "1e1"],
+    ["budget.stepUsd", "Infinity"],
+    ["verifyBatch", "2.5"],
+    ["x.maxPostsPerDay", "-0.5"],
+  ],
+  [
     ["feeds:shown", "1"],
     ["feed.id", ""],
     ["feed.kind", "rss"],

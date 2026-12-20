@@ -139,7 +139,7 @@ public static partial class Chat
                 return Guard.TrimOpenQuestions([.. qs, .. got, .. checks], cfg);
             });
             // 読みに行くのは次の歩みで (対話の返事は待たせない)。取った立場は内省で見せる
-            var crawl = Walk.CrawlIds(output?["crawl"]);
+            var crawl = Walking.CrawlIds(output?["crawl"]);
             var w = store.Walk();
             // 伝えたものは台帳から消さず、渡した印を付ける (次の内省で「渡した」と見せてから落とす)。
             // 返事が空なら、何も渡っていない

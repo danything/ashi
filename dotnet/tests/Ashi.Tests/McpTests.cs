@@ -13,7 +13,6 @@ public sealed class McpTests
 
     // tests/papers.test.ts の「MCP サーバー」。本物の道具 (tools 組) を使う
     [TestMethod(DisplayName = "道具の一覧を返し、知らない道具は断る。通知には返事をしない")]
-    [Ignore("tools 待ち")]
     public async Task ListAndRefuse()
     {
         var list = await Mcp.Handle(Rpc("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}"""));

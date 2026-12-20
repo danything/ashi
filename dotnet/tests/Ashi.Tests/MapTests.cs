@@ -22,15 +22,12 @@ public sealed class MapTests
         map.Links.Where(l => l.Source == a && l.Target == b).Select(l => l.Kind).ToList();
 
     [TestMethod(DisplayName = "つながりの地図: 個性から先回りへ生まれた問いは橋渡しの線")]
-    [Ignore("guard 待ち")]
     public void Bridge() => Assert.AreSequenceEqual(new[] { "bridge" }, Kinds(Build(), "q:s1", "q:o1"));
 
     [TestMethod(DisplayName = "つながりの地図: 歩いてノートを書いた線")]
-    [Ignore("guard 待ち")]
     public void NoteLink() => Assert.AreSequenceEqual(new[] { "note" }, Kinds(Build(), "q:o1", "n:n1"));
 
     [TestMethod(DisplayName = "つながりの地図: 持ち主の X と対話は、持ち主の点から出どころを通ってつながる")]
-    [Ignore("guard 待ち")]
     public void Origins()
     {
         var map = Build();
@@ -40,7 +37,6 @@ public sealed class MapTests
     }
 
     [TestMethod(DisplayName = "つながりの地図: 文字の近い問いはゆるい連想の線で、遅いほうの時刻")]
-    [Ignore("guard 待ち")]
     public void Near()
     {
         var near = Build().Links.Find(l => l.Kind == "near");

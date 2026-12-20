@@ -68,7 +68,6 @@ public sealed class FeedsTests
         string.Join(";", r.Select(x => $"{x.Id}:{x.Added}{(x.Error is null ? "" : ":" + x.Error)}"));
 
     [TestMethod(DisplayName = "crawlRequested: 頼まれた足跡を読み、新しいものだけ材料にする")]
-    [Ignore("blockers 待ち")]
     public async Task Crawl()
     {
         var store = WithFeeds();
@@ -91,7 +90,6 @@ public sealed class FeedsTests
     }
 
     [TestMethod(DisplayName = "crawlRequested: X は鍵が無ければ失敗として残し、間隔は空ける")]
-    [Ignore("blockers 待ち")]
     public async Task XWithoutKey()
     {
         var store = WithFeeds();
@@ -104,7 +102,6 @@ public sealed class FeedsTests
     }
 
     [TestMethod(DisplayName = "crawlRequested: GitHub のイベントは fetch.maxBytes を超えても切らずに読む")]
-    [Ignore("blockers 待ち")]
     public async Task GithubBig()
     {
         var store = WithFeeds();
@@ -160,7 +157,6 @@ public sealed class FeedsTests
     }
 
     [TestMethod(DisplayName = "Forgejo: 人が決めたクラスタの中の宛先は読み、鍵を付け、転送は追わない")]
-    [Ignore("blockers 待ち")]
     public async Task ForgejoTrusted()
     {
         var store = ForgejoStore();
@@ -186,7 +182,6 @@ public sealed class FeedsTests
     }
 
     [TestMethod(DisplayName = "Forgejo: 鍵が無ければ付け方つきで知らせる")]
-    [Ignore("blockers 待ち")]
     public async Task ForgejoNoKey()
     {
         var store = ForgejoStore();

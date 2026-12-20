@@ -110,7 +110,6 @@ public sealed partial class ToolsTests
     public void HtmlEntities() => Assert.AreEqual("1 < 2 &amp; 3", Tools.HtmlToText("<p>1 &lt; 2 &amp;amp; 3</p>"));
 
     [TestMethod(DisplayName = "noteTools: ノートを探して読む。id の形が違えば読まない")]
-    [Ignore("guard 待ち")]
     public async Task NoteToolsSearchAndRead()
     {
         var store = Helpers.FreshStore();
@@ -125,7 +124,6 @@ public sealed partial class ToolsTests
     }
 
     [TestMethod(DisplayName = "searchNotes: 語を並べても当たり、題と要約に多く当たるものが上に来る。古いノートにも届く")]
-    [Ignore("guard 待ち")]
     public void SearchNotes()
     {
         var store = Helpers.FreshStore();

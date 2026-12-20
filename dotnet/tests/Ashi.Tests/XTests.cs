@@ -107,7 +107,6 @@ public sealed class XTests
     }
 
     [TestMethod(DisplayName = "歩みの中の X: メンションを読み、頭が返すと決めたものだけ返信し、会話から生まれた問いは個性に(歩みとは別の係)")]
-    [Ignore("guard・blockers・prompts・news 待ち (歩みの部分は取りまとめ役が)")]
     public async Task CheckMentionsReplies()
     {
         var store = Helpers.FreshStore("a");
@@ -156,7 +155,6 @@ public sealed class XTests
     }
 
     [TestMethod(DisplayName = "いま投稿させる: 初めてなら自己紹介を頼み、投稿して足どりに残す")]
-    [Ignore("guard・prompts 待ち")]
     public async Task PostNowFirst()
     {
         var store = Helpers.FreshStore();
@@ -281,7 +279,6 @@ public sealed class XTests
     }
 
     [TestMethod(DisplayName = "見に行けても、ストリームの弾かれは片づけない")]
-    [Ignore("blockers 待ち")]
     public async Task StreamBlockerStays()
     {
         var store = Helpers.FreshStore();
@@ -311,7 +308,6 @@ public sealed class XTests
     }
 
     [TestMethod(DisplayName = "Ashi の改善案(X)への対応: リンクだけの返信は頭を呼ばずに返さないと決め、確かめずに言ったことは確かめる問いにする")]
-    [Ignore("guard・blockers・prompts・news 待ち")]
     public async Task JunkAndUnverified()
     {
         var store = Helpers.FreshStore();

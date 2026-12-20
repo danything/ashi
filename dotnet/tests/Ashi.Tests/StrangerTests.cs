@@ -12,7 +12,6 @@ namespace Ashi.Tests;
 [TestClass]
 public sealed class StrangerTests
 {
-    private const string Waiting = "guard・style・prompts 待ち";
 
     private static FakeHead Head(Dictionary<string, Func<ThinkRequest, JsonNode>> replies) => new(replies);
 
@@ -60,7 +59,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "よそ者との対話: 相手が先に話し、決めた往復で終わり、生まれた問いを個性の問いとして出どころつきで足す")]
-    [Ignore(Waiting)]
     public async Task TalksAndAddsSelfQuestions()
     {
         var store = Helpers.FreshStore();
@@ -100,7 +98,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "Ashi の改善案(2026-09-26): 会話で記憶だけで言ったことは、確かめる問い(verify)にして控える")]
-    [Ignore(Waiting)]
     public async Task UnverifiedBecomesCheck()
     {
         var store = Helpers.FreshStore();
@@ -121,7 +118,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "Ashi の改善案(2026-09-26): 足が印で拾った文は締めで頭に分けさせ、自分についての発言・前提にしただけの話は確かめの問いにしない")]
-    [Ignore(Waiting)]
     public async Task MarkedSentencesSorted()
     {
         var store = Helpers.FreshStore();
@@ -157,7 +153,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "Ashi の改善案(2026-09-26): 相手に押し返された発言と、足がさいころで選んだ言い切りの事実を、種類つきの確かめの問いにする")]
-    [Ignore(Waiting)]
     public async Task PushbackAndSpot()
     {
         var store = Helpers.FreshStore();
@@ -189,7 +184,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "Ashi の改善案(2026-09-26): 言い切った文の候補から、短い文・問いかけ・確かめていないと断った文は除く")]
-    [Ignore("guard 待ち (markedClaims)")]
     public void SpotSentenceCandidates()
     {
         Assert.IsNull(Stranger.SpotSentence(["短い。", "これはどう思いますか、という長めの問いかけですか?"], () => 0));
@@ -202,7 +196,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "Ashi の改善案(2026-09-26): 相手の話を受け入れただけのものは、確かめの問いにせず会話に残して内省で見せる")]
-    [Ignore(Waiting)]
     public async Task AcceptedIsNotCheck()
     {
         var store = Helpers.FreshStore();
@@ -222,7 +215,6 @@ public sealed class StrangerTests
     // ---- proposals-1010.test.ts ----
 
     [TestMethod(DisplayName = "よそ者との会話の締めで総称の語の文を見せ、その主張から積む確かめの問いに印を付ける")]
-    [Ignore(Waiting)]
     public async Task SweepingMarked()
     {
         var store = Helpers.FreshStore();
@@ -252,7 +244,6 @@ public sealed class StrangerTests
     // ---- proposals-1017.test.ts ----
 
     [TestMethod(DisplayName = "相手の言葉で引っ込めた主張と、きっかけの相手の主張を両方確かめの問いにする")]
-    [Ignore(Waiting)]
     public async Task RetractBoth()
     {
         var store = Helpers.FreshStore();
@@ -280,7 +271,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "直前 FIELD_REST 回の会話の分野は、次のさいころで選ばない")]
-    [Ignore(Waiting)]
     public async Task FieldRestInTalks()
     {
         var store = Helpers.FreshStore();
@@ -325,7 +315,6 @@ public sealed class StrangerTests
     private const string ViewBecause = "言葉は後から来て、次の読みを変える探索の道具になる。";
 
     [TestMethod(DisplayName = "解釈の言い方の引っ込めは確かめの問いにしない(P9): checkable が false なら問いにせず、会話の記録には残す")]
-    [Ignore(Waiting)]
     public async Task CheckableFalse()
     {
         var store = Helpers.FreshStore();
@@ -346,7 +335,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "解釈の言い方の引っ込めは確かめの問いにしない(P9): checkable が true・無い・真偽値でないときは、これまで通り両方を問いにする")]
-    [Ignore(Waiting)]
     public async Task CheckableOther()
     {
         foreach (var checkable in new JsonNode?[] { true, null, "いいえ" })
@@ -370,7 +358,6 @@ public sealed class StrangerTests
     private const string Spot = "ワニトカゲギスの仲間は、ほかの深海魚には見えない赤い光で獲物を照らしている";
 
     [TestMethod(DisplayName = "言ったことと、さいころの言い切りの重複(P10): さいころの事実が言ったことと同じなら積まず、落としたことを会話の記録に残す")]
-    [Ignore(Waiting)]
     public async Task SpotDuplicate()
     {
         var store = Helpers.FreshStore();
@@ -392,7 +379,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "言ったことと、さいころの言い切りの重複(P10): 別の事実なら、さいころの問いも積む")]
-    [Ignore(Waiting)]
     public async Task SpotOther()
     {
         var store = Helpers.FreshStore();
@@ -406,7 +392,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "言ったことと、さいころの言い切りの重複(P10): 締めの頼みに、ほかの欄に書いた事実なら spot_check は空と書く")]
-    [Ignore(Waiting)]
     public async Task SpotPromptSaysEmpty()
     {
         var store = Helpers.FreshStore();
@@ -425,7 +410,6 @@ public sealed class StrangerTests
     private const string Back = "それから、さっき Li と Ti を同じ「乱れやすい」側に並べたのは、記憶で言った雑な並べ方でした。";
 
     [TestMethod(DisplayName = "言ったことと、それを引っ込めたことを組にする(P5): 会話から出た 2 本の問いに、互いの ID を持たせて一緒に歩かせる")]
-    [Ignore(Waiting)]
     public async Task PairBackAndClaim()
     {
         var store = Helpers.FreshStore();
@@ -444,7 +428,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "言ったことと、それを引っ込めたことを組にする(P5): 引っ込めた主張と、きっかけの相手の主張も組にする")]
-    [Ignore(Waiting)]
     public async Task PairRetracted()
     {
         var store = Helpers.FreshStore();
@@ -465,7 +448,6 @@ public sealed class StrangerTests
     }
 
     [TestMethod(DisplayName = "言ったことと、それを引っ込めたことを組にする(P5): 引っ込めた主張と同じ主張が言ったことにもあれば、引っ込めた側の 1 本にする")]
-    [Ignore(Waiting)]
     public async Task RetractWinsOverSaid()
     {
         var store = Helpers.FreshStore();
@@ -499,7 +481,6 @@ public sealed class StrangerTests
             StrangerSays("やあ"), 2, Date("2026-11-10T12:00:00"), () => 0.99);
 
     [TestMethod(DisplayName = "よそ者との会話に、後の返事に出た型も残す。最初の返事の欄は変えない")]
-    [Ignore(Waiting)]
     public async Task PatternsByReplyKept()
     {
         var store = Helpers.FreshStore();

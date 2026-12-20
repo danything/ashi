@@ -12,7 +12,6 @@ namespace Ashi.Tests;
 [TestClass]
 public sealed class ChatTests
 {
-    private const string Waiting = "guard・style・prompts・blockers・feeds・news・walk 待ち";
 
     private static Task<ChatResult> Talk(Store store, FakeHead head, DateTimeOffset now, string message) =>
         Chat.Talk(new ChatContext { Store = store, Head = head, Tools = [], Now = () => now }, "持ち主", [], message);
@@ -22,7 +21,6 @@ public sealed class ChatTests
     private static readonly DateTimeOffset Now1010 = Date("2026-10-10T03:00:00Z");
 
     [TestMethod(DisplayName = "持ち主との対話の書き方: リンタに当たった返事は中身を変えずに 1 回書き直し、指摘された言い回しと頼まれた改善案を積む")]
-    [Ignore(Waiting)]
     public async Task RewriteOnLint()
     {
         var store = Helpers.FreshStore();
@@ -59,7 +57,6 @@ public sealed class ChatTests
     }
 
     [TestMethod(DisplayName = "持ち主との対話の書き方: 当たらなければ書き直さない")]
-    [Ignore(Waiting)]
     public async Task NoRewrite()
     {
         var store = Helpers.FreshStore();
@@ -74,7 +71,6 @@ public sealed class ChatTests
     // ---- proposals-1010.test.ts ----
 
     [TestMethod(DisplayName = "「足します」と言ったのにどの欄にも積んでいない返事は、言い直させる")]
-    [Ignore(Waiting)]
     public async Task UnbackedRewritten()
     {
         var store = Helpers.FreshStore();
@@ -108,7 +104,6 @@ public sealed class ChatTests
     }
 
     [TestMethod(DisplayName = "持ち主に渡すものの台帳に、渡した印を付ける(P7・P8・P11): 対話で渡したものは消さずに印を付け、次の対話には出さない")]
-    [Ignore(Waiting)]
     public async Task MarkDeliveredInChat()
     {
         var store = Helpers.FreshStore("a");
@@ -144,7 +139,6 @@ public sealed class ChatTests
     }
 
     [TestMethod(DisplayName = "持ち主に渡すものの台帳に、渡した印を付ける(P7・P8・P11): 返事が空だったら、申告があっても渡したことにしない")]
-    [Ignore(Waiting)]
     public async Task EmptyReplyDeliversNothing()
     {
         var store = Helpers.FreshStore("a");

@@ -7,8 +7,6 @@ on:
     # here stops the build -> bump PR -> merge -> build loop.
     paths-ignore:
       - "deploy/**"
-      # 移している途中の .NET 版 (dotnet/) だけの変更では、動いている Bun 版のイメージを焼き直さない
-      - "dotnet/**"
   workflow_dispatch:
 
 # Merging several PRs at once used to start a run per merge, and they all raced
@@ -49,14 +47,13 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          # .NET 版 (dotnet/Dockerfile の runtime の段)。Bun 版の Dockerfile は次の PR で消す
+          file: dotnet/Dockerfile
+          target: runtime
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-          # Baked into version.json so tabs opened before a rollout can tell
-          # they are running an older build.
-          build-args: |
-            APP_VERSION=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

@@ -44,3 +44,46 @@ WORKDIR /usr/src/app
 COPY dotnet/e2e/ e2e/
 COPY --from=build /out/app/ .e2e-bin/
 RUN ASHI_E2E_CMD=/usr/src/app/.e2e-bin/Ashi bun test e2e
+
+# Claude Code の CLI (頭を head: claude-code にしたときに使う)。公式のインストーラーが入れる単体の実行ファイルだけを持っていく。
+# 繋ぐのは glibc だけで、chiseled の runtime-deps にある。版はここで固定し、Renovate が上げる
+# (固定しないと RUN の行が変わらず、GHA のビルドキャッシュが最初に入れた版の層を使い回し続ける)
+FROM debian:trixie-slim AS claude
+# renovate: datasource=npm depName=@anthropic-ai/claude-code
+ARG CLAUDE_CODE_VERSION=2.1.353
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+	&& curl -fsSL https://claude.ai/install.sh | bash -s -- "${CLAUDE_CODE_VERSION}" \
+	&& cp -L /root/.local/bin/claude /usr/local/bin/claude \
+	&& /usr/local/bin/claude --version | grep -qF "${CLAUDE_CODE_VERSION} "
+
+# chiseled にはシェルも tzdata も無いので、要るものはここで作って写す。
+# - 時間帯の表: TZ=Asia/Tokyo を読む (無いと起動で止まる。Time.EnsureZone)
+# - 利用者: イメージは 65532 で動き、クラスタは PVC の持ち主に合わせて 1000 で動かす。どちらも passwd に載せ
+#   (Claude Code の CLI が os.userInfo() を引く)、HOME は誰でも書ける (/tmp と同じ) 場所にする
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0.1-resolute-chiseled AS chiseled
+FROM ${SDK_IMAGE} AS rootfs
+COPY --from=chiseled /etc/passwd /etc/group /tmp/etc/
+RUN mkdir -p /rootfs/etc /rootfs/data /rootfs/home/ashi /rootfs/usr/share \
+ && cp -r /usr/share/zoneinfo /rootfs/usr/share/zoneinfo \
+ && cp /tmp/etc/passwd /tmp/etc/group /rootfs/etc/ \
+ && (grep -q ':65532:' /rootfs/etc/passwd || echo 'nonroot:x:65532:65532:nonroot:/home/ashi:/sbin/nologin' >> /rootfs/etc/passwd) \
+ && (grep -q ':65532:' /rootfs/etc/group || echo 'nonroot:x:65532:' >> /rootfs/etc/group) \
+ && (grep -q ':x:1000:' /rootfs/etc/passwd || echo 'ashi:x:1000:1000:ashi:/home/ashi:/sbin/nologin' >> /rootfs/etc/passwd) \
+ && (grep -q ':x:1000:' /rootfs/etc/group || echo 'ashi:x:1000:' >> /rootfs/etc/group) \
+ && chmod 1777 /rootfs/home/ashi \
+ && chown 65532:65532 /rootfs/data
+
+# 配信用: AOT の実行ファイル 1 つ (画面のファイルも埋め込み) と Claude Code の CLI。
+# 子プロセスは claude と、頭に渡す MCP サーバー (`ashi mcp`、同じ実行ファイル) だけで、シェルを通さずに起こす。
+# CLI は `ashi core --accept` のように動かす
+FROM chiseled AS runtime
+# 基のイメージの ASPNETCORE_HTTP_PORTS=8080 は空にする (待ち受けは PORT・HOST から。残すと起動のたびに上書きの warn が出る)
+ENV ASHI_HOME=/data DISABLE_AUTOUPDATER=1 HOME=/home/ashi ASPNETCORE_HTTP_PORTS=
+COPY --from=rootfs /rootfs/ /
+COPY --from=claude /usr/local/bin/claude /usr/local/bin/claude
+COPY --from=build /out/app/Ashi /usr/local/bin/ashi
+USER 65532:65532
+VOLUME /data
+EXPOSE 3000
+# 死活の確認は k8s のプローブ (deploy/deployment.yaml の /health) でする
+ENTRYPOINT ["/usr/local/bin/ashi"]

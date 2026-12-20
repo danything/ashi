@@ -28,6 +28,13 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          file: dotnet/Dockerfile
+          target: runtime
           push: false
+          load: true
+          tags: ashi:check
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # 配信する chiseled のイメージそのものが起きるか (時間帯の表・利用者・共有ライブラリの抜けは、ここでしか分からない)
+      - run: docker run --rm -e TZ=Asia/Tokyo ashi:check init

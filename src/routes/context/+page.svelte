@@ -3,6 +3,7 @@
 
   import OwnerPane from "#lib/components/panes/OwnerPane.svelte";
   import { when } from "#lib/format.ts";
+  import { fromAction } from "svelte/attachments";
 
   let { data, form } = $props();
   /** 橋の候補は増えていくので、新しいものだけ先に見せる */
@@ -49,7 +50,12 @@
             </li>{/each}
         </ul>
         <!-- ここで読めば足りるときは、話さずに渡した印を付けられる(Ashi には次の内省で「画面で読んだ」と見せる) -->
-        <form method="POST" action="?/read" use:enhance class="cluster">
+        <form
+          method="POST"
+          action="?/read"
+          {@attach fromAction(enhance)}
+          class="cluster"
+        >
           {#each data.corrections as c (c.id)}<input
               type="hidden"
               name="id"
@@ -218,7 +224,12 @@
           いま歩いている途中です。休みに入ってから押してください。
         </p>
       {/if}
-      <form method="POST" action="?/reset" use:enhance class="cluster">
+      <form
+        method="POST"
+        action="?/reset"
+        {@attach fromAction(enhance)}
+        class="cluster"
+      >
         <input
           name="confirm"
           placeholder="確かめに「リセット」と入れる"

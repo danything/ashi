@@ -7,6 +7,8 @@ on:
     # here stops the build -> bump PR -> merge -> build loop.
     paths-ignore:
       - "deploy/**"
+      # 移している途中の .NET 版 (dotnet/) だけの変更では、動いている Bun 版のイメージを焼き直さない
+      - "dotnet/**"
   workflow_dispatch:
 
 # Merging several PRs at once used to start a run per merge, and they all raced

@@ -54,52 +54,52 @@ public static partial class Cli
                 Console.WriteLine($"{store.Home} を作った。core.md と設定(ashi.json、画面の「設定」でも変えられる)を確かめてから歩かせる");
                 return 0;
             case "status":
-            {
-                if (!RequireInit()) return 1;
-                var w = store.Walk();
-                var b = store.Budget(Time.LocalDay(Time.Now()));
-                var cfg = store.Config();
-                var qs = store.Questions();
-                Console.WriteLine($"歩数 {w.Steps} / ノート {store.Notes().Count} / 開いている問い {qs.Count(q => q.Status == "open")}");
-                Console.WriteLine($"今日 ${b.SpentUsd.ToString("F3", CultureInfo.InvariantCulture)} / ${cfg.Budget.DailyUsd.ToString(CultureInfo.InvariantCulture)}");
-                Console.WriteLine(w.SleepingUntil is { } until && Time.Parse(until) is { } t
-                    ? $"{Time.Local(t).ToString("yyyy/M/d H:mm:ss", CultureInfo.InvariantCulture)} まで休む"
-                    : "起きている");
-                if (Store.HashText(store.Core()) != w.CoreHash) Console.WriteLine("core.md が承認なしに変わっている(ashi core --accept)");
-                return 0;
-            }
-            case "reset":
-            {
-                if (!RequireInit()) return 1;
-                var (walkLock, heldBy) = store.LockWalking();
-                if (walkLock is null)
                 {
-                    Console.Error.WriteLine($"pid {heldBy} が歩いている。画面の「頭の中」からリセットする");
-                    return 1;
-                }
-                try
-                {
-                    Console.WriteLine($"学びを白紙に戻した。前の学びは {store.ResetLearning(Time.Now())} にある");
-                }
-                finally { walkLock.Release(); }
-                return 0;
-            }
-            case "core":
-            {
-                if (!RequireInit()) return 1;
-                if (!accept)
-                {
-                    Console.Write(store.Core());
-                    Console.WriteLine();
+                    if (!RequireInit()) return 1;
+                    var w = store.Walk();
+                    var b = store.Budget(Time.LocalDay(Time.Now()));
+                    var cfg = store.Config();
+                    var qs = store.Questions();
+                    Console.WriteLine($"歩数 {w.Steps} / ノート {store.Notes().Count} / 開いている問い {qs.Count(q => q.Status == "open")}");
+                    Console.WriteLine($"今日 ${b.SpentUsd.ToString("F3", CultureInfo.InvariantCulture)} / ${cfg.Budget.DailyUsd.ToString(CultureInfo.InvariantCulture)}");
+                    Console.WriteLine(w.SleepingUntil is { } until && Time.Parse(until) is { } t
+                        ? $"{Time.Local(t).ToString("yyyy/M/d H:mm:ss", CultureInfo.InvariantCulture)} まで休む"
+                        : "起きている");
+                    if (Store.HashText(store.Core()) != w.CoreHash) Console.WriteLine("core.md が承認なしに変わっている(ashi core --accept)");
                     return 0;
                 }
-                var w = store.Walk();
-                w.CoreHash = Store.HashText(store.Core());
-                store.SaveWalk(w);
-                store.Log("core-accepted");
-                Console.WriteLine("core.md の今の中身を認めた");
-                return 0;
-            }
+            case "reset":
+                {
+                    if (!RequireInit()) return 1;
+                    var (walkLock, heldBy) = store.LockWalking();
+                    if (walkLock is null)
+                    {
+                        Console.Error.WriteLine($"pid {heldBy} が歩いている。画面の「頭の中」からリセットする");
+                        return 1;
+                    }
+                    try
+                    {
+                        Console.WriteLine($"学びを白紙に戻した。前の学びは {store.ResetLearning(Time.Now())} にある");
+                    }
+                    finally { walkLock.Release(); }
+                    return 0;
+                }
+            case "core":
+                {
+                    if (!RequireInit()) return 1;
+                    if (!accept)
+                    {
+                        Console.Write(store.Core());
+                        Console.WriteLine();
+                        return 0;
+                    }
+                    var w = store.Walk();
+                    w.CoreHash = Store.HashText(store.Core());
+                    store.SaveWalk(w);
+                    store.Log("core-accepted");
+                    Console.WriteLine("core.md の今の中身を認めた");
+                    return 0;
+                }
             default:
                 return await RunMore(cmd, store, RequireInit);
         }

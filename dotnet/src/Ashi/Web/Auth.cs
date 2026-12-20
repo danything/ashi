@@ -76,12 +76,17 @@ public sealed class Auth(Func<string, string?> getEnv, HttpClient http)
     public SessionUser? ResolveSession(string? token, DateTimeOffset now)
     {
         var s = Unseal(token);
-        if (s is null || s["exp"] is not JsonValue exp || exp.GetValueKind() != JsonValueKind.Number
-            || exp.GetValue<double>() < now.ToUnixTimeMilliseconds()
+        if (s is null || Number(s["exp"]) is not { } exp || exp < now.ToUnixTimeMilliseconds()
             || s["sub"] is not JsonValue sub || sub.GetValueKind() != JsonValueKind.String)
             return null;
         return new SessionUser(sub.GetValue<string>(), Text(s["name"]) ?? "", Text(s["email"]));
     }
+
+    /// <summary>JSON の数 (読んだ JSON でも、組み立てた JsonValue でも)</summary>
+    private static double? Number(JsonNode? n) =>
+        n is JsonValue v && v.GetValueKind() == JsonValueKind.Number
+            ? v.TryGetValue<double>(out var d) ? d : v.TryGetValue<long>(out var l) ? l : v.TryGetValue<int>(out var i) ? i : null
+            : null;
 
     private static string? Text(JsonNode? n) => n is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;
 
@@ -147,7 +152,7 @@ public sealed class Auth(Func<string, string?> getEnv, HttpClient http)
         if (Text(claims["aud"]) != Env("ENTRA_CLIENT_ID")) throw new AuthException("このアプリ宛ての id_token ではない");
         if (Text(claims["tid"]) != tenant) throw new AuthException("このテナントの人ではない");
         if (Text(claims["nonce"]) != nonce) throw new AuthException("nonce が一致しない。もう一度ログインしてください");
-        if (claims["exp"] is not JsonValue exp || exp.GetValueKind() != JsonValueKind.Number || exp.GetValue<double>() * 1000 < now.ToUnixTimeMilliseconds())
+        if (Number(claims["exp"]) is not { } exp || exp * 1000 < now.ToUnixTimeMilliseconds())
             throw new AuthException("id_token の期限が切れている");
         var roles = claims["roles"] is JsonArray ra ? ra.Select(Text).ToList() : [];
         if (role != "" && !roles.Contains(role)) throw new AuthException($"アプリロール {role} が割り当てられていない");

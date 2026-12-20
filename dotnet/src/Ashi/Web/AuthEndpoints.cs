@@ -75,17 +75,11 @@ public static class AuthEndpoints
     }
 
     /// <summary>
-    /// 要求の URL の origin。Gateway は Host をそのまま渡す。プロトコルは X-Forwarded-Proto があれば従い、
-    /// 無ければ https (Bun 版の adapter-bun の既定と同じ)。手元 (localhost・10.x) だけ要求のまま
+    /// 要求の URL の origin。Gateway は Host をそのまま渡し、プロトコルはいつも https
+    /// (Bun 版の adapter-bun と同じ。手元の http://localhost でもログインの戻り先は https になる)
     /// </summary>
-    public static string Origin(HttpContext ctx) => $"{Proto(ctx)}://{ctx.Request.Host}";
+    public static string Origin(HttpContext ctx) => $"https://{ctx.Request.Host}";
 
-    public static bool IsHttps(HttpContext ctx) => Proto(ctx) == "https";
-
-    private static string Proto(HttpContext ctx)
-    {
-        if (ctx.Request.Headers["X-Forwarded-Proto"].ToString() is { Length: > 0 } fp) return fp.Split(',')[0].Trim();
-        var host = ctx.Request.Host.Host;
-        return host is "localhost" or "127.0.0.1" or "[::1]" || host.StartsWith("10.", StringComparison.Ordinal) ? ctx.Request.Scheme : "https";
-    }
+    /// <summary>Cookie は Secure (プロトコルはいつも https とみなす)</summary>
+    public static bool IsHttps(HttpContext ctx) => true;
 }

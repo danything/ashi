@@ -78,7 +78,7 @@ public sealed partial class Store(string home)
         {
             if (!File.Exists(P(name))) WriteText(name, body);
         }
-        Put("ashi.json", Json.Stringify(ConfigRules.Default(), Json.Pretty.Config) + "\n");
+        Put("ashi.json", Json.StringifyPretty(DefaultConfigFile()) + "\n");
         Put("core.md", DefaultCore);
         Put("self.md", DefaultSelf);
         Put("owner.md", DefaultOwner);
@@ -105,6 +105,23 @@ public sealed partial class Store(string home)
             w.CoreHash = HashText(Core());
             SaveWalk(w);
         }
+    }
+
+    /// <summary>init が書く ashi.json。項目の順は Bun 版の DEFAULT_CONFIG の書き順 (丸めた後の順とは違う)</summary>
+    private static JsonObject DefaultConfigFile()
+    {
+        var d = (JsonObject)Json.Node(ConfigRules.Default(), StateJson.Default.Config)!;
+        string[] order =
+        [
+            "head", "model", "maxStepsPerDay", "effort", "budget", "sleep", "themeStreakLimit", "themeWindow",
+            "themeWindowMax", "missesToPark", "verifyBatch", "maxOpenPerTheme", "detourRate", "ownerShare",
+            "profileEvery", "reflectEvery", "feeds", "feedMinHours", "x", "stranger", "selfBlindEvery",
+            "ownerCorrections", "news", "maxNewQuestions", "maxOpenQuestions", "maxToolRounds", "allowWeb", "fetch",
+        ];
+        var o = new JsonObject();
+        foreach (var k in order.Concat(d.Select(p => p.Key)).Distinct().ToList())
+            if (d.Remove(k, out var v)) o[k] = v;
+        return o;
     }
 
     /// <summary>歩きの錠を取れた</summary>

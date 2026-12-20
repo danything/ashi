@@ -7,3 +7,5 @@
 .env*
 /.github
 /README.md
+**/bin/
+**/obj/

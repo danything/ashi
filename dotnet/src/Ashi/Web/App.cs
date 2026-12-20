@@ -20,6 +20,12 @@ public static partial class App
     [GeneratedRegex("^/(login|auth/(login|callback)|health|healthz)$")]
     private static partial Regex PublicPath();
 
+    private static bool FormLike(string? contentType)
+    {
+        var t = (contentType ?? "").Split(';')[0].Trim().ToLowerInvariant();
+        return t is "" or "application/x-www-form-urlencoded" or "multipart/form-data" or "text/plain";
+    }
+
     public static WebApplication Build(string[] args)
     {
         var builder = WebApplication.CreateSlimBuilder(args);
@@ -47,6 +53,22 @@ public static partial class App
         }
         var auth = app.Services.GetRequiredService<Auth>();
         if (!auth.Configured()) Console.Error.WriteLine("ENTRA_* か SESSION_SECRET が空です。誰もログインできません");
+
+        // よそのサイトからのフォームの送信は断る (SvelteKit の CSRF の確かめと同じ。ログインの門より先)。
+        // GET・HEAD 以外で、フォームが送れる形 (中身の形が無い・urlencoded・multipart・text/plain) なら、
+        // Origin が https://<Host> と一致するときだけ通す
+        app.Use(async (ctx, next) =>
+        {
+            var req = ctx.Request;
+            if (!HttpMethods.IsGet(req.Method) && !HttpMethods.IsHead(req.Method) && FormLike(req.ContentType)
+                && req.Headers.Origin.ToString() != AuthEndpoints.Origin(ctx))
+            {
+                ctx.Response.StatusCode = 403;
+                await ctx.Response.WriteAsync("Cross-site POST form submissions are forbidden");
+                return;
+            }
+            await next();
+        });
 
         // ログイン無しで開けるのは、ログインの画面と Entra からの戻り、health だけ
         app.Use(async (ctx, next) =>

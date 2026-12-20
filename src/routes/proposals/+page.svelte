@@ -4,6 +4,7 @@
   import Icon from "#lib/components/Icon.svelte";
   import BlockedPane from "#lib/components/panes/BlockedPane.svelte";
   import { when } from "#lib/format.ts";
+  import { fromAction } from "svelte/attachments";
 
   let { data } = $props();
 </script>
@@ -50,7 +51,12 @@
             >
               <Icon name="link" size={1} />issue にする
             </a>
-            <form method="POST" action="?/filed" use:enhance class="cluster">
+            <form
+              method="POST"
+              action="?/filed"
+              {@attach fromAction(enhance)}
+              class="cluster"
+            >
               <input type="hidden" name="id" value={p.id} />
               <input
                 name="issueUrl"
@@ -64,11 +70,15 @@
               >
             </form>
             <span class="grow"></span>
-            <form method="POST" action="?/done" use:enhance>
+            <form method="POST" action="?/done" {@attach fromAction(enhance)}>
               <input type="hidden" name="id" value={p.id} />
               <button type="submit" class="ghost small">直した</button>
             </form>
-            <form method="POST" action="?/dismiss" use:enhance>
+            <form
+              method="POST"
+              action="?/dismiss"
+              {@attach fromAction(enhance)}
+            >
               <input type="hidden" name="id" value={p.id} />
               <button type="submit" class="ghost small">見送る</button>
             </form>
@@ -101,7 +111,11 @@
                     rel="noopener noreferrer">{p.title}</a
                   >{:else}{p.title}{/if}
               </span>
-              <form method="POST" action="?/reopen" use:enhance>
+              <form
+                method="POST"
+                action="?/reopen"
+                {@attach fromAction(enhance)}
+              >
                 <input type="hidden" name="id" value={p.id} />
                 <button type="submit" class="ghost mini">戻す</button>
               </form>

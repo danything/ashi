@@ -4,6 +4,7 @@
   import Icon from "#lib/components/Icon.svelte";
   import { when } from "#lib/format.ts";
   import type { ownerView } from "#lib/server/views.ts";
+  import { fromAction } from "svelte/attachments";
 
   /** 持ち主の興味の地図と、その材料。フォームは /owner の actions に送る */
   let {
@@ -27,7 +28,7 @@
       ? `(新しい材料 ${data.pending} 件、${data.profileEvery} 歩ごと)`
       : ""}
   </span>
-  <form method="POST" action="/owner?/reprofile" use:enhance>
+  <form method="POST" action="/owner?/reprofile" {@attach fromAction(enhance)}>
     <button type="submit" class="outline mini"
       ><Icon name="sparkles" size={0.9} />書き直させる</button
     >
@@ -43,7 +44,7 @@
   <div class="panel-head">
     <h2>足跡</h2>
     {#if data.feeds.length}
-      <form method="POST" action="/owner?/crawl" use:enhance>
+      <form method="POST" action="/owner?/crawl" {@attach fromAction(enhance)}>
         <button type="submit" class="outline mini">全部読みに行かせる</button>
       </form>
     {/if}
@@ -82,7 +83,12 @@
 <section class="panel">
   <div class="panel-head"><h2>書いたものを渡す</h2></div>
   <div class="give">
-    <form method="POST" action="/owner?/url" use:enhance class="stack tight">
+    <form
+      method="POST"
+      action="/owner?/url"
+      {@attach fromAction(enhance)}
+      class="stack tight"
+    >
       <label class="field"
         ><span class="lab">ページの URL(ブログの記事など)</span>
         <input
@@ -101,7 +107,12 @@
         >
       </div>
     </form>
-    <form method="POST" action="/owner?/paste" use:enhance class="stack tight">
+    <form
+      method="POST"
+      action="/owner?/paste"
+      {@attach fromAction(enhance)}
+      class="stack tight"
+    >
       <label class="field"
         ><span class="lab">題</span><input
           name="title"
@@ -131,7 +142,11 @@
           <span class="muted tiny nums"
             >{KIND[s.kind] ?? s.kind}・{when(s.createdAt).slice(0, 10)}</span
           >
-          <form method="POST" action="/owner?/remove" use:enhance>
+          <form
+            method="POST"
+            action="/owner?/remove"
+            {@attach fromAction(enhance)}
+          >
             <input type="hidden" name="id" value={s.id} />
             <button type="submit" class="ghost mini">外す</button>
           </form>

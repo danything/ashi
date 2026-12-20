@@ -107,7 +107,11 @@
     <!-- スマホの形(1000px 未満)は上のヘッダーを出さず、下のタブに寄せる。いつも中身の上に浮いている -->
     <nav class="tabbar" aria-label="画面">
       {#each NAV as [href, label, icon], i (href)}
-        <a class="tab" class:wide={i >= TABS} aria-current={here(href)} {href}>
+        <a
+          class={["tab", { wide: i >= TABS }]}
+          aria-current={here(href)}
+          {href}
+        >
           <Icon name={icon} />
           <span
             >{label}{#if badge(href) > 0}<span class="count">{badge(href)}</span

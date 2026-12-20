@@ -3,6 +3,7 @@
 
   import Icon from "#lib/components/Icon.svelte";
   import { usd, when } from "#lib/format.ts";
+  import { fromAction } from "svelte/attachments";
 
   let { data, form } = $props();
   let posting = $state(false);
@@ -58,13 +59,13 @@
                 <form
                   method="POST"
                   action="?/postNow"
-                  use:enhance={() => {
+                  {@attach fromAction(enhance, () => () => {
                     posting = true;
                     return async ({ update }) => {
                       await update();
                       posting = false;
                     };
-                  }}
+                  })}
                 >
                   <button
                     type="submit"
@@ -78,7 +79,11 @@
                   href="/x/login"
                   data-sveltekit-reload>つなぎ直す</a
                 >
-                <form method="POST" action="?/disconnect" use:enhance>
+                <form
+                  method="POST"
+                  action="?/disconnect"
+                  {@attach fromAction(enhance)}
+                >
                   <button type="submit" class="ghost small">切る</button>
                 </form>
               </div>
@@ -159,14 +164,22 @@
             >
             <span class="grow"></span>
             {#if data.cleanup.left === 0 && data.cleanup.failed > 0}
-              <form method="POST" action="?/cleanupRetry" use:enhance>
+              <form
+                method="POST"
+                action="?/cleanupRetry"
+                {@attach fromAction(enhance)}
+              >
                 <button type="submit" class="outline small"
                   >消せなかった分をやり直す</button
                 >
               </form>
             {/if}
             {#if data.cleanup.left > 0}
-              <form method="POST" action="?/cleanupStop" use:enhance>
+              <form
+                method="POST"
+                action="?/cleanupStop"
+                {@attach fromAction(enhance)}
+              >
                 <button type="submit" class="ghost small">止める</button>
               </form>
             {/if}
@@ -203,7 +216,7 @@
             method="POST"
             action="?/cleanup"
             enctype="multipart/form-data"
-            use:enhance
+            {@attach fromAction(enhance)}
             class="cluster"
           >
             <input
@@ -267,7 +280,7 @@
                       <p>{m.text}</p>
                     </details>
                   {:else}
-                    <div class="msg" class:mine={m.byAshi}>
+                    <div class={["msg", { mine: m.byAshi }]}>
                       <a
                         class="tiny muted"
                         href="https://x.com/{m.username}/status/{m.id}"

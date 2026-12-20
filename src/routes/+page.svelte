@@ -3,6 +3,7 @@
 
   import Icon from "#lib/components/Icon.svelte";
   import { TRACK_LABEL, usd, when } from "#lib/format.ts";
+  import { fromAction } from "svelte/attachments";
 
   let { data } = $props();
 
@@ -88,7 +89,7 @@
             : "起きている"}
         <span class="cluster tight">
           {#if sleeping && !data.paused}
-            <form method="POST" action="?/wake" use:enhance>
+            <form method="POST" action="?/wake" {@attach fromAction(enhance)}>
               <button type="submit" class="outline mini"
                 ><Icon name="footprints" size={0.9} />起こす</button
               >
@@ -96,13 +97,13 @@
           {/if}
           <!-- 費用を抑えるために止める。止めている間は歩みと X の自動返信を止める(話すは使える) -->
           {#if data.paused}
-            <form method="POST" action="?/resume" use:enhance>
+            <form method="POST" action="?/resume" {@attach fromAction(enhance)}>
               <button type="submit" class="mini"
                 ><Icon name="footprints" size={0.9} />再開する</button
               >
             </form>
           {:else}
-            <form method="POST" action="?/pause" use:enhance>
+            <form method="POST" action="?/pause" {@attach fromAction(enhance)}>
               <button
                 type="submit"
                 class="outline mini"
@@ -224,9 +225,12 @@
           <ol class="timeline">
             {#each data.log as e, i (i)}
               <li
-                class:bad={e.event === "failed" ||
-                  e.event === "blocked" ||
-                  e.event === "crashed"}
+                class={{
+                  bad:
+                    e.event === "failed" ||
+                    e.event === "blocked" ||
+                    e.event === "crashed",
+                }}
               >
                 <span class="when muted nums tiny">{when(e.at).slice(5)}</span>
                 <span class="what">

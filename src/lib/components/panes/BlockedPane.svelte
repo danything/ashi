@@ -4,6 +4,7 @@
   import Icon from "#lib/components/Icon.svelte";
   import { when } from "#lib/format.ts";
   import type { blockedView } from "#lib/server/views.ts";
+  import { fromAction } from "svelte/attachments";
 
   /** 弾かれたこと。フォームは /blocked の actions に送る */
   let { data }: { data: ReturnType<typeof blockedView> } = $props();
@@ -48,7 +49,11 @@
       </p>
       {#if b.detail}<pre class="detail tiny">{b.detail}</pre>{/if}
       <div class="note info small prose">{@html b.remedyHtml}</div>
-      <form method="POST" action="/blocked?/resolve" use:enhance>
+      <form
+        method="POST"
+        action="/blocked?/resolve"
+        {@attach fromAction(enhance)}
+      >
         <input type="hidden" name="key" value={b.key} />
         <button type="submit" class="outline mini"
           ><Icon name="check" size={0.9} />対応した・気にしない</button

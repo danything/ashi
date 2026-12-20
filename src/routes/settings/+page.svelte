@@ -1,5 +1,6 @@
 <script lang="ts">
   import { enhance } from "$app/forms";
+  import { fromAction } from "svelte/attachments";
 
   let { data, form } = $props();
 
@@ -37,7 +38,12 @@
       保存した。次の 1 歩から効く。
     </p>{/if}
 
-  <form method="POST" action="?/save" use:enhance class="stack sections">
+  <form
+    method="POST"
+    action="?/save"
+    {@attach fromAction(enhance)}
+    class="stack sections"
+  >
     <section class="panel">
       <div class="panel-head"><h2>頭</h2></div>
       <div class="grid">
@@ -292,7 +298,12 @@
     {#if form && "jsonError" in form}<p class="note err small">
         {form.jsonError}
       </p>{/if}
-    <form method="POST" action="?/saveJson" use:enhance class="stack">
+    <form
+      method="POST"
+      action="?/saveJson"
+      {@attach fromAction(enhance)}
+      class="stack"
+    >
       <textarea name="json" rows="24" class="mono" spellcheck="false"
         >{form && "json" in form ? form.json : data.json}</textarea
       >
@@ -314,7 +325,12 @@
     {#if form && "phrasesSaved" in form}<p class="note ok small">
         保存した。次の返事から効く。
       </p>{/if}
-    <form method="POST" action="?/savePhrases" use:enhance class="stack">
+    <form
+      method="POST"
+      action="?/savePhrases"
+      {@attach fromAction(enhance)}
+      class="stack"
+    >
       <textarea name="phrases" rows="8" spellcheck="false"
         >{data.phrases
           .map((p) => (p.kind ? `${p.text} / ${p.kind}` : p.text))
@@ -357,7 +373,12 @@
           : "足せなかった(2 字未満か、もう台帳にある)。"}
       </p>
     {/if}
-    <form method="POST" action="?/addPhrase" use:enhance class="cluster">
+    <form
+      method="POST"
+      action="?/addPhrase"
+      {@attach fromAction(enhance)}
+      class="cluster"
+    >
       <input
         name="text"
         placeholder="すり抜けた言い回し(例: 理にかなって)"

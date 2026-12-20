@@ -2,6 +2,7 @@
   import { enhance } from "$app/forms";
 
   import { TRACK_LABEL, when } from "#lib/format.ts";
+  import { fromAction } from "svelte/attachments";
 
   let { data } = $props();
 
@@ -120,7 +121,11 @@
                       ).join("、") || "記録なし"}</span
                     >
                   </span>
-                  <form method="POST" action="?/reopen" use:enhance>
+                  <form
+                    method="POST"
+                    action="?/reopen"
+                    {@attach fromAction(enhance)}
+                  >
                     <input type="hidden" name="id" value={q.id} />
                     <button type="submit" class="ghost mini">戻す</button>
                   </form>

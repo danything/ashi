@@ -49,7 +49,7 @@ RUN ASHI_E2E_CMD=/usr/src/app/.e2e-bin/Ashi bun test e2e
 # Claude Code の CLI (頭を head: claude-code にしたときに使う)。公式のインストーラーが入れる単体の実行ファイルだけを持っていく。
 # 繋ぐのは glibc だけで、chiseled の runtime-deps にある。版はここで固定し、Renovate が上げる
 # (固定しないと RUN の行が変わらず、GHA のビルドキャッシュが最初に入れた版の層を使い回し続ける)
-FROM debian:bookworm-slim AS claude
+FROM debian:trixie-slim AS claude
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.353
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
@@ -78,7 +78,8 @@ RUN mkdir -p /rootfs/etc /rootfs/data /rootfs/home/ashi /rootfs/usr/share \
 # 子プロセスは claude と、頭に渡す MCP サーバー (`ashi mcp`、同じ実行ファイル) だけで、シェルを通さずに起こす。
 # CLI は `ashi core --accept` のように動かす
 FROM chiseled AS runtime
-ENV ASHI_HOME=/data DISABLE_AUTOUPDATER=1 HOME=/home/ashi
+# 基のイメージの ASPNETCORE_HTTP_PORTS=8080 は空にする (待ち受けは PORT・HOST から。残すと起動のたびに上書きの warn が出る)
+ENV ASHI_HOME=/data DISABLE_AUTOUPDATER=1 HOME=/home/ashi ASPNETCORE_HTTP_PORTS=
 COPY --from=rootfs /rootfs/ /
 COPY --from=claude /usr/local/bin/claude /usr/local/bin/claude
 COPY --from=build /out/app/Ashi /usr/local/bin/ashi

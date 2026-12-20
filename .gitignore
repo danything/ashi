@@ -11,3 +11,8 @@
 # .NET
 bin/
 obj/
+# 画面の JS と CSS は dotnet/src/Ashi/client から bun build で作る
+/dotnet/src/Ashi/wwwroot/app.js
+/dotnet/src/Ashi/wwwroot/map.js
+/dotnet/src/Ashi/wwwroot/app.css
+/.e2e-bin/

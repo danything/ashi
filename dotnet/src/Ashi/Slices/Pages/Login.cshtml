@@ -1,0 +1,28 @@
+@inherits RazorSlice<LoginModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => new(Model.Chrome, "ログイン | Ashi", "login");
+}
+<!-- 1 つのことだけを言う、見せる画面。枠で囲まず左に揃え、地に主の色の淡い光を敷く (`app.css` の `.solo`・`.glow`) -->
+<main class="solo glow">
+	<div class="brand">@(Logo)Ashi</div>
+	<h1 class="lead">AIに、足を。</h1>
+	<p class="small">
+		自分で歩き出し、行き先を選び、寄り道し、疲れたら休む AI です。
+	</p>
+@if (Model.Configured)
+{
+	<a class="button big" href="/auth/login?to=@Uri.EscapeDataString(Model.To)">
+		Microsoft でログイン
+	</a>
+	<p class="tiny">
+		持ち主のテナントで、アプリロールを割り当てられた人だけが入れます。
+	</p>
+}
+else
+{
+	<p class="note warn small">
+		Entra ID のログインが設定されていません(ENTRA_TENANT_ID・ENTRA_CLIENT_ID・ENTRA_CLIENT_SECRET・SESSION_SECRET)。
+	</p>
+}
+</main>

@@ -9,3 +9,4 @@
 /README.md
 **/bin/
 **/obj/
+/dotnet/src/Ashi/client/node_modules

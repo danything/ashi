@@ -1,0 +1,59 @@
+@inherits RazorSlice<BlockedView>
+@* 弾かれたこと (BlockedPane.svelte)。フォームは /blocked の actions に送る *@
+@functions {
+    static readonly Dictionary<string, string> Source = new()
+    {
+        ["head"] = "頭",
+        ["feed"] = "足跡の巡回",
+        ["fetch"] = "ページの読み込み",
+        ["report"] = "頭が歩いていて気づいた",
+        ["x"] = "X",
+    };
+}
+<div class="pane-head">
+	<span class="pane-name">弾かれたこと</span>
+	<span class="count">@Model.Open.Count 件</span>
+	<span class="hint" title="権限・鍵・ログインが足りずに進めなかったこと。同じ先がうまくいったら自動で片づく">持ち主が権限を足せば進めること。うまくいったら自動で片づく</span>
+	<a class="button outline mini" href="https://github.com/danything/ashi/blob/main/docs/permissions.md" rel="noopener noreferrer" target="_blank">権限の付け方</a>
+</div>
+
+<div class="item-list">
+@foreach (var r in Model.Open)
+{
+    var b = r.B;
+	<!-- 1 件ずつ件の面に乗せる。注意の印は頭のアイコンだけ(左の線は引かない) -->
+	<article class="item blocked">
+		<div class="cluster">
+			<span class="icon-alert">@Icon("alert")</span>
+			<strong class="grow">@b.Title</strong>
+		</div>
+		<p class="tiny muted nums">@(Source.GetValueOrDefault(b.Source) ?? b.Source)・@b.Count 回・最初 @Fmt.When(b.FirstAt)・最後 @Fmt.When(b.LastAt)</p>
+@if (b.Detail is { Length: > 0 } detail)
+{
+		<pre class="detail tiny">@detail</pre>
+}
+		<div class="note info small prose">@(new HtmlString(r.RemedyHtml))</div>
+		<form method="POST" action="/blocked?/resolve">
+			<input type="hidden" name="key" value="@b.Key" />
+			<button type="submit" class="outline mini">@Icon("check", 0.9)対応した・気にしない</button>
+		</form>
+	</article>
+}
+@if (Model.Open.Count == 0)
+{
+	<p class="empty">いま弾かれていることは無い。</p>
+}
+</div>
+
+@if (Model.Closed.Count > 0)
+{
+<details class="fold">
+	<summary>片づいたもの(@Model.Closed.Count)</summary>
+	<ul class="rows">
+@foreach (var r in Model.Closed)
+{
+		<li><span class="grow small">@r.B.Title</span><span class="muted tiny nums">@Fmt.When(r.B.ResolvedAt)</span></li>
+}
+	</ul>
+</details>
+}

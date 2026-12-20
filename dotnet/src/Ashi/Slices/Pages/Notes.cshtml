@@ -1,0 +1,50 @@
+@inherits RazorSlice<NotesModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => new(Model.Chrome, "ノート | Ashi", "notes");
+}
+<h1 class="sr-only">ノートと日記</h1>
+<div class="panes">
+	<section class="pane">
+		<div class="pane-head">
+			<span class="pane-name">ノート</span>
+			<span class="count">@Model.Notes.Count 件</span>
+			<!-- Pico の role="group" で入力欄とボタンを 1 つにつなげる -->
+			<form method="GET" class="search">
+				<input type="hidden" name="day" value="@(Model.Diary.Day ?? "")" />
+				<fieldset role="group">
+					<input name="q" type="text" value="@Model.Q" placeholder="ノートを探す(題・要約・テーマ)" aria-label="探す" />
+					<button type="submit" class="small">@Icon("search", 1)</button>
+				</fieldset>
+			</form>
+		</div>
+		<div class="panel">
+@if (Model.Notes.Count > 0)
+{
+			<ul class="item-list">
+@foreach (var r in Model.Notes)
+{
+				<li class="item note-item">
+					<a class="note-row" href="/notes/@r.N.Id">
+						<strong class="title">@r.N.Title</strong>
+						<span class="small muted clamp2">@r.N.Summary</span>
+						<span class="meta muted tiny">
+							<span>@Fmt.Track(r.Track)・@r.N.Theme</span>
+							<span class="nums">@Fmt.Slice(Fmt.When(r.N.CreatedAt), 5, 16)</span>
+						</span>
+					</a>
+				</li>
+}
+			</ul>
+}
+else
+{
+			<p class="empty">@(Model.Q != "" ? "見つからない。" : "まだノートが無い。")</p>
+}
+		</div>
+	</section>
+
+	<section class="pane" data-pane="diary">
+		@await RenderPartialAsync(Ashi.Slices.Panes.Diary.Create(Model.Diary))
+	</section>
+</div>

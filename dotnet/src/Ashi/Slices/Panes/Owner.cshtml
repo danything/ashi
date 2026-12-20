@@ -1,0 +1,122 @@
+@inherits RazorSlice<PaneModel<OwnerView>>
+@* 持ち主の興味の地図と、その材料 (OwnerPane.svelte)。フォームは /owner の actions に送る *@
+@functions {
+    static readonly Dictionary<string, string> Kind = new() { ["url"] = "URL", ["feed"] = "足跡", ["paste"] = "貼り付け" };
+}
+@{
+    var d = Model.Data;
+    var form = Model.Form;
+}
+<div class="pane-head">
+	<span class="pane-name">持ち主の地図</span>
+	<span class="hint" title="あなたの発言・渡した文章・足跡から頭が書き直す">
+		発言・渡した文章・足跡から頭が書き直す@(d.Pending > 0 ? $"(新しい材料 {d.Pending} 件、{d.ProfileEvery} 歩ごと)" : "")
+	</span>
+	<form method="POST" action="/owner?/reprofile">
+		<button type="submit" class="outline mini">@Icon("sparkles", 0.9)書き直させる</button>
+	</form>
+</div>
+
+@if (form.Str("message") is { Length: > 0 } message)
+{
+<p class="note err small">@message</p>
+}
+@if (form.Str("added") is { Length: > 0 } added)
+{
+<p class="note ok small">渡した: @added</p>
+}
+
+<article class="prose">@(new HtmlString(d.Html))</article>
+
+<section class="panel">
+	<div class="panel-head">
+		<h2>足跡</h2>
+@if (d.Feeds.Count > 0)
+{
+		<form method="POST" action="/owner?/crawl">
+			<button type="submit" class="outline mini">全部読みに行かせる</button>
+		</form>
+}
+	</div>
+	<p class="tiny muted">
+		いつ読みに行くかは頭が歩くたびに決める。同じ足跡は @Fmt.Num(d.FeedMinHours) 時間空けて読む。足すときは<a href="/settings">設定</a>で。
+	</p>
+@if (d.Feeds.Count > 0)
+{
+	<ul class="item-list">
+@foreach (var f in d.Feeds)
+{
+		<li class="item">
+			<span class="grow">
+				@(f.Feed.Title ?? f.Feed.Target)
+				<span class="sub">@f.Feed.Kind・@(f.State?.LastCrawledAt is { Length: > 0 } last ? $"{Fmt.When(last)} に読んだ・新しいもの {f.State.LastNew} 件" : "まだ読んでいない")</span>
+			</span>
+@if (f.Requested)
+{
+			<span class="tag info">次に読む</span>
+}
+@if (f.State?.LastError is { Length: > 0 } err)
+{
+			<a class="tag warn" href="/proposals" title="@err">失敗</a>
+}
+		</li>
+}
+	</ul>
+}
+else
+{
+	<p class="empty">登録されていない。</p>
+}
+</section>
+
+<section class="panel">
+	<div class="panel-head"><h2>書いたものを渡す</h2></div>
+	<div class="give">
+		<form method="POST" action="/owner?/url" class="stack tight">
+			<label class="field"><span class="lab">ページの URL(ブログの記事など)</span>
+				<input name="url" type="url" required placeholder="https://doany.io/posts/..." /></label>
+			<label class="field"><span class="lab">題(空なら URL)</span><input name="title" /></label>
+			<div>
+				<button type="submit" class="small">@Icon("link", 1)読み込む</button>
+			</div>
+		</form>
+		<form method="POST" action="/owner?/paste" class="stack tight">
+			<label class="field"><span class="lab">題</span><input name="title" placeholder="メモ・議事録・書いた文章" /></label>
+			<label class="field"><span class="lab">本文</span><textarea name="body" rows="3" required></textarea></label>
+			<div><button type="submit" class="small">渡す</button></div>
+		</form>
+	</div>
+</section>
+
+<section class="panel">
+	<div class="panel-head"><h2>渡したもの(@d.Sources.Count)</h2></div>
+@if (d.Sources.Count > 0)
+{
+	<ul class="rows">
+@foreach (var s in d.Sources)
+{
+		<li>
+			<span class="grow small">
+@if (s.Url is { Length: > 0 } url)
+{
+				<a href="@url" rel="noopener noreferrer" target="_blank">@s.Title</a>
+}
+else
+{
+				@s.Title
+}
+			</span>
+			<span class="muted tiny nums">@(Kind.GetValueOrDefault(s.Kind) ?? s.Kind)・@Fmt.Slice(Fmt.When(s.CreatedAt), 0, 10)</span>
+			<form method="POST" action="/owner?/remove">
+				<input type="hidden" name="id" value="@s.Id" />
+				<button type="submit" class="ghost mini">外す</button>
+			</form>
+		</li>
+}
+	</ul>
+}
+else
+{
+	<p class="empty">まだ無い。</p>
+}
+</section>

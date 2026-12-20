@@ -1,0 +1,94 @@
+@inherits RazorSlice<ChatModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => new(Model.Chrome, "話す | Ashi", "chat");
+
+    /// <summary>前回までの対話を頭に渡す形 (chat.ts が読む)。&lt; は逃がしてあるので script の中に置ける</summary>
+    string History() => new JsonArray([.. Model.Past.SelectMany(c => new JsonNode?[]
+    {
+        new JsonObject { ["role"] = "user", ["text"] = c.Question },
+        new JsonObject { ["role"] = "assistant", ["text"] = c.Reply },
+    })]).ToJsonString();
+}
+@{
+    var d = Model;
+}
+<!-- 送ると返事を積むのは chat.ts。前回までの対話はここで描く -->
+<div class="chat" data-chat @(d.Pending is not null ? new HtmlString("data-pending") : HtmlString.Empty)>
+	<script type="application/json" data-history>@(new HtmlString(History()))</script>
+	<div class="log" data-log>
+@if (d.Past.Count > 0)
+{
+		<p class="divider tiny muted">
+			<span>前回(@Fmt.When(d.Past[^1].At))からの続き</span>
+		</p>
+}
+else if (d.Pending is null)
+{
+		<div class="hello small muted" data-hello>
+			<p>たとえば:</p>
+			<ul>
+				<li>最近何を覚えた?</li>
+				<li>先回りして調べてあることはある?</li>
+				<li>Talos のバックアップの取り方を調べておいて</li>
+			</ul>
+		</div>
+}
+@foreach (var m in d.Past)
+{
+		<div class="me" data-msg>@m.Question</div>
+		<div class="ashi" data-msg>
+			<span class="avatar">@Logo</span>
+			<div class="bubble">
+				<div class="prose">@(new HtmlString(m.Html))</div>
+@if (m.Added.Count > 0)
+{
+				<p class="note info tiny">問いに加えた: @string.Join(" / ", m.Added)</p>
+}
+			</div>
+		</div>
+}
+@if (d.Pending is not null)
+{
+		<div class="me" data-msg>@d.Pending.Question</div>
+		<div class="ashi">
+			<span class="avatar">@Logo</span>
+			<div class="bubble cluster small muted">
+				<span class="spin"></span>考えている(ノートを引いていると数十秒かかる)
+			</div>
+		</div>
+}
+	</div>
+
+	<template data-ashi>
+		<div class="ashi" data-msg>
+			<span class="avatar">@Logo</span>
+			<div class="bubble">
+				<div class="prose"></div>
+			</div>
+		</div>
+	</template>
+	<template data-thinking>
+		<div class="ashi">
+			<span class="avatar">@Logo</span>
+			<div class="bubble cluster small muted">
+				<span class="spin"></span>考えている(ノートを引いていると数十秒かかる)
+			</div>
+		</div>
+	</template>
+
+	<form class="composer float" method="POST" action="/api/chat" data-composer>
+		<p class="note err small" data-problem hidden></p>
+		<p class="unsaid tiny muted" data-unsaid @(d.Unsaid.Count == 0 ? new HtmlString("hidden") : HtmlString.Empty)>
+@if (d.Unsaid.Count > 0)
+{
+			@:前に言ったことの訂正が @d.Unsaid.Count 件、まだ伝えられていない@(d.Unsaid.Oldest is { } o ? $"(いちばん古いのは {Fmt.Slice(Fmt.When(o), 5, 10)})" : "")。「訂正を聞かせて」と送るか、<a href="/context">一覧</a>で読める。
+}
+		</p>
+		<!-- 1 行にして、発言を読む幅を広く取る。長く書くと 6 行まで伸びる -->
+		<div class="line">
+			<textarea name="message" rows="1" placeholder="最近何を覚えた?(Ctrl + Enter で送る)" aria-label="話しかける"></textarea>
+			<button type="submit" class="small" disabled>@Icon("send", 1)送る</button>
+		</div>
+	</form>
+</div>

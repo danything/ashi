@@ -1,0 +1,240 @@
+@inherits RazorSlice<HomeModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => new(Model.Chrome, "いま | Ashi", "home");
+
+    static readonly Dictionary<string, string> Events = new()
+    {
+        ["walked"] = "歩いた",
+        ["seeded"] = "問いを探した",
+        ["reflected"] = "内省した",
+        ["profiled"] = "持ち主の地図を書き直した",
+        ["crawled"] = "足跡を読んだ",
+        ["chat"] = "話した",
+        ["broke"] = "上限で休んだ",
+        ["blocked"] = "弾かれた",
+        ["failed"] = "つまずいた",
+        ["crashed"] = "落ちた",
+        ["core-changed"] = "コア原則が変わった",
+        ["stranger"] = "よそ者と話した",
+        ["stranger-failed"] = "よそ者と話せなかった",
+        ["self-changed"] = "自己記述を変えた",
+        ["mentions"] = "X で話しかけられた",
+        ["conversed"] = "X で返した",
+        ["reset"] = "学びをリセットした",
+    };
+
+    static string? Text(JsonNode? n) => n is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.String ? v.GetValue<string>() : null;
+
+    static List<string>? Strings(JsonNode? n) => n is JsonArray a && a.Count > 0 ? a.Select(x => x is null ? "" : x is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.String ? v.GetValue<string>() : x.ToJsonString()).ToList() : null;
+
+    static double? Number(JsonNode? n) => n is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.Number ? v.GetValue<double>() : null;
+}
+@{
+    var d = Model;
+    var sleepingUntil = d.Walk.SleepingUntil;
+    var sleeping = !string.IsNullOrEmpty(sleepingUntil) && Time.Ms(sleepingUntil) > Time.Ms(Time.Now()) ? sleepingUntil : null;
+    var subscription = d.Cfg.Head == "claude-code";
+    var stepsToday = d.Budget.Steps ?? 0;
+}
+<div class="stack" style="--gap: var(--dp-space-6)">
+	<div class="stats">
+		<div class="stat">
+			<span class="label">@Icon("footprints", 0.9)今日の歩数</span>
+			<span class="value">@stepsToday<span class="unit">/ @d.Cfg.MaxStepsPerDay</span></span>
+			<div class="meter"><span style="width: @Fmt.Pct(stepsToday, d.Cfg.MaxStepsPerDay)"></span></div>
+			<span class="sub">通算 @d.Walk.Steps 歩</span>
+		</div>
+		<div class="stat">
+			<span class="label">
+				@Icon("moon", 0.9)次に起きる
+@if (d.Paused)
+{
+				<span class="tag warn">止めている</span>
+}
+else if (!d.Walking)
+{
+				<span class="tag warn">歩いていない</span>
+}
+else if (sleeping is not null)
+{
+				<span class="tag"><span class="dot"></span>休んでいる</span>
+}
+else
+{
+				<span class="tag ok"><span class="dot live"></span>歩いている</span>
+}
+			</span>
+			<span class="value">@(d.Paused ? "—" : sleeping is not null ? Fmt.Slice(Fmt.When(sleeping), 11) : "いま")</span>
+			<span class="sub wake">
+				@(d.Paused ? "再開するまで歩かない" : sleeping is not null ? Fmt.Slice(Fmt.When(sleeping), 0, 10) : "起きている")
+				<span class="cluster tight">
+@if (sleeping is not null && !d.Paused)
+{
+					<form method="POST" action="?/wake">
+						<button type="submit" class="outline mini">@Icon("footprints", 0.9)起こす</button>
+					</form>
+}
+					<!-- 費用を抑えるために止める。止めている間は歩みと X の自動返信を止める (話すは使える) -->
+@if (d.Paused)
+{
+					<form method="POST" action="?/resume">
+						<button type="submit" class="mini">@Icon("footprints", 0.9)再開する</button>
+					</form>
+}
+else
+{
+					<form method="POST" action="?/pause">
+						<button type="submit" class="outline mini" title="歩み・よそ者との対話・X の自動返信とストリーム・前の投稿の削除を止める(話す・ニュースの見出しは止めない)">止める</button>
+					</form>
+}
+				</span>
+			</span>
+		</div>
+		<div class="stat">
+			<span class="label">@Icon("wallet", 0.9)@(subscription ? "頭" : "今日の予算")</span>
+@if (subscription)
+{
+			<span class="value small-value">サブスク</span>
+			<span class="sub">@(d.Cfg.Model)(Claude Code)</span>
+			<span class="sub" title="入力はキャッシュの読み書きを含む。日ごとの記録は budget-history.jsonl">
+				今日 入力 @Fmt.Tokens(d.Budget.InputTokens)@(d.Budget.CacheReadTokens is { } cr ? $"(キャッシュ {Fmt.Pct(cr, d.Budget.InputTokens)})" : "") ・ 出力 @Fmt.Tokens(d.Budget.OutputTokens)
+			</span>
+}
+else
+{
+			<span class="value">@Fmt.Usd(d.Budget.SpentUsd)<span class="unit">/ @Fmt.Usd(d.Cfg.Budget.DailyUsd)</span></span>
+			<div class="meter"><span style="width: @Fmt.Pct(d.Budget.SpentUsd, d.Cfg.Budget.DailyUsd)"></span></div>
+			<span class="sub">@d.Cfg.Model</span>
+}
+		</div>
+		<div class="stat">
+			<span class="label">@Icon("help", 0.9)開いている問い</span>
+			<span class="value">@d.Counts.Open</span>
+			<span class="sub">先回り @d.Counts.Owner ・ 個性 @d.Counts.Self ・ 答えた @d.Counts.Answered</span>
+		</div>
+		<div class="stat">
+			<span class="label">@Icon("book", 0.9)ノート</span>
+			<span class="value">@d.Counts.Notes</span>
+			<span class="sub">先回り @ConfigRules.Round(d.Cfg.OwnerShare * 100)% で歩く</span>
+		</div>
+	</div>
+
+	<!-- 3 つを並べる。枠の中ではスクロールせず、1 件ずつのカードにする -->
+	<div class="panes" style="--cols: 3">
+		<section class="pane">
+			<div class="pane-head">
+				<span class="pane-name">次に歩きそうな問い</span>
+				<span class="hint"></span>
+				<a class="small" href="/questions">すべて</a>
+			</div>
+			<div class="panel">
+@if (d.Next.Count > 0)
+{
+				<ul class="item-list">
+@foreach (var s in d.Next)
+{
+					<li class="item">
+						<span class="grow">@s.Q.Text<span class="sub">@Fmt.Track(s.Q.Track)・@s.Q.Theme</span></span>
+						<span class="nums muted tiny">@Fmt.Fixed(s.Score, 2)</span>
+					</li>
+}
+				</ul>
+}
+else
+{
+				<p class="empty">まだ無い。次の 1 歩で頭が問いを探す。</p>
+}
+			</div>
+		</section>
+
+		<section class="pane">
+			<div class="pane-head">
+				<span class="pane-name">最近のノート</span>
+				<span class="hint"></span>
+				<a class="small" href="/notes">すべて</a>
+			</div>
+			<div class="panel">
+@if (d.Notes.Count > 0)
+{
+				<ul class="item-list">
+@foreach (var n in d.Notes)
+{
+					<li class="item">
+						<span class="grow">
+							<a href="/notes/@n.Id">@n.Title</a>
+							<span class="sub clamp2">@n.Summary</span>
+						</span>
+						<span class="muted tiny nums">@Fmt.Slice(Fmt.When(n.CreatedAt), 5, 10)</span>
+					</li>
+}
+				</ul>
+}
+else
+{
+				<p class="empty">まだ無い。</p>
+}
+			</div>
+		</section>
+
+		<section class="pane">
+			<div class="pane-head"><span class="pane-name">足どり</span></div>
+			<div class="panel">
+@if (d.Log.Count > 0)
+{
+				<ol class="timeline">
+@foreach (var e in d.Log)
+{
+    var ev = e.Event;
+    var track = Text(e["track"]);
+    var proposed = Strings(e["proposed"]);
+    var bridged = Strings(e["bridged"]);
+					<li class="@(ev is "failed" or "blocked" or "crashed" ? "bad" : null)">
+						<span class="when muted nums tiny">@Fmt.Slice(Fmt.When(e.At), 5)</span>
+						<span class="what">
+							<strong>@(Events.GetValueOrDefault(ev) ?? ev)</strong>
+@if (ev == "seeded" && track is "owner" or "self")
+{
+							<span> @Fmt.Track(track)</span>
+}
+@if (Text(e["question"]) is { } question)
+{
+							<span> @question</span>
+}
+@if (Text(e["title"]) is { } title)
+{
+							<span> @title</span>
+}
+@if (Text(e["field"]) is { } field)
+{
+							<span class="muted"> @field</span>
+}
+@if (proposed is not null)
+{
+							<a href="/proposals">改善案</a><span class="muted"> @string.Join(" / ", proposed)</span>
+}
+@if (bridged is not null)
+{
+							<span>橋渡し</span><span class="muted"> @string.Join(" / ", bridged)</span>
+}
+@if (Text(e["error"]) is { } error)
+{
+							<span class="muted"> @error</span>
+}
+						</span>
+@if (Number(e["usd"]) is > 0 and var usd)
+{
+						<span class="muted tiny nums">@Fmt.Usd(usd)</span>
+}
+					</li>
+}
+				</ol>
+}
+else
+{
+				<p class="empty">まだ歩いていない。</p>
+}
+			</div>
+		</section>
+	</div>
+</div>

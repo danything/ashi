@@ -107,6 +107,16 @@ public sealed class AuthTests
         Assert.AreEqual("user-1", Make(new() { ["ENTRA_ROLE"] = "" }).Admit(ok, "n", now).Sub);
     }
 
+    [TestMethod(DisplayName = "state は同じ文字のときだけ通す (空は通さない)")]
+    public void SameState()
+    {
+        Assert.IsTrue(Ashi.Web.AuthEndpoints.SameState("abc", "abc"));
+        Assert.IsFalse(Ashi.Web.AuthEndpoints.SameState("abd", "abc"));
+        Assert.IsFalse(Ashi.Web.AuthEndpoints.SameState("ab", "abc"));
+        Assert.IsFalse(Ashi.Web.AuthEndpoints.SameState("", ""));
+        Assert.IsFalse(Ashi.Web.AuthEndpoints.SameState(null, "abc"));
+    }
+
     [TestMethod(DisplayName = "戻り先は同じサイトの中だけ")]
     public void SafeTo()
     {

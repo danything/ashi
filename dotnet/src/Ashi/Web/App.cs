@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Ashi.Core;
+using Ashi.Web.Ui;
 
 namespace Ashi.Web;
 
@@ -35,12 +36,16 @@ public static partial class App
         var port = Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } p ? p : "3000";
         var host = Environment.GetEnvironmentVariable("HOST") is { Length: > 0 } h ? h : "0.0.0.0";
         builder.WebHost.UseUrls($"http://{(host.Contains(':') ? $"[{host}]" : host)}:{port}");
+        // 受け取る本文の上限 (Bun 版と同じ BODY_SIZE_LIMIT。/owner の材料・X のアーカイブ)
+        BodySize.Apply(builder, BodySize.Parse(Environment.GetEnvironmentVariable("BODY_SIZE_LIMIT")));
         builder.Logging.ClearProviders();
         builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
         builder.Services.AddHttpClient();
         builder.Services.AddSingleton(sp => new Auth(Environment.GetEnvironmentVariable, () => sp.GetRequiredService<IHttpClientFactory>().CreateClient("auth")));
         builder.Services.AddSingleton(_ => new Store(Path.GetFullPath(Environment.GetEnvironmentVariable("ASHI_HOME") is { Length: > 0 } home ? home : "data")));
         builder.Services.AddSingleton(sp => new Runtime(sp.GetRequiredService<Store>()));
+        // 既定の HtmlEncoder は ASCII の外を全部 &#x..; にする。日本語はそのまま出す (< > & " は変わらず逃がす)
+        builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All));
 
         var app = builder.Build();
         var store = app.Services.GetRequiredService<Store>();
@@ -62,6 +67,9 @@ public static partial class App
         app.Lifetime.ApplicationStopping.Register(runtime.Shutdown);
         var auth = app.Services.GetRequiredService<Auth>();
         if (!auth.Configured()) Console.Error.WriteLine("ENTRA_* か SESSION_SECRET が空です。誰もログインできません");
+
+        // 画面のファイル (CSS・JS・アイコン) は門の前で配る (ログインの画面にも要る)
+        app.UseAssets();
 
         // よそのサイトからのフォームの送信は断る (SvelteKit の CSRF の確かめと同じ。ログインの門より先)。
         // POST・PUT・PATCH・DELETE で、フォームが送れる形なら、Origin が https://<Host> と一致するときだけ通す
@@ -103,9 +111,13 @@ public static partial class App
             await next();
         });
 
+        // 画面の道で投げたエラーは SvelteKit の既定のエラー画面にする
+        app.UseErrorPages();
+
         app.MapGet("/health", () => Results.Text("ok"));
         app.MapGet("/healthz", () => Results.Text("ok"));
         AuthEndpoints.Map(app, auth);
+        app.MapPages();
         return app;
     }
 }

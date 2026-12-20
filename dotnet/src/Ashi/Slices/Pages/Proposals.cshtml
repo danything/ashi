@@ -1,0 +1,99 @@
+@inherits RazorSlice<ProposalsModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => new(Model.Chrome, "直すこと | Ashi", "proposals");
+
+    static readonly Dictionary<string, string> Status = new() { ["filed"] = "issue にした", ["done"] = "直した", ["dismissed"] = "見送った" };
+}
+<h1 class="sr-only">直すこと</h1>
+<div class="panes">
+	<section class="pane" data-pane="proposals">
+		<div class="pane-head">
+			<span class="pane-name">改善案</span>
+			<span class="count">@Model.Open.Count 件</span>
+			<span class="hint" title="Ashi が内省で、自分の仕組みについて出した注文。直すかは持ち主が決める">Ashi が内省で出した、自分の仕組みへの注文。直すかは持ち主が決める</span>
+		</div>
+
+		<div class="item-list">
+@foreach (var r in Model.Open)
+{
+    var p = r.P;
+			<article class="item prop">
+				<div class="cluster">
+					<strong class="grow">@p.Title</strong>
+@if (p.Count > 1)
+{
+					<span class="tag warn">@p.Count 回出た</span>
+}
+					<span class="muted tiny nums">@Fmt.When(p.LastAt)</span>
+				</div>
+				<div class="two">
+					<div>
+						<h3 class="lab">困ったこと</h3>
+						<div class="prose small">@(new HtmlString(r.WhyHtml))</div>
+					</div>
+					<div>
+						<h3 class="lab">こうすればよさそう</h3>
+						<div class="prose small">@(new HtmlString(r.IdeaHtml))</div>
+					</div>
+				</div>
+				<div class="cluster">
+					<a class="button small" href="@r.NewIssueUrl" target="_blank" rel="noopener noreferrer">@Icon("link", 1)issue にする</a>
+					<form method="POST" action="?/filed" class="cluster">
+						<input type="hidden" name="id" value="@p.Id" />
+						<input name="issueUrl" type="url" placeholder="作った issue の URL(任意)" aria-label="issue の URL" class="url" />
+						<button type="submit" class="outline small">@Icon("check", 1)issue にした</button>
+					</form>
+					<span class="grow"></span>
+					<form method="POST" action="?/done">
+						<input type="hidden" name="id" value="@p.Id" />
+						<button type="submit" class="ghost small">直した</button>
+					</form>
+					<form method="POST" action="?/dismiss">
+						<input type="hidden" name="id" value="@p.Id" />
+						<button type="submit" class="ghost small">見送る</button>
+					</form>
+				</div>
+			</article>
+}
+@if (Model.Open.Count == 0)
+{
+			<p class="empty">いま開いている改善案は無い。</p>
+}
+		</div>
+
+@if (Model.Done.Count > 0)
+{
+		<details class="fold">
+			<summary>直した・issue にした・見送った(@Model.Done.Count)</summary>
+			<ul class="rows">
+@foreach (var r in Model.Done)
+{
+    var p = r.P;
+				<li>
+					<span class="tag@(p.Status == "dismissed" ? "" : " ok")">@(Status.GetValueOrDefault(p.Status) ?? p.Status)</span>
+					<span class="grow small">
+@if (p.IssueUrl is { Length: > 0 } issue)
+{
+						<a href="@issue" target="_blank" rel="noopener noreferrer">@p.Title</a>
+}
+else
+{
+						@p.Title
+}
+					</span>
+					<form method="POST" action="?/reopen">
+						<input type="hidden" name="id" value="@p.Id" />
+						<button type="submit" class="ghost mini">戻す</button>
+					</form>
+				</li>
+}
+			</ul>
+		</details>
+}
+	</section>
+
+	<section class="pane" data-pane="blocked">
+		@await RenderPartialAsync(Ashi.Slices.Panes.Blocked.Create(Model.Blocked))
+	</section>
+</div>

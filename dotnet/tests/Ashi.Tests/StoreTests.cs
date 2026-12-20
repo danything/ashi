@@ -86,6 +86,7 @@ public sealed partial class StoreTests
         Assert.IsNull(s.NoteBody("../ashi.json"));
         Assert.IsNull(s.SourceBody("ABCDEFGH"));
         Assert.IsTrue(Store.IsId("0123abcd"));
+        Assert.IsFalse(Store.IsId("0123abcd\n"));
     }
 
     [TestMethod(DisplayName = "歩きの錠は 1 プロセスだけ")]

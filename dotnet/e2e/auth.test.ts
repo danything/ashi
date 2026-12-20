@@ -178,7 +178,7 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("E2E", () => {
       expect(login.toLowerCase()).toContain("httponly");
 
       const back = await get(`/auth/callback?code=c&state=${q.get("state")}`, {
-        headers: { cookie: login.split(";")[0] },
+        headers: { cookie: login.split(";")[0] ?? "" },
       });
       expect(back.status).toBe(303);
       expect(back.headers.get("location")).toBe("/notes");

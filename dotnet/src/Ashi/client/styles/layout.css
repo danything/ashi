@@ -16,8 +16,9 @@
 }
 
 /*
- * ページをまたぐ動き(View Transitions)。中身は透明度で入れ替え、ヘッダーと下のタブは動かさず、
- * いまいる画面の下線だけ前の場所から滑らせる。動きを減らす設定と、ソフトウェアで描いている端末
+ * ページをまたぐ動き(View Transitions)。中身は透明度で入れ替え、ヘッダーと下のタブは動かさない。
+ * いまいる画面の下線は中身と一緒に透明度で入れ替える(名前を付けて滑らせると、項目ごとに幅が違うので
+ * UA の動きが width も動かし、透明度と transform だけの決まりから外れる)。動きを減らす設定と、ソフトウェアで描いている端末
  * (<html data-lite>。app.ts が移る前に止める)では動かさない
  */
 @view-transition {
@@ -42,12 +43,6 @@
 }
 .tabbar {
   view-transition-name: tabbar;
-}
-.nav-mark {
-  view-transition-name: nav-mark;
-}
-.tab-mark {
-  view-transition-name: tab-mark;
 }
 
 /*
@@ -229,10 +224,7 @@
   color: var(--dp-primary-text);
   font-weight: var(--dp-weight-bold);
 }
-/*
- * いまいる画面の下線。画面を移ると、前の場所から横へ滑る(ページをまたぐ View Transitions。
- * Svelte 版は 1 本の線を CSS のアンカーで動かしていたが、ページを読み直すので名前を付けた要素で渡す)
- */
+/* いまいる画面の下線 */
 .nav-mark {
   position: absolute;
   inset-inline: 0.65rem;

@@ -53,6 +53,9 @@ public static class Kit
             if (result.Status is >= 200 and < 300)
             {
                 var to = after ?? http.Request.Path.Value ?? "/";
+                // 封をする鍵 (SESSION_SECRET) が無いときは、Bun 版の use:enhance と同じく結果をその場で見せる
+                if (result.Data.Count > 0 && !http.Service<Auth>().CanSeal())
+                    return await (failRender ?? render)(http, result.Data);
                 if (result.Data.Count > 0) PutFlash(http, to, result.Data);
                 return AuthEndpoints.Status303(to + (after is null ? QueryWithoutAction(http.Request) : ""));
             }
@@ -82,11 +85,12 @@ public static class Kit
         return rest.Count == 0 ? "" : "?" + Auth.FormEncode(rest);
     }
 
+    /// <summary>ブラウザが黙って捨てない Cookie の値の長さ (名前と属性を足して 4096 バイトに収める)</summary>
+    public const int FlashMax = 3800;
+
     private static void PutFlash(HttpContext http, string path, JsonObject data)
     {
-        var auth = http.Service<Auth>();
-        if (!auth.Configured()) return;
-        http.Response.Cookies.Append(FormCookie, auth.Seal(new JsonObject { ["path"] = path, ["data"] = data.DeepClone() }), new CookieOptions
+        http.Response.Cookies.Append(FormCookie, SealFlash(http.Service<Auth>(), path, data), new CookieOptions
         {
             Path = "/",
             HttpOnly = true,
@@ -95,6 +99,44 @@ public static class Kit
             MaxAge = TimeSpan.FromMinutes(1),
         });
     }
+
+    /// <summary>
+    /// 結果を封をした値にする。長すぎたら、いちばん長い文を半分に切る (末尾に …) のを収まるまで繰り返す
+    /// (数や真偽はそのまま残るので、結果の要点は出る)。切ったらログに残す
+    /// </summary>
+    public static string SealFlash(Auth auth, string path, JsonObject data)
+    {
+        var copy = (JsonObject)data.DeepClone();
+        string Seal() => auth.Seal(new JsonObject { ["path"] = path, ["data"] = copy.DeepClone() });
+        var value = Seal();
+        if (value.Length <= FlashMax) return value;
+        while (value.Length > FlashMax)
+        {
+            var longest = Strings(copy).MaxBy(v => v.GetValue<string>().Length);
+            var text = longest?.GetValue<string>() ?? "";
+            if (text.Length <= 1)
+            {
+                copy = [];
+                value = Seal();
+                break;
+            }
+            JsonNode cut = JsonValue.Create(text[..(text.Length / 2)] + "…");
+            // ReplaceWith<T> は AOT で使えないので、親から差し替える
+            if (longest!.Parent is JsonArray arr) arr[longest.GetElementIndex()] = cut;
+            else longest.Parent![longest.GetPropertyName()] = cut;
+            value = Seal();
+        }
+        Console.Error.WriteLine($"[ashi] {path} の結果が Cookie に収まらないので切った (封をして {auth.Seal(data.DeepClone()).Length} 字)");
+        return value;
+    }
+
+    private static List<JsonValue> Strings(JsonNode? node) => node switch
+    {
+        JsonValue v when v.GetValueKind() == JsonValueKind.String => [v],
+        JsonObject o => [.. o.SelectMany(p => Strings(p.Value))],
+        JsonArray a => [.. a.SelectMany(Strings)],
+        _ => [],
+    };
 
     /// <summary>預けたアクションの結果を受け取る (この道に宛てたものだけ。受け取ったら消す)</summary>
     private static JsonObject? TakeFlash(HttpContext http)
@@ -131,13 +173,22 @@ public static class Kit
             // HttpError(404) も画面で返す (既定は 404 を返すハンドラーのとき元の例外を投げ直す)
             AllowStatusCode404Response = true,
             // 画面の道が投げる HttpError は想定どおりの返事なので、エラーとして記録しない
-            SuppressDiagnosticsCallback = c => c.Exception is HttpError,
-            ExceptionHandler = http => http.Features.Get<IExceptionHandlerFeature>()?.Error is HttpError e
-                ? WriteError(http, e.Status, e.Message)
-                : WriteError(http, 500, "Internal Error"),
+            // 本文が上限 (BODY_SIZE_LIMIT) を超えたのも、送り手の誤りなので記録しない
+            SuppressDiagnosticsCallback = c => c.Exception is HttpError or BadHttpRequestException or InvalidDataException,
+            ExceptionHandler = http => http.Features.Get<IExceptionHandlerFeature>()?.Error switch
+            {
+                HttpError e => WriteError(http, e.Status, e.Message),
+                // Kestrel の本文の上限 (413) など。Bun 版も 413 Payload Too Large
+                BadHttpRequestException e => WriteError(http, e.StatusCode, e.StatusCode == 413 ? "Payload Too Large" : ReasonPhrase(e.StatusCode)),
+                // フォームの値・ファイルの上限 (FormOptions)
+                InvalidDataException => WriteError(http, 413, "Payload Too Large"),
+                _ => WriteError(http, 500, "Internal Error"),
+            },
         });
-        app.UseStatusCodePages(c => WriteError(c.HttpContext, c.HttpContext.Response.StatusCode, Microsoft.AspNetCore.WebUtilities.ReasonPhrases.GetReasonPhrase(c.HttpContext.Response.StatusCode)));
+        app.UseStatusCodePages(c => WriteError(c.HttpContext, c.HttpContext.Response.StatusCode, ReasonPhrase(c.HttpContext.Response.StatusCode)));
     }
+
+    private static string ReasonPhrase(int status) => Microsoft.AspNetCore.WebUtilities.ReasonPhrases.GetReasonPhrase(status);
 
     public static Task WriteError(HttpContext http, int status, string message)
     {

@@ -33,4 +33,12 @@ public sealed class MarkdownTests
         Assert.Contains("<a href=\"/notes/1\">n</a>", output);
         Assert.Contains("target=\"_blank\"", output);
     }
+
+    [TestMethod]
+    public void 他のホストへ飛ぶ道はリンクにしない()
+    {
+        // ブラウザは /\ を // と読むので、どちらも別のホストになる
+        var output = Markdown.Md("[a](//evil.example) [b](/\\evil.example)");
+        Assert.DoesNotContain("<a ", output);
+    }
 }

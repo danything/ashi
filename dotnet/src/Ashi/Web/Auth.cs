@@ -26,6 +26,9 @@ public sealed class Auth(Func<string, string?> getEnv, Func<HttpClient> http)
     public bool Configured() =>
         Env("ENTRA_TENANT_ID") is not null && Env("ENTRA_CLIENT_ID") is not null && Env("ENTRA_CLIENT_SECRET") is not null && Secret() is not null;
 
+    /// <summary>封ができるか (SESSION_SECRET だけで足りる。ENTRA_* が無い手元でも、作った Cookie で入れば画面のフォームの結果は渡せる)</summary>
+    public bool CanSeal() => Secret() is not null;
+
     private string? Secret() => Env("SESSION_SECRET") is { Length: >= 32 } s ? s : null;
 
     private string MustSecret() => Secret() ?? throw new InvalidOperationException("SESSION_SECRET が無いか短すぎる(32 文字以上)");

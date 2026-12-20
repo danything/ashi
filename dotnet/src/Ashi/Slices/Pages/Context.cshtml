@@ -44,7 +44,7 @@
 }
 			</ul>
 			<!-- ここで読めば足りるときは、話さずに渡した印を付けられる(Ashi には次の内省で「画面で読んだ」と見せる) -->
-			<form method="POST" action="?/read" class="cluster">
+			<form method="POST" action="/context?/read" class="cluster">
 @foreach (var c in d.Corrections)
 {
 				<input type="hidden" name="id" value="@c.Id" />
@@ -212,7 +212,7 @@ else
 {
 			<p class="note warn small">いま歩いている途中です。休みに入ってから押してください。</p>
 }
-			<form method="POST" action="?/reset" class="cluster">
+			<form method="POST" action="/context?/reset" class="cluster">
 				<input name="confirm" placeholder="確かめに「リセット」と入れる" aria-label="確かめ" class="confirm" autocomplete="off" />
 				<button type="submit" class="small danger" @(d.Stepping ? new HtmlString("disabled") : HtmlString.Empty)>学びをリセットする</button>
 			</form>

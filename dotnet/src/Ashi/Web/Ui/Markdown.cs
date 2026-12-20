@@ -25,7 +25,7 @@ public static partial class Markdown
         .DisableHtml()
         .Build();
 
-    [GeneratedRegex(@"^(https?://|/(?!/))", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(https?://|/(?![/\\]))", RegexOptions.IgnoreCase)]
     private static partial Regex Allowed();
 
     [GeneratedRegex("^https?:", RegexOptions.IgnoreCase)]

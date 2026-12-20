@@ -344,6 +344,40 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("画面", () => {
       expect(state("sources.json")).toEqual([]);
     });
 
+    test("渡すのに失敗した画面から、続けて頭の中のフォームを送れる", async () => {
+      const r = await post("/owner?/paste", { title: "x", body: " " });
+      // .NET 版は URL が /owner?/paste のまま頭の中の画面を描く。Bun 版は /context へ送られる
+      const page =
+        r.status === 303 ? `${app.url}/context` : `${app.url}/owner?/paste`;
+      const body = r.status === 303 ? await html("/context") : await r.text();
+      const action = body.match(/action="([^"]*\?\/reset)"/)?.[1];
+      expect(action).toBeTruthy();
+      const to = new URL(action!.replaceAll("&amp;", "&"), page);
+      const sent = await post(to.pathname + to.search, { confirm: "はい" });
+      expect(sent.status).toBe(400);
+      expect(await sent.text()).toContain(
+        "確かめの欄に「リセット」と入れてください",
+      );
+    });
+
+    test("本文が上限 (既定 512K) を超えたら 413", async () => {
+      const big = "あ".repeat(300_000);
+      expect(
+        (await post("/owner?/paste", { title: "大", body: big })).status,
+      ).toBe(413);
+      const chat = await fetch(`${app.url}/api/chat`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: `https://${new URL(app.url).host}`,
+          cookie: sessionCookie(),
+        },
+        body: JSON.stringify({ message: big }),
+      });
+      expect(chat.status).toBe(413);
+      expect(state("sources.json")).toEqual([]);
+    });
+
     test("リセットは確かめの語が要る", async () => {
       const r = await post("/context?/reset", { confirm: "はい" });
       expect(r.status).toBe(400);

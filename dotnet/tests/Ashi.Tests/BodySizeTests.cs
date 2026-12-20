@@ -15,5 +15,7 @@ public sealed class BodySizeTests
         Assert.IsNull(BodySize.Parse("Infinity"));
         Assert.ThrowsExactly<ArgumentException>(() => BodySize.Parse("50MB"));
         Assert.ThrowsExactly<ArgumentException>(() => BodySize.Parse("0.1"));
+        // 空 (BODY_SIZE_LIMIT=) も adapter-bun と同じく起動で落とす (bytes_env は undefined だけを既定にし、"" は形の誤り)
+        Assert.ThrowsExactly<ArgumentException>(() => BodySize.Parse(""));
     }
 }

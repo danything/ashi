@@ -42,6 +42,8 @@ public static partial class App
         BodySize.Apply(builder, BodySize.Parse(Environment.GetEnvironmentVariable("BODY_SIZE_LIMIT")));
         builder.Logging.ClearProviders();
         builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
+        // 要求ごとの行 (Hosting・Routing の info) は出さない。Bun 版も出さず、/auth/callback の code が URL ごと残る
+        builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
         builder.Services.AddHttpClient();
         builder.Services.AddSingleton(sp => new Auth(Environment.GetEnvironmentVariable, () => sp.GetRequiredService<IHttpClientFactory>().CreateClient("auth")));
         builder.Services.AddSingleton(_ => new Store(Path.GetFullPath(Environment.GetEnvironmentVariable("ASHI_HOME") is { Length: > 0 } home ? home : "data")));

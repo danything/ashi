@@ -1,34 +1,6 @@
 {
-  "name": "ashi",
   "private": true,
-  "type": "module",
-  "description": "AIに、足を。 Give your AI legs.",
-  "scripts": {
-    "dev": "bunx --bun vite dev",
-    "build": "bunx --bun vite build && bun build src/cli.ts --target=bun --outfile=build/cli.js && bun build src/mcp.ts --target=bun --outfile=build/mcp.js",
-    "lint": "bun lint --max-warnings=0 && bun fmt --check",
-    "format": "bun lint --fix && bun fmt",
-    "check": "svelte-kit sync && bun check --runExternalCode"
-  },
   "devDependencies": {
-    "3d-force-graph": "^1.81.2",
-    "@anthropic-ai/sdk": "^1.23.0",
-    "@picocss/pico": "^2.1.1",
-    "@sveltejs/adapter-bun": "^1.0.3",
-    "@sveltejs/kit": "^3.5.3",
-    "@sveltejs/ts-content-mapper": "^0.2.1",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
-    "@types/bun": "^1.5.0",
-    "@types/node": "^26.6.12",
-    "@typescript/native": "npm:typescript@7.1.2",
-    "hucre": "^1.4.0",
-    "marked": "^18.4.2",
-    "svelte": "^5.62.0",
-    "three": "^0.187.0",
-    "unpdf": "^3.1.0",
-    "vite": "^8.4.4"
-  },
-  "imports": {
-    "#lib/*": "./src/lib/*"
+    "@types/bun": "^1.5.0"
   }
 }

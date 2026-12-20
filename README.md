@@ -8,27 +8,27 @@ Give your AI legs.
 
 ## 頭と足
 
-|                      | 受け持ち                                                                                                                 | コード                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| 頭(LLM / Claude API) | 問いの評価、調べた結果の理解、知識のまとめ、新しい問い、内省、日記、自己記述、持ち主の興味の地図、足跡をいつ読むかの判断 | [`src/lib/server/ashi/head/`](src/lib/server/ashi/head/) |
-| 足(Ashi 本体)        | ループを回す、状態ファイルの読み書き、問いの選択(点数とさいころ)、道具の実行、休眠と起床、予算、ガードレール、足跡の巡回 | [`src/lib/server/ashi/legs/`](src/lib/server/ashi/legs/) |
+|                      | 受け持ち                                                                                                                 | コード                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| 頭(LLM / Claude API) | 問いの評価、調べた結果の理解、知識のまとめ、新しい問い、内省、日記、自己記述、持ち主の興味の地図、足跡をいつ読むかの判断 | [`src/Ashi/Heads/`](src/Ashi/Heads/) |
+| 足(Ashi 本体)        | ループを回す、状態ファイルの読み書き、問いの選択(点数とさいころ)、道具の実行、休眠と起床、予算、ガードレール、足跡の巡回 | [`src/Ashi/Legs/`](src/Ashi/Legs/)   |
 
 - 足は「何を考えるか」を持たない。判断の中身は頭に任せ、足はそれを実行して安全な範囲に収める
-- 頭との境目は `Head` インターフェース 1 つ([`head/head.ts`](src/lib/server/ashi/head/head.ts))。頭を差し替えるときは `Head` を実装したクラスを作り、[`runtime.ts`](src/lib/server/runtime.ts) と [`cli.ts`](src/cli.ts) で渡すものを変える
-- 頭に見せる文と答えの形(JSON Schema)は [`prompts.ts`](src/lib/server/ashi/prompts.ts) にまとめてある
+- 頭との境目は `IHead` インターフェース 1 つ([`Core/Head.cs`](src/Ashi/Core/Head.cs))。頭を差し替えるときは `IHead` を実装したクラスを作り、[`Heads/Make.cs`](src/Ashi/Heads/Make.cs) で設定の `head` から作るものを変える
+- 頭に見せる文と答えの形(JSON Schema)は [`Prompts/`](src/Ashi/Prompts/) にまとめてある
 
 ### ガードレール(頭の判断より常に優先する)
 
-|                                                                                                                                                            | どこで                             |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| 予算の上限。1 日(ローカル時刻 0 時で戻る)と 1 歩の両方。使い切ったら翌日まで眠る。失敗した歩みや対話の分も数える                                           | `guard.ts` `allowance` / `walk.ts` |
-| 休む時間の範囲。頭の希望は `sleep.minMinutes`〜`maxMinutes` に丸める。疲れていたら上限まで休む                                                             | `guard.ts` `clampSleep`            |
-| コア原則の保護。`core.md` は人が書き、頭には書き換える手段が無い。中身が承認なしに変わったら歩くのを止め、人が `ashi core --accept` するまで再開しない     | `walk.ts` / `cli.ts`               |
-| 読み取り専用。頭に渡す道具は `readOnly` のものだけ(fetch_url は GET、ノートは読むだけ)。手元のネットワーク(プライベートアドレス・転送先も)は読まない       | `tools.ts`                         |
-| 同じテーマの連続制限。`themeStreakLimit` 歩続いたら、そのテーマは選ばない。頭がまた出してきても受け取らない                                                | `select.ts` / `walk.ts`            |
-| 頭の出力の検査。問いの数・長さ・重複、見立ての値の範囲、自己記述と地図の長さ、抱える問いの上限                                                             | `guard.ts`                         |
-| 足跡の巡回。人が `ashi.json` に書いた先だけを、同じ足跡は `feedMinHours` 時間空けて、1 歩で 3 つまで                                                       | `feeds.ts`                         |
-| 弾かれたら知らせる。権限・鍵・課金・巡回の失敗は `/blocked` に直し方つきで出し、初めて起きたときに通知する。頭が歩いていて気づいた壁(有料の論文など)も同じ | `blockers.ts`                      |
+|                                                                                                                                                            | どこで                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 予算の上限。1 日(ローカル時刻 0 時で戻る)と 1 歩の両方。使い切ったら翌日まで眠る。失敗した歩みや対話の分も数える                                           | `Guard.Accept.cs` `Allowance` / `Walking.cs` |
+| 休む時間の範囲。頭の希望は `sleep.minMinutes`〜`maxMinutes` に丸める。疲れていたら上限まで休む                                                             | `Guard.cs` `ClampSleep`                      |
+| コア原則の保護。`core.md` は人が書き、頭には書き換える手段が無い。中身が承認なしに変わったら歩くのを止め、人が `ashi core --accept` するまで再開しない     | `Walking.cs` / `Cli.cs`                      |
+| 読み取り専用。頭に渡す道具は `readOnly` のものだけ(fetch_url は GET、ノートは読むだけ)。手元のネットワーク(プライベートアドレス・転送先も)は読まない       | `Tools.cs`                                   |
+| 同じテーマの連続制限。`themeStreakLimit` 歩続いたら、そのテーマは選ばない。頭がまた出してきても受け取らない                                                | `Select.cs` / `Walking.cs`                   |
+| 頭の出力の検査。問いの数・長さ・重複、見立ての値の範囲、自己記述と地図の長さ、抱える問いの上限                                                             | `Guard*.cs`                                  |
+| 足跡の巡回。人が `ashi.json` に書いた先だけを、同じ足跡は `feedMinHours` 時間空けて、1 歩で 3 つまで                                                       | `Feeds.cs`                                   |
+| 弾かれたら知らせる。権限・鍵・課金・巡回の失敗は `/blocked` に直し方つきで出し、初めて起きたときに通知する。頭が歩いていて気づいた壁(有料の論文など)も同じ | `Blockers.cs`                                |
 
 ## 二つの系統: 先回りと個性
 
@@ -49,7 +49,7 @@ Give your AI legs.
 
 | ファイル                                         | 書くのは                     | 中身                                                                                         |
 | ------------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------- |
-| `ashi.json`                                      | 人(画面の「設定」)           | 設定([`config.ts`](src/lib/server/ashi/config.ts))。読むときに範囲へ丸める                   |
+| `ashi.json`                                      | 人(画面の「設定」)           | 設定([`Config.cs`](src/Ashi/Core/Config.cs))。読むときに範囲へ丸める                         |
 | `core.md`                                        | 人                           | コア原則                                                                                     |
 | `self.md`                                        | 頭(内省)                     | 自己記述                                                                                     |
 | `owner.md`                                       | 頭(地図の書き直し)           | 持ち主の興味の地図                                                                           |
@@ -86,7 +86,7 @@ Give your AI legs.
 
 ## 画面
 
-SvelteKit。ログインは Entra ID で、同じプロセスが歩みも回す(状態ファイルを 2 つのプロセスで書き合わないため。`walk.lock` で 1 プロセスに絞る)。
+ASP.NET Core の Minimal API と RazorSlices を Native AOT で 1 つの実行ファイルにしたもの(画面の JS と CSS は `src/Ashi/client` から bun build で束ねて埋め込む)。ログインは Entra ID で、同じプロセスが歩みも回す(状態ファイルを 2 つのプロセスで書き合わないため。`walk.lock` で 1 プロセスに絞る)。
 
 | 画面                    | 中身                                                                                                                          |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -119,7 +119,7 @@ SvelteKit。ログインは Entra ID で、同じプロセスが歩みも回す(
 
 どの権限をどう付けるか、弾かれたときにどう直すかは [docs/permissions.md](docs/permissions.md) にまとめてある。
 
-頭の繋ぎ方は設定の画面の「頭」で選ぶ。`api` は Messages API を API キーで(従量課金、`budget` のドルで止める)、`claude-code` は公式の Claude Code の CLI をサブスクのトークンで(`maxStepsPerDay` の歩数で止める。[`head/claude-code.ts`](src/lib/server/ashi/head/claude-code.ts))。クラスタは `claude-code`。頭のモデルと effort も設定の画面で選ぶ(既定 `claude-opus-5-5`)。拒否されたときはサーバー側のフォールバック(`fallbacks: "default"`)で別のモデルが答え直す。
+頭の繋ぎ方は設定の画面の「頭」で選ぶ。`api` は Messages API を API キーで(従量課金、`budget` のドルで止める)、`claude-code` は公式の Claude Code の CLI をサブスクのトークンで(`maxStepsPerDay` の歩数で止める。[`Heads/ClaudeCodeHead.cs`](src/Ashi/Heads/ClaudeCodeHead.cs))。クラスタは `claude-code`。頭のモデルと effort も設定の画面で選ぶ(既定 `claude-opus-5-5`)。拒否されたときはサーバー側のフォールバック(`fallbacks: "default"`)で別のモデルが答え直す。
 
 ## デプロイ
 
@@ -127,12 +127,14 @@ lgtm と同じ形。`deploy/argocd.yaml` を ArgoCD の ApplicationSet が拾い
 
 ## 手元で
 
+.NET 11 の SDK と Bun が要る(持ち主の手元では wslc の SDK のコンテナで回す)。
+
 ```sh
-bun i
-bun src/cli.ts init "最初に歩きたい問い"   # ./data を作る
-bun src/cli.ts step                        # 1 歩だけ
-bun src/cli.ts walk                        # 止めるまで(Ctrl+C)
-bun src/cli.ts status
-bun run dev                                # 画面(歩みも回る。ASHI_WALK=0 で止める)
-bun run check && bun test
+(cd src/Ashi/client && bun i && bun run bundle)                # 画面の JS と CSS を wwwroot に作る(無いと組めない)
+dotnet run --project src/Ashi -- init "最初に歩きたい問い"     # ./data を作る
+dotnet run --project src/Ashi -- step                          # 1 歩だけ
+dotnet run --project src/Ashi -- walk                          # 止めるまで(Ctrl+C)
+dotnet run --project src/Ashi -- status
+dotnet run --project src/Ashi                                  # 画面(:3000。歩みも回る。ASHI_WALK=0 で止める)
+docker build --target test . && docker build --target e2e .    # 試験(CLAUDE.md の「直したら」)
 ```

@@ -17,10 +17,25 @@ concurrency:
 permissions:
   contents: read
 
-# 警告もエラーも落とす: bun lint は Bun の既定の規則で、型の検査は bun check、
-# ビルドは vite.config.ts で警告 (Svelte の警告も) を失敗に
+# 警告もエラーも落とす。版は Dockerfile と .bun-version にだけ書く
 jobs:
-  check:
+  # C# の整形・MSTest (Bun 版から書き出した golden との突き合わせを含む)。画面の client の
+  # bun lint・bun fmt --check・bun check・bun test も、Dockerfile の client の段で回る
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --target test .
+
+  # AOT の publish (トリム・AOT の警告はエラー) と、e2e/ の試験を AOT の実行ファイルに流す
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --target e2e .
+
+  # TS 全体の bun lint (Bun の既定の規則) と bun fmt --check、E2E と golden の書き出しの bun check
+  ts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -28,7 +43,6 @@ jobs:
         with:
           bun-version-file: .bun-version
       - run: bun i --frozen-lockfile
-      - run: bun run lint
-      - run: bun run check
-      - run: bun test
-      - run: bun run build
+      - run: bun lint --max-warnings=0
+      - run: bun fmt --check
+      - run: bun check

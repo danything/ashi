@@ -1,6 +1,6 @@
 # X のアイコンとヘッダー
 
-`static/x/icon.png`(400×400)と `static/x/header.png`(1500×500)の元。Playwright の Chromium で開いて、その大きさで撮る。
+`src/Ashi/wwwroot/x/icon.png`(400×400)と `src/Ashi/wwwroot/x/header.png`(1500×500)の元。Playwright の Chromium で開いて、その大きさで撮る。
 ヘッダーの文字は Windows の Noto Sans JP を file:// で読んでいる(束ねないため)。
 
 キャラクターは「あし」: 葦の芽に足が生えた子。虫めがねを持って歩き回る。

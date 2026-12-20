@@ -47,9 +47,6 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          # .NET 版 (dotnet/Dockerfile の runtime の段)。Bun 版の Dockerfile は次の PR で消す
-          file: dotnet/Dockerfile
-          target: runtime
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest

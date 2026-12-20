@@ -28,8 +28,6 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: dotnet/Dockerfile
-          target: runtime
           push: false
           load: true
           tags: ashi:check

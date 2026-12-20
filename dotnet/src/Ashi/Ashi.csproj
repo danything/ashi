@@ -16,6 +16,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="RazorSlices" Version="0.12.2" />
+    <!-- PDF の文字 (Bun 版の unpdf の代わり。Apache-2.0) -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Ashi.Tests" />

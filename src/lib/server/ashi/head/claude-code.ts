@@ -86,6 +86,38 @@ export function stopAllClaudeCode(): void {
   for (const c of running) c.kill("SIGTERM");
 }
 
+/**
+ * CLI に渡す環境変数(これ以外は渡さない。秘密を足しても CLI に漏れないよう、消す一覧ではなく渡す一覧にする)。
+ * LC_ で始まるものも渡す
+ */
+const PASS_ENV = new Set([
+  "PATH",
+  "HOME",
+  "USER",
+  "LOGNAME",
+  "SHELL",
+  "TMPDIR",
+  "TZ",
+  "LANG",
+  "LANGUAGE",
+  "TERM",
+  "XDG_CONFIG_HOME",
+  "XDG_CACHE_HOME",
+  "XDG_DATA_HOME",
+  "XDG_STATE_HOME",
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "CLAUDE_CONFIG_DIR",
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+  "http_proxy",
+  "https_proxy",
+  "no_proxy",
+  "SSL_CERT_FILE",
+  "SSL_CERT_DIR",
+  "NODE_EXTRA_CA_CERTS",
+]);
+
 export class ClaudeCodeHead implements Head {
   readonly name: string;
   private readonly opts: ClaudeCodeHeadOptions;
@@ -175,20 +207,13 @@ export class ClaudeCodeHead implements Head {
     args: string[],
     stdin: string,
   ): Promise<{ stdout: string; stderr: string; code: number | null }> {
-    const env = { ...(this.opts.env ?? process.env) };
-    // API キーがあると CLI はそちらを使ってしまう。サブスクのトークンだけを渡す
-    delete env.ANTHROPIC_API_KEY;
-    // 頭に要らない秘密は渡さない(Read は notes/ に絞ってあるが、念のため)
-    for (const k of [
-      "SESSION_SECRET",
-      "ENTRA_CLIENT_SECRET",
-      "GITHUB_TOKEN",
-      "X_BEARER_TOKEN",
-      "FORGEJO_TOKEN",
-      "NOTIFY_WEBHOOK_URL",
-    ]) {
-      delete env[k];
-    }
+    // 渡す一覧にあるものだけを渡す(X_CLIENT_SECRET などの秘密も、API キーも渡らない。API キーがあると
+    // CLI はサブスクのトークンでなくそちらを使う)
+    const env = Object.fromEntries(
+      Object.entries(this.opts.env ?? process.env).filter(
+        ([k, v]) => v !== undefined && (k.startsWith("LC_") || PASS_ENV.has(k)),
+      ),
+    );
     return new Promise((resolve, reject) => {
       const child = spawn(this.opts.bin ?? "claude", args, {
         cwd: this.opts.home,

@@ -39,11 +39,30 @@ const store = new Store(
   resolve(values.home ?? (process.env.ASHI_HOME || "data")),
 );
 
+/**
+ * ASHI_SEED があれば決まった列のさいころ(mulberry32、dotnet/src/Ashi/Core/Rng.cs と同じ式)。新旧の版で
+ * 同じ選び方をさせて比べる(dotnet/e2e)ためだけのもの。無ければ undefined で、いつもの Math.random
+ */
+function seededRng(): (() => number) | undefined {
+  const s = process.env.ASHI_SEED;
+  if (!s || !/^\d+$/.test(s) || Number(s) > 0xffffffff) return undefined;
+  let a = Number(s) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function legs(): Legs {
   const cfg = store.config();
+  const rng = seededRng();
   return {
     store,
     head: makeHead(cfg, store.home),
+    ...(rng ? { rng } : {}),
     tools: [
       fetchUrlTool(cfg),
       ...paperTools(cfg),

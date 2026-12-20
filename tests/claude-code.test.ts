@@ -37,6 +37,7 @@ console.log(JSON.stringify({
 		apiKey: process.env.ANTHROPIC_API_KEY ?? null,
 		oauth: process.env.CLAUDE_CODE_OAUTH_TOKEN ?? null,
 		session: process.env.SESSION_SECRET ?? null,
+		xSecret: process.env.X_CLIENT_SECRET ?? null,
 	},
 }));`;
 
@@ -66,6 +67,7 @@ describe("ClaudeCodeHead", () => {
         ANTHROPIC_API_KEY: "sk-ant-api-x",
         CLAUDE_CODE_OAUTH_TOKEN: "sk-ant-oat-y",
         SESSION_SECRET: "s",
+        X_CLIENT_SECRET: "x",
       },
     });
     const { output, usage } = await head.think<{
@@ -75,6 +77,7 @@ describe("ClaudeCodeHead", () => {
       apiKey: null;
       oauth: string;
       session: null;
+      xSecret: null;
     }>({
       task: "explore",
       system: "sys",
@@ -97,6 +100,7 @@ describe("ClaudeCodeHead", () => {
     expect(output.cwd).toBe(home);
     expect(output.apiKey).toBeNull();
     expect(output.session).toBeNull();
+    expect(output.xSecret).toBeNull();
     expect(output.oauth).toBe("sk-ant-oat-y");
     const a = output.args;
     expect(a[a.indexOf("--tools") + 1]).toBe("Read,WebFetch,WebSearch");

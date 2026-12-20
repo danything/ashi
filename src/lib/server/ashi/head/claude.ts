@@ -18,6 +18,7 @@ import {
  * 書きは 1.25 倍
  */
 const PRICES: Record<string, [number, number, number?]> = {
+  "claude-fable-5-2": [8, 40, 0.2],
   "claude-fable-5-1": [10, 50, 0.25],
   "claude-fable-5": [10, 50],
   "claude-opus-5-5": [4, 20, 0.2],

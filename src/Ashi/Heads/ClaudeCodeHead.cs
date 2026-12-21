@@ -210,6 +210,7 @@ public sealed partial class ClaudeCodeHead(ClaudeCodeHeadOptions opts) : IHead
         Process child;
         try
         {
+            // nosemgrep: csharp_injection_rule-CommandInjection -- シェルを通さない (UseShellExecute=false + ArgumentList)。実行ファイルは自分の設定
             child = Process.Start(psi) ?? throw new Win32Exception("起動できない");
         }
         catch (Win32Exception e)

@@ -4,14 +4,14 @@
   "workspaces": {
     "": {
       "devDependencies": {
-        "3d-force-graph": "^1.81.5",
+        "3d-force-graph": "^1.81.6",
         "@picocss/pico": "2.1.1",
         "@types/bun": "^1.5.0",
       },
     },
   },
   "packages": {
-    "3d-force-graph": ["3d-force-graph@1.81.5", "", { "dependencies": { "accessor-fn": "1", "kapsule": "^1.16", "three": ">=0.179 <1", "three-forcegraph": "^1.44", "three-render-objects": "^1.46" } }, "sha512-C3LDg7xiQHi9tEx/mYz4OHJdPRbUl/OTYDEusLZebGI/+b+Tox7SZx3zOt+ltoGTM77gq81ViW0jbWLZE9p7/A=="],
+    "3d-force-graph": ["3d-force-graph@1.81.6", "", { "dependencies": { "accessor-fn": "1", "kapsule": "^1.16", "three": ">=0.179 <1", "three-forcegraph": "^1.44", "three-render-objects": "^1.46" } }, "sha512-SQpkIXTVI1GOqY4rxkJ4+3xmVpulZ+GW+CY/C623WSB8D0MBHhWvmIlFGh1+hCK1QXbmU4bii88Wlonh5OddXA=="],
 
     "@babel/runtime": ["@babel/runtime@7.29.20", "", {}, "sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ=="],
 

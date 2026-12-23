@@ -51,7 +51,7 @@ RUN ASHI_E2E_CMD=/usr/src/app/.e2e-bin/Ashi bun test e2e
 # (固定しないと RUN の行が変わらず、GHA のビルドキャッシュが最初に入れた版の層を使い回し続ける)
 FROM debian:trixie-slim AS claude
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.356
+ARG CLAUDE_CODE_VERSION=2.1.357
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
 	&& curl -fsSL https://claude.ai/install.sh | bash -s -- "${CLAUDE_CODE_VERSION}" \
 	&& cp -L /root/.local/bin/claude /usr/local/bin/claude \

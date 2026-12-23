@@ -29,7 +29,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: ashi
-          image: ghcr.io/danything/ashi:b0a4e6d84525d4bf31130ae6b0439033dbe0f651
+          image: ghcr.io/danything/ashi:cf1cac9d75a9c481fe149af3f911ddc0a30f6446
           # 書けるのは /data (PVC) と /tmp・/home/ashi (emptyDir。Claude Code の CLI が ~/.claude を書く) だけ
           securityContext:
             runAsNonRoot: true

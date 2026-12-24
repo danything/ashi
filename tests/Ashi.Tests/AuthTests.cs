@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Text;
 using System.Text.Json.Nodes;
 using Ashi.Web;
@@ -66,7 +67,7 @@ public sealed class AuthTests
         var auth = Make();
         var t = auth.Seal(new JsonObject { ["a"] = 1 });
         var parts = t.Split('.');
-        var forged = $"{Auth.B64Url(Encoding.UTF8.GetBytes("{\"a\":2}"))}.{parts[1]}";
+        var forged = $"{Base64Url.EncodeToString(Encoding.UTF8.GetBytes("{\"a\":2}"))}.{parts[1]}";
         Assert.IsNull(auth.Unseal(forged));
         Assert.IsNull(auth.Unseal($"{parts[0]}.x"));
         Assert.IsNull(auth.Unseal(null));

@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -35,16 +36,7 @@ public sealed class Auth(Func<string, string?> getEnv, Func<HttpClient> http)
 
     private string Base() => Env("ENTRA_BASE") ?? $"https://login.microsoftonline.com/{Env("ENTRA_TENANT_ID")}/oauth2/v2.0";
 
-    public static string B64Url(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
-    public static byte[] FromB64Url(string s)
-    {
-        var t = s.Replace('-', '+').Replace('_', '/');
-        t = t.PadRight(t.Length + (4 - t.Length % 4) % 4, '=');
-        return Convert.FromBase64String(t);
-    }
-
-    private string Sign(string data) => B64Url(HMACSHA256.HashData(Encoding.UTF8.GetBytes(MustSecret()), Encoding.UTF8.GetBytes(data)));
+    private string Sign(string data) => Base64Url.EncodeToString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(MustSecret()), Encoding.UTF8.GetBytes(data)));
 
     private bool Verify(string data, string sig)
     {
@@ -56,7 +48,7 @@ public sealed class Auth(Func<string, string?> getEnv, Func<HttpClient> http)
     /// <summary>署名付きの小さな値 (セッションとログイン途中の状態)</summary>
     public string Seal(JsonNode v)
     {
-        var data = B64Url(Encoding.UTF8.GetBytes(Core.Json.Stringify(v)));
+        var data = Base64Url.EncodeToString(Encoding.UTF8.GetBytes(Core.Json.Stringify(v)));
         return $"{data}.{Sign(data)}";
     }
 
@@ -65,7 +57,7 @@ public sealed class Auth(Func<string, string?> getEnv, Func<HttpClient> http)
         if (string.IsNullOrEmpty(token) || Secret() is null) return null;
         var parts = token.Split('.');
         if (parts.Length < 2 || parts[0] == "" || parts[1] == "" || !Verify(parts[0], parts[1])) return null;
-        try { return JsonNode.Parse(Encoding.UTF8.GetString(FromB64Url(parts[0]))) as JsonObject; }
+        try { return JsonNode.Parse(Encoding.UTF8.GetString(Base64Url.DecodeFromChars(parts[0]))) as JsonObject; }
         catch (Exception e) when (e is JsonException or FormatException) { return null; }
     }
 
@@ -98,7 +90,7 @@ public sealed class Auth(Func<string, string?> getEnv, Func<HttpClient> http)
 
     public (string Url, Pending Pending) StartLogin(string redirectUri, string to)
     {
-        var pending = new Pending(B64Url(RandomNumberGenerator.GetBytes(24)), B64Url(RandomNumberGenerator.GetBytes(48)), B64Url(RandomNumberGenerator.GetBytes(24)), to);
+        var pending = new Pending(Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(24)), Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(48)), Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(24)), to);
         var q = new[]
         {
             ("client_id", Env("ENTRA_CLIENT_ID") ?? ""),
@@ -108,7 +100,7 @@ public sealed class Auth(Func<string, string?> getEnv, Func<HttpClient> http)
             ("scope", "openid profile email"),
             ("state", pending.State),
             ("nonce", pending.Nonce),
-            ("code_challenge", B64Url(SHA256.HashData(Encoding.UTF8.GetBytes(pending.Verifier)))),
+            ("code_challenge", Base64Url.EncodeToString(SHA256.HashData(Encoding.UTF8.GetBytes(pending.Verifier)))),
             ("code_challenge_method", "S256"),
         };
         return ($"{Base()}/authorize?{FormEncode(q)}", pending);
@@ -143,7 +135,7 @@ public sealed class Auth(Func<string, string?> getEnv, Func<HttpClient> http)
     {
         var parts = jwt.Split('.');
         if (parts.Length < 2 || parts[1] == "") throw new FormatException("id_token の形が違う");
-        return JsonNode.Parse(Encoding.UTF8.GetString(FromB64Url(parts[1]))) as JsonObject ?? throw new FormatException("id_token の形が違う");
+        return JsonNode.Parse(Encoding.UTF8.GetString(Base64Url.DecodeFromChars(parts[1]))) as JsonObject ?? throw new FormatException("id_token の形が違う");
     }
 
     /// <summary>id_token の中身を確かめて、通してよい人なら SessionUser を返す</summary>

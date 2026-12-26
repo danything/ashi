@@ -12,7 +12,7 @@ WORKDIR /src/client
 COPY src/Ashi/client/ ./
 RUN bun install --frozen-lockfile && bun lint && bun fmt --check && bun check && bun test && bun run bundle
 # renovate: datasource=github-releases depName=danything/sutto
-ARG SUTTO_VERSION=v1.3.1
+ARG SUTTO_VERSION=v1.4.0
 ADD --chmod=644 https://github.com/danything/sutto/releases/download/${SUTTO_VERSION}/sutto.js /src/wwwroot/
 
 FROM ${SDK_IMAGE} AS test

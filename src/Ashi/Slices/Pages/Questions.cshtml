@@ -86,7 +86,7 @@ else
 				<ul class="rows">
 @foreach (var s in c.Parked)
 {
-					<li>
+					<li id="parked-@(s.Q.Id)">
 						<span class="grow small">
 							@s.Q.Text
 							<span class="tiny muted meta">@Fmt.Track(s.Q.Track)・探した場所: @(s.Q.SearchedWhere is { Count: > 0 } w ? string.Join("、", w) : "記録なし")</span>

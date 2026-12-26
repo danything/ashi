@@ -95,7 +95,7 @@ else
 	<ul class="rows">
 @foreach (var s in d.Sources)
 {
-		<li>
+		<li id="source-@(s.Id)">
 			<span class="grow small">
 @if (s.Url is { Length: > 0 } url)
 {

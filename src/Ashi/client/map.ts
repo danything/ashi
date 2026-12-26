@@ -4,6 +4,7 @@
 import ForceGraph3D from "3d-force-graph";
 
 import { esc, TRACK_LABEL, when } from "./format.ts";
+import { onMove, onPage } from "./page.ts";
 
 interface MapNode {
   id: string;
@@ -164,7 +165,12 @@ function saveZoom(pos: Vec, target: Vec, nodes: number) {
   }
 }
 
+/** 今の図。1 つだけ持つ */
+let live: { move: () => void; end: () => void } | undefined;
+
 function start(root: HTMLElement) {
+  live?.end();
+  live = undefined;
   const q = <T extends Element>(sel: string) => root.querySelector<T>(sel);
   const el = q<HTMLDivElement>("[data-canvas]");
   const playButton = q<HTMLButtonElement>("[data-play]");
@@ -309,13 +315,16 @@ function start(root: HTMLElement) {
     );
   });
 
-  new ResizeObserver(() =>
+  const size = new ResizeObserver(() =>
     graph.width(el.clientWidth).height(el.clientHeight),
-  ).observe(el);
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  );
+  size.observe(el);
+  const dark = matchMedia("(prefers-color-scheme: dark)");
+  const repaint = () => {
     colors = palette();
     graph.backgroundColor(colors.bg).refresh();
-  });
+  };
+  dark.addEventListener("change", repaint);
 
   // 目盛り・表示の切り替えで描き直す
   range.addEventListener("input", () => {
@@ -360,7 +369,24 @@ function start(root: HTMLElement) {
     }
     setPlaying(!playing);
   });
+
+  live = {
+    // ほかの画面にいる間は描かない。戻る・進むで戻ったら続ける
+    move: () => {
+      if (root.isConnected) graph.resumeAnimation();
+      else {
+        setPlaying(false);
+        graph.pauseAnimation();
+      }
+    },
+    end: () => {
+      setPlaying(false);
+      size.disconnect();
+      dark.removeEventListener("change", repaint);
+      graph._destructor();
+    },
+  };
 }
 
-const root = document.querySelector<HTMLElement>("[data-map]");
-if (root) start(root);
+onPage("[data-map]", start);
+onMove(() => live?.move());

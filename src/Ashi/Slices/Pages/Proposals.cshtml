@@ -18,7 +18,7 @@
 @foreach (var r in Model.Open)
 {
     var p = r.P;
-			<article class="item prop">
+			<article class="item prop" id="proposal-@(p.Id)">
 				<div class="cluster">
 					<strong class="grow">@p.Title</strong>
 @if (p.Count > 1)
@@ -70,7 +70,7 @@
 @foreach (var r in Model.Done)
 {
     var p = r.P;
-				<li>
+				<li id="proposal-@(p.Id)">
 					<span class="tag@(p.Status == "dismissed" ? "" : " ok")">@(Status.GetValueOrDefault(p.Status) ?? p.Status)</span>
 					<span class="grow small">
 @if (p.IssueUrl is { Length: > 0 } issue)

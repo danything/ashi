@@ -11,7 +11,7 @@
     var user = c.User;
 }
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-sutto-transition>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -20,10 +20,10 @@
 		<script type="module" src="@Assets.Url("/app.js")"></script>
 @if (Model.MapScript)
 {
-		<script type="module" src="@Assets.Url("/map.js")"></script>
+		<script type="module" src="@Assets.Url("/map.js")" data-sutto="map"></script>
 }
-		@* 指を乗せたら先に読んでおく (SvelteKit の data-sveltekit-preload-data="hover" の代わり)。ログインの入口と X をつなぐ道は読んだだけで動くので外す *@
-		<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/auth/*","/x/login","/x/callback","/logout"]}},{"not":{"selector_matches":"[target=_blank],[download]"}}]},"eagerness":"moderate"}]}</script>
+		@* ページの移動とフォームの送信で、読み込み表示を出さずに変わる所だけを入れ替える (先読みもする)。ログインの入口と X をつなぐ道は読んだだけで動くので、data-no-sutto で外す *@
+		<script type="module" src="@Assets.Url("/sutto.js")"></script>
 		<title>@Model.Title</title>
 	</head>
 	<body data-page="@Model.Page">
@@ -58,7 +58,7 @@ else
 						</li>
 }
 					</ul>
-					<form method="POST" action="/logout" class="logout">
+					<form method="POST" action="/logout" data-no-sutto class="logout">
 						<button type="submit" class="ghost small" title="@user.Name をログアウト" aria-label="ログアウト">@Icon("log-out", 1)</button>
 					</form>
 				</nav>
@@ -97,7 +97,7 @@ else
 					@Icon("more")
 					<span>その他@(Count(c.Badge("/proposals")))@TabMark(c.InMore)</span>
 				</button>
-				<form method="POST" action="/logout" class="wide">
+				<form method="POST" action="/logout" data-no-sutto class="wide">
 					<button type="submit" class="tab plain" title="@user.Name をログアウト">
 						@Icon("log-out")
 						<span>ログアウト</span>
@@ -114,7 +114,7 @@ else
 }
 				</a>
 }
-				<form method="POST" action="/logout">
+				<form method="POST" action="/logout" data-no-sutto>
 					<button type="submit" class="menu-item plain">@Icon("log-out", 1)@user.Name をログアウト</button>
 				</form>
 			</div>

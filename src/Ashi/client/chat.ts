@@ -60,8 +60,11 @@ export function startChat(root: HTMLElement): void {
    * ページの一番下まで送る。入力欄は下に貼り付いているので、最後の発言の位置に合わせると入力欄に
    * 隠れる。ページの端まで送れば、入力欄は流れの中の元の位置 (発言の下) に戻り、何も隠れない
    */
-  const toEnd = (behavior: ScrollBehavior = "smooth") =>
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+  const toEnd = (behavior: ScrollBehavior = "smooth") => {
+    // 返事を待つ間に、ほかの画面へ移っていることがある
+    if (root.isConnected)
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+  };
 
   /**
    * 最後の自分の発言の一番上を、ヘッダーのすぐ下に合わせる (その下に返事が続く)。
@@ -72,7 +75,7 @@ export function startChat(root: HTMLElement): void {
     const mine = log.querySelectorAll<HTMLElement>(".me[data-msg]");
     const all = log.querySelectorAll<HTMLElement>("[data-msg]");
     const last = mine[mine.length - 1] ?? all[all.length - 1];
-    if (!last) return;
+    if (!last || !root.isConnected) return;
     const header =
       document.querySelector<HTMLElement>(".site-header")?.offsetHeight ?? 0;
     window.scrollTo({
@@ -176,6 +179,7 @@ export function startChat(root: HTMLElement): void {
   // 返事が保存されるまで数秒おきに読み直す。保存されたら対話を読み直した分で置き換える
   if (waiting) {
     const timer = setInterval(async () => {
+      if (!root.isConnected) return;
       try {
         const res = await fetch(location.pathname, {
           headers: { accept: "text/html" },

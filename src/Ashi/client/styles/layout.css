@@ -16,19 +16,11 @@
 }
 
 /*
- * ページをまたぐ動き(View Transitions)。中身は透明度で入れ替え、ヘッダーと下のタブは動かさない。
+ * ページをまたぐ動き(View Transitions。sutto が `<html data-sutto-transition>` を見て動かす)。中身は透明度で入れ替え、ヘッダーと下のタブは動かさない。
  * いまいる画面の下線は中身と一緒に透明度で入れ替える(名前を付けて滑らせると、項目ごとに幅が違うので
  * UA の動きが width も動かし、透明度と transform だけの決まりから外れる)。動きを減らす設定と、ソフトウェアで描いている端末
- * (<html data-lite>。app.ts が移る前に止める)では動かさない
+ * (<html data-lite>。app.ts が印を外す)では動かさない
  */
-@view-transition {
-  navigation: auto;
-}
-@media (prefers-reduced-motion: reduce) {
-  @view-transition {
-    navigation: none;
-  }
-}
 ::view-transition-group(*) {
   animation-duration: var(--dp-duration-move);
   animation-timing-function: var(--dp-ease-spring);

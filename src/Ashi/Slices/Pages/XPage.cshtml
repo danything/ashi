@@ -37,16 +37,16 @@
 							<p class="small muted">@Fmt.When(account.ConnectedAt) につないだ ・ メンションを最後に読んだ: @(account.LastMentionsAt is { Length: > 0 } lm ? Fmt.When(lm) : "まだ")</p>
 						</div>
 						<div class="cluster actions">
-							<!-- 書くのに数十秒かかる。押したら app.ts が回るものを出す -->
-							<form method="POST" action="?/postNow" data-busy="posting-hint">
+							<!-- 書くのに数十秒かかる。送っている間は、base.css が回るものと .busy-hint を出す -->
+							<form method="POST" action="?/postNow" data-busy>
 								<button type="submit" class="small">いま 1 件投稿させる</button>
 							</form>
-							<a class="button outline small" href="/x/login">つなぎ直す</a>
+							<a class="button outline small" href="/x/login" data-no-sutto>つなぎ直す</a>
 							<form method="POST" action="?/disconnect">
 								<button type="submit" class="ghost small">切る</button>
 							</form>
 						</div>
-						<p class="tiny muted" id="posting-hint" hidden>Ashi が書いている(数十秒かかる)</p>
+						<p class="tiny muted busy-hint">Ashi が書いている(数十秒かかる)</p>
 @if (form.Str("message") is { Length: > 0 } message)
 {
 						<p class="note err small">@message</p>
@@ -65,7 +65,7 @@ else
 					<p class="small">
 						X に <strong>Ashi のアカウント</strong>でログインした状態で押す(持ち主のアカウントでつながないこと)。 X の開発者ポータルで、アプリのコールバック URL に <code>https://as.doany.io/x/callback</code> を足しておく。
 					</p>
-					<a class="button small" href="/x/login">@Icon("link", 1)Ashi のアカウントをつなぐ</a>
+					<a class="button small" href="/x/login" data-no-sutto>@Icon("link", 1)Ashi のアカウントをつなぐ</a>
 }
 				</section>
 

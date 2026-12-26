@@ -518,19 +518,19 @@ a.button {
   --dp-btn-solid-hover: var(--dp-btn-tonal-hover);
   --dp-btn-lift: none;
 }
-/* 送信中のボタン。幅を動かさず、中身を隠して回るものを重ねる(Pico は文字の前に足すので横に伸びる) */
-button[aria-busy="true"] {
+/* 時間のかかるフォーム (form[data-busy]) の、送信中のボタン。aria-busy は sutto が付ける。幅を動かさず、中身を隠して回るものを重ねる(Pico は文字の前に足すので横に伸びる) */
+form[data-busy][aria-busy="true"] button {
   position: relative;
   color: transparent;
   opacity: 1;
 }
-button[aria-busy="true"]::before {
+form[data-busy][aria-busy="true"] button::before {
   display: none;
 }
-button[aria-busy="true"] > * {
+form[data-busy][aria-busy="true"] button > * {
   visibility: hidden;
 }
-button[aria-busy="true"]::after {
+form[data-busy][aria-busy="true"] button::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -538,6 +538,12 @@ button[aria-busy="true"]::after {
   width: 1.25em;
   height: 1.25em;
   background: var(--pico-icon-loading) center / 1.25em auto no-repeat;
+}
+.busy-hint {
+  display: none;
+}
+:has(> * > form[data-busy][aria-busy="true"]) > .busy-hint {
+  display: block;
 }
 
 /* ---- 入力欄。線も凹みも付けず、平らな面だけで示す。打っている間は外側の 2px の主の色の線 ---- */

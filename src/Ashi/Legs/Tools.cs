@@ -20,6 +20,8 @@ public sealed record GetDeps
     /// <summary>fetch。転送は自分で追うので、自動で追わない handler を渡す</summary>
     public HttpMessageHandler? Handler { get; init; }
     public Resolve? Resolve { get; init; }
+    /// <summary>公開の DNS で名前を引く (持ち主の足跡の巡回だけが使う。<see cref="Tools.PublicDns"/>)</summary>
+    public Resolve? PublicResolve { get; init; }
 
     public bool Equals(GetDeps? other) => ReferenceEquals(this, other);
     public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
@@ -226,10 +228,13 @@ public static partial class Tools
         UseCookies = false,
     };
 
-    private static async ValueTask<Stream> ConnectPublic(SocketsHttpConnectionContext context, CancellationToken ct)
+    private static ValueTask<Stream> ConnectPublic(SocketsHttpConnectionContext context, CancellationToken ct) =>
+        ConnectChecked(context, async host => await Dns.GetHostAddressesAsync(host, ct), ct);
+
+    private static async ValueTask<Stream> ConnectChecked(SocketsHttpConnectionContext context, Func<string, Task<IPAddress[]>> resolve, CancellationToken ct)
     {
         var host = context.DnsEndPoint.Host;
-        var addrs = IPAddress.TryParse(host, out var literal) ? [literal] : await Dns.GetHostAddressesAsync(host, ct);
+        var addrs = IPAddress.TryParse(host, out var literal) ? [literal] : await resolve(host);
         if (addrs.Length == 0 || addrs.Any(IsPrivateAddress))
             throw new PrivateNetworkException($"手元のネットワークは読まない: {host}");
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
@@ -242,6 +247,58 @@ public static partial class Tools
         {
             socket.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>公開の DNS (Cloudflare の DNS over HTTPS) で A を引く。宛先は IP で書き、手元の DNS を通さない</summary>
+    public static async Task<IReadOnlyList<string>> PublicDns(string host, Config cfg, GetDeps? deps = null, CancellationToken ct = default)
+    {
+        var r = await SafeGet(
+            $"https://1.1.1.1/dns-query?name={Js.EncodeURIComponent(host)}&type=A",
+            cfg,
+            deps,
+            new Dictionary<string, string> { ["accept"] = "application/dns-json" },
+            ct: ct);
+        if (r.Status != 200) throw new InvalidOperationException($"公開の DNS が {r.Status} を返した");
+        // type 1 が A。途中の CNAME (5) は飛ばす
+        return Js.Arr(Js.Get(Json.TryParse(r.Body), "Answer"))
+            .Where(a => Js.Get(a, "type") is JsonValue t && t.TryGetValue<int>(out var n) && n == 1)
+            .Select(a => Js.Str(Js.Get(a, "data")))
+            .OfType<string>()
+            .ToList();
+    }
+
+    /// <summary>
+    /// 人が設定に書いた足跡を読む。家の中の DNS は持ち主の公開サイトを家の中のアドレスに引くので、そのままだと
+    /// ガードレールが止める。止まったときだけ、足跡に書かれたホストに限って公開の DNS で引き直し、公開のアドレスへ
+    /// 行く。引き直した答えにも、つなぐ直前にも、同じ確かめ (IsPrivateAddress) を掛ける。頭が選んだ URL には使わない
+    /// </summary>
+    public static async Task<GetResult> FeedGet(string raw, Config cfg, GetDeps? deps = null, CancellationToken ct = default)
+    {
+        deps ??= new GetDeps();
+        try
+        {
+            return await SafeGet(raw, cfg, deps, ct: ct);
+        }
+        catch (PrivateNetworkException)
+        {
+            var feedHost = Js.Hostname(TrustedUrl(raw));
+            // IP で書かれた宛先は引き直しようが無い
+            if (Js.IsIP(feedHost.TrimStart('[').TrimEnd(']')) != 0) throw;
+            var addrs = await (deps.PublicResolve ?? (h => PublicDns(h, cfg, deps, ct)))(feedHost);
+            Task<IReadOnlyList<string>> Lookup(string h) => h == feedHost ? Task.FromResult(addrs) : (deps.Resolve ?? ResolveAll)(h);
+            using var handler = new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                AutomaticDecompression = DecompressionMethods.All,
+                UseCookies = false,
+                UseProxy = false,
+                ConnectCallback = (context, token) => ConnectChecked(
+                    context,
+                    async h => [.. (await Lookup(h)).Select(IPAddress.Parse)],
+                    token),
+            };
+            return await SafeGet(raw, cfg, deps with { Handler = deps.Handler ?? handler, Resolve = Lookup }, ct: ct);
         }
     }
 
@@ -353,6 +410,10 @@ public static partial class Tools
 
     private static string Text(GetResult r) => r.Type.Contains("html", StringComparison.Ordinal) ? HtmlToText(r.Body) : r.Body;
 
+    /// <summary>GitHub のコード検索の API は、トークンが無いといつも 401。鍵無しで読める道を示す</summary>
+    private const string CodeSearchHint =
+        "(GitHub のコード検索はトークンが要るので使えない。リポジトリが分かっていれば https://api.github.com/repos/<owner>/<repo>/contents/<フォルダ> で一覧を、https://raw.githubusercontent.com/<owner>/<repo>/HEAD/<パス> で中身を読む。分からなければ https://api.github.com/search/repositories?q=<語> か search/issues?q=<語>、web 検索で探す。鍵無しは 1 時間 60 回・検索は 1 分 10 回まで。blocked には書かない)";
+
     public static Tool FetchUrlTool(Config cfg, GetDeps? deps = null, FetchWatch? watch = null) => new()
     {
         Name = "fetch_url",
@@ -382,6 +443,7 @@ public static partial class Tools
             if (r.Status is 401 or 403)
             {
                 watch?.Denied?.Invoke(host, r.Status);
+                if (host == "api.github.com" && Js.Pathname(r.Url) == "/search/code") return $"{r.Status} {href}\n\n{CodeSearchHint}";
                 return $"{r.Status} {href}\n\n({host} に締め出された。論文なら find_papers で公開版を探して read_paper で読む。それ以外のページは archived_copy で Wayback の写しを探す)\n\n{Js.Slice(r.Body != "" ? Text(r) : "", 0, 2000)}";
             }
             if (r.Status >= 400) watch?.Blocked(host, r.Status);

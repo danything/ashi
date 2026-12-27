@@ -78,6 +78,20 @@ public sealed partial class ToolsTests
         Assert.Contains("手元", e.Message);
     }
 
+    [TestMethod(DisplayName = "fetch_url: GitHub のコード検索の 401 は、弾かれたことに積まず、鍵無しで読める道を示す")]
+    public async Task CodeSearchNeedsToken()
+    {
+        var (_, deps) = Net.Prefix(("https://api.github.com/", () => Res.Text("""{"message":"Requires authentication"}""", "application/json", 401)));
+        var blocked = 0;
+        var watch = new FetchWatch { Blocked = (_, _) => blocked++, Ok = _ => { } };
+        var tool = Tools.FetchUrlTool(Net.Cfg(1000), deps, watch);
+        var search = await tool.Call(new JsonObject { ["url"] = "https://api.github.com/search/code?q=x" });
+        Assert.StartsWith("401 https://api.github.com/search/code?q=x", search);
+        Assert.Contains("raw.githubusercontent.com", search);
+        Assert.DoesNotContain("raw.githubusercontent.com", await tool.Call(new JsonObject { ["url"] = "https://api.github.com/user" }));
+        Assert.AreEqual(0, blocked);
+    }
+
     [TestMethod(DisplayName = "fetch_url: PDF の文字を読む (.NET で足した。unpdf の代わりの PdfPig)")]
     public async Task FetchUrlPdf()
     {

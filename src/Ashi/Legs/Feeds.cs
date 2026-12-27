@@ -171,7 +171,7 @@ public static partial class Feeds
         {
             case "rss":
                 {
-                    var r = await Tools.SafeGet(feed.Target, cfg, deps, ct: ct);
+                    var r = await Tools.FeedGet(feed.Target, cfg, deps, ct);
                     if (r.Status != 200) throw new InvalidOperationException($"{r.Status} {Js.Href(r.Url)}");
                     return ParseFeed(r.Body);
                 }

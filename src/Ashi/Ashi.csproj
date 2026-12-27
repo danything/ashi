@@ -32,8 +32,8 @@
     <None Remove="client/**" />
   </ItemGroup>
   <!-- wwwroot の app.js・map.js・app.css は client/ から bun で作る (Bun は組むときだけ)。無いまま組むと画面が壊れるので止める -->
-  <Target Name="RequireClientBundle" BeforeTargets="BeforeBuild" Condition="!Exists('wwwroot/app.js') Or !Exists('wwwroot/map.js') Or !Exists('wwwroot/app.css') Or !Exists('wwwroot/sutto.js')">
-    <Error Text="wwwroot の app.js・map.js・app.css・sutto.js がありません。src/Ashi/client で bun run bundle を実行し、sutto.js は Dockerfile の ADD の URL から置いてください" />
+  <Target Name="RequireClientBundle" BeforeTargets="BeforeBuild" Condition="!Exists('wwwroot/app.js') Or !Exists('wwwroot/map.js') Or !Exists('wwwroot/app.css') Or !Exists('wwwroot/htmx.js')">
+    <Error Text="wwwroot の app.js・map.js・app.css・htmx.js がありません。src/Ashi/client で bun run bundle を実行し、htmx.js は Dockerfile と同じく htmx.org の 3 つのファイルをつないで置いてください" />
   </Target>
   <ItemGroup>
     <InternalsVisibleTo Include="Ashi.Tests" />

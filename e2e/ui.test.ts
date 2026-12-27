@@ -164,6 +164,42 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("画面", () => {
     expect(await encoding("same-site")).toBeNull();
   });
 
+  test("画面の入れ替えで済まないときは、ブラウザで開き直させる", async () => {
+    const version = (await html("/notes")).match(/"HX-Version":"(\w+)"/)?.[1];
+    expect(version).toBeTruthy();
+    const swap = (v: string, cookie: boolean, method = "GET") =>
+      fetch(`${app.url}/notes?q=E2E`, {
+        method,
+        redirect: "manual",
+        headers: {
+          accept: "text/html",
+          "hx-request": "true",
+          "hx-version": v,
+          ...(method === "POST"
+            ? { origin: `https://${new URL(app.url).host}` }
+            : {}),
+          ...(cookie ? { cookie: sessionCookie() } : {}),
+        },
+      });
+    const same = await swap(version ?? "", true);
+    expect(same.headers.get("hx-redirect")).toBeNull();
+    expect(await same.text()).toContain("ノートの題E2E");
+    // 開いたままの画面の JS が古い・ログインが切れた
+    for (const r of [
+      await swap("old", true),
+      await swap(version ?? "", false),
+    ]) {
+      expect(r.status).toBe(200);
+      expect(r.headers.get("set-cookie")).toBeNull();
+      expect(r.headers.get("cache-control")).toContain("no-store");
+      expect(r.headers.get("hx-redirect")).toBe(
+        `https://${new URL(app.url).host}/notes?q=E2E`,
+      );
+    }
+    const post = await swap(version ?? "", false, "POST");
+    expect(post.headers.get("hx-refresh")).toBe("true");
+  });
+
   describe("開く", () => {
     test("ログインの画面 (Cookie 無し)", async () => {
       const r = await get("/login", false);

@@ -10,7 +10,7 @@ public static class AuthEndpoints
         app.MapGet("/auth/login", (HttpContext ctx) =>
         {
             if (!auth.Configured()) return Error(503, "Entra ID のログインが設定されていません");
-            // 裏の読み込みと先読みでは始めない (使わない Cookie が残る)。sutto は 401 を見て、普通の移動で開き直す
+            // 裏の読み込みと先読みでは始めない (使わない Cookie が残る)。画面の入れ替え (htmx) は App.cs の門がブラウザで開き直させる
             if (!Opening(ctx.Request)) return Error(401, "login required");
             var (url, pending) = auth.StartLogin($"{Origin(ctx)}/auth/callback", Auth.SafeTo(First(ctx, "to")));
             ctx.Response.Cookies.Append(Auth.LoginCookie(pending.State), auth.Seal(auth.PendingNode(pending)), new CookieOptions

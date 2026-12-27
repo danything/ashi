@@ -38,10 +38,10 @@
 						</div>
 						<div class="cluster actions">
 							<!-- 書くのに数十秒かかる。送っている間は、base.css が回るものと .busy-hint を出す -->
-							<form method="POST" action="?/postNow" data-busy>
+							<form method="POST" action="?/postNow" data-busy hx-boost="false">
 								<button type="submit" class="small">いま 1 件投稿させる</button>
 							</form>
-							<a class="button outline small" href="/x/login" data-no-sutto>つなぎ直す</a>
+							<a class="button outline small" href="/x/login" hx-boost="false">つなぎ直す</a>
 							<form method="POST" action="?/disconnect">
 								<button type="submit" class="ghost small">切る</button>
 							</form>
@@ -65,7 +65,7 @@ else
 					<p class="small">
 						X に <strong>Ashi のアカウント</strong>でログインした状態で押す(持ち主のアカウントでつながないこと)。 X の開発者ポータルで、アプリのコールバック URL に <code>https://as.doany.io/x/callback</code> を足しておく。
 					</p>
-					<a class="button small" href="/x/login" data-no-sutto>@Icon("link", 1)Ashi のアカウントをつなぐ</a>
+					<a class="button small" href="/x/login" hx-boost="false">@Icon("link", 1)Ashi のアカウントをつなぐ</a>
 }
 				</section>
 
@@ -127,7 +127,7 @@ else
     {
 				<p class="note err small">@form.Str("cleanupMessage")</p>
     }
-				<form method="POST" action="?/cleanup" enctype="multipart/form-data" class="cluster">
+				<form method="POST" action="?/cleanup" enctype="multipart/form-data" hx-boost="false" class="cluster">
 					<input type="file" name="archive" accept=".js" required class="file" />
 					<button type="submit" class="outline small">消し始める</button>
 				</form>

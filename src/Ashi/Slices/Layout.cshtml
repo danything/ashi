@@ -11,24 +11,29 @@
     var user = c.User;
 }
 <!doctype html>
-<html lang="ja" data-sutto-transition>
+<html lang="ja">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="stylesheet" href="@Assets.Url("/app.css")" />
+		@* ページの移動とフォームの送信で、読み込み表示を出さずに中身を入れ替える。ログインの入口・X をつなぐ道・ログアウト・JS で送るフォーム・時間のかかるフォームは hx-boost="false" で外す *@
+		<meta name="htmx-config" content='{"extensions":"hx-head,preload","transitions":true}' />
+		<script src="@Assets.Url("/htmx.js")" defer></script>
 		<script type="module" src="@Assets.Url("/app.js")"></script>
 @if (Model.MapScript)
 {
-		<script type="module" src="@Assets.Url("/map.js")" data-sutto="map"></script>
+		<script type="module" src="@Assets.Url("/map.js")"></script>
 }
-		@* ページの移動とフォームの送信で、読み込み表示を出さずに変わる所だけを入れ替える (先読みもする)。ログインの入口と X をつなぐ道は読んだだけで動くので、data-no-sutto で外す *@
-		<script type="module" src="@Assets.Url("/sutto.js")"></script>
 		<title>@Model.Title</title>
 	</head>
-	<body data-page="@Model.Page">
-		@* app.html と同じく包む (Pico の body > main の余白が当たらないように) *@
-		<div style="display: contents">
+	@* .ahead は見えたら先に読む (base.css)。続けて押したら最後のものへ移る (replace は前の画面に戻ることがある。htmx #4248) *@
+	<body hx-boost:inherited="swap:innerMorph" hx-sync:inherited="body:queue last" hx-disable:inherited="findAll button" hx-indicator:inherited="body"
+	      hx-preload:inherited="animationstart timeout:60s, mouseenter, touchstart, focus" hx-config:inherited='{"headers":{"HX-Version":"@Assets.Version"}}'>
+		@* 移った先の題を読み上げに伝える *@
+		<p class="page-title" role="status">@Model.Title</p>
+		@* app.html と同じく包む (Pico の body > main の余白が当たらないように)。data-page は入れ替わる所に書く (body の属性は入れ替わらない) *@
+		<div style="display: contents" data-page="@Model.Page">
 @if (user is null)
 {
 @await RenderBodyAsync()
@@ -40,12 +45,12 @@ else
 			<!-- 広い形 (1000px から) のヘッダー。操作の層: 上端では平らで、巻くと面と影が出る -->
 			<header class="site-header">
 				<nav class="bar" aria-label="画面">
-					<a class="logo" href="/">@(Logo)Ashi</a>
+					<a class="logo ahead" href="/">@(Logo)Ashi</a>
 					<ul class="links">
 @foreach (var (href, label, icon, _) in Chrome.Nav)
 {
 						<li>
-							<a aria-current="@c.Here(href)" href="@href">@Icon(icon, 1)@label
+							<a class="ahead" aria-current="@c.Here(href)" href="@href">@Icon(icon, 1)@label
 @if (c.Badge(href) > 0)
 {
 								<span class="count">@c.Badge(href)</span>
@@ -58,7 +63,7 @@ else
 						</li>
 }
 					</ul>
-					<form method="POST" action="/logout" data-no-sutto class="logout">
+					<form method="POST" action="/logout" hx-boost="false" class="logout">
 						<button type="submit" class="ghost small" title="@user.Name をログアウト" aria-label="ログアウト">@Icon("log-out", 1)</button>
 					</form>
 				</nav>
@@ -88,7 +93,7 @@ else
 @for (var i = 0; i < Chrome.Nav.Length; i++)
 {
     var (href, label, icon, _) = Chrome.Nav[i];
-				<a class="tab@(i >= Chrome.Tabs ? " wide" : "")" aria-current="@c.Here(href)" href="@href">
+				<a class="ahead tab@(i >= Chrome.Tabs ? " wide" : "")" aria-current="@c.Here(href)" href="@href">
 					@Icon(icon)
 					<span>@label@Count(c.Badge(href))@TabMark(c.Here(href) is not null)</span>
 				</a>
@@ -97,7 +102,7 @@ else
 					@Icon("more")
 					<span>その他@(Count(c.Badge("/proposals")))@TabMark(c.InMore)</span>
 				</button>
-				<form method="POST" action="/logout" data-no-sutto class="wide">
+				<form method="POST" action="/logout" hx-boost="false" class="wide">
 					<button type="submit" class="tab plain" title="@user.Name をログアウト">
 						@Icon("log-out")
 						<span>ログアウト</span>
@@ -114,7 +119,7 @@ else
 }
 				</a>
 }
-				<form method="POST" action="/logout" data-no-sutto>
+				<form method="POST" action="/logout" hx-boost="false">
 					<button type="submit" class="menu-item plain">@Icon("log-out", 1)@user.Name をログアウト</button>
 				</form>
 			</div>

@@ -77,7 +77,7 @@ else if (d.Pending is null)
 		</div>
 	</template>
 
-	<form class="composer float" method="POST" action="/api/chat" data-composer>
+	<form class="composer float" method="POST" action="/api/chat" data-composer hx-boost="false">
 		<p class="note err small" data-problem hidden></p>
 		<p class="unsaid tiny muted" data-unsaid @(d.Unsaid.Count == 0 ? new HtmlString("hidden") : HtmlString.Empty)>
 @if (d.Unsaid.Count > 0)

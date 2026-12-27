@@ -55,10 +55,10 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("E2E", () => {
       expect(await r.text()).toBe("ok");
     });
 
-    test("画面はログインへ回す (戻り先を付けて)", async () => {
+    test("画面はそのまま Entra への入口へ回す (戻り先を付けて)", async () => {
       const r = await get("/notes?q=1", { headers: { accept: "text/html" } });
       expect(r.status).toBe(302);
-      expect(r.headers.get("location")).toBe("/login?to=%2Fnotes%3Fq%3D1");
+      expect(r.headers.get("location")).toBe("/auth/login?to=%2Fnotes%3Fq%3D1");
     });
 
     test("署名の合う Cookie なら通す (no-store を付けて)", async () => {
@@ -199,7 +199,7 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("E2E", () => {
       expect(q.get("code_challenge_method")).toBe("S256");
       nonce = q.get("nonce")!;
       const login = r.headers.get("set-cookie")!;
-      expect(login).toContain("ashi_login=");
+      expect(login).toContain(`ashi_login_${q.get("state")}=`);
       expect(login.toLowerCase()).toContain("path=/auth");
       expect(login.toLowerCase()).toContain("httponly");
 
@@ -209,6 +209,8 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("E2E", () => {
       expect(back.status).toBe(303);
       expect(back.headers.get("location")).toBe("/notes");
       const cookies = back.headers.getSetCookie().join("\n");
+      // 済んだログインの途中の Cookie は消す
+      expect(cookies).toContain(`ashi_login_${q.get("state")}=;`);
       expect(cookies).toContain("ashi_session=");
       const token = stub.calls.find((c) => c.path === "/entra/token")!;
       const form = new URLSearchParams(token.body);
@@ -233,6 +235,87 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("E2E", () => {
       expect(back.headers.getSetCookie().join("\n")).not.toContain(
         "ashi_session=",
       );
+    });
+
+    test("複数のタブで同時に始めても、どれも自分の戻り先へ入れる", async () => {
+      const tabs = [];
+      for (const to of ["/notes", "/map"]) {
+        const r = await get(`/auth/login?to=${to}`);
+        const q = new URL(r.headers.get("location")!).searchParams;
+        tabs.push({
+          to,
+          state: q.get("state"),
+          nonce: q.get("nonce")!,
+          cookie: r.headers.get("set-cookie")!.split(";")[0],
+        });
+      }
+      const cookie = tabs.map((t) => t.cookie).join("; ");
+      for (const t of tabs) {
+        nonce = t.nonce;
+        const back = await get(`/auth/callback?code=c&state=${t.state}`, {
+          headers: { cookie },
+        });
+        expect(back.status).toBe(303);
+        expect(back.headers.get("location")).toBe(t.to);
+      }
+    });
+
+    test("外の URL へは戻さない", async () => {
+      for (const to of ["https://evil.example/", "//evil.example/"]) {
+        const r = await get(`/auth/login?to=${encodeURIComponent(to)}`);
+        const q = new URL(r.headers.get("location")!).searchParams;
+        nonce = q.get("nonce")!;
+        const back = await get(
+          `/auth/callback?code=c&state=${q.get("state")}`,
+          { headers: { cookie: r.headers.get("set-cookie")!.split(";")[0]! } },
+        );
+        expect(back.status).toBe(303);
+        expect(back.headers.get("location")).toBe("/");
+      }
+    });
+
+    test("裏の読み込みと先読みではログインを始めない", async () => {
+      for (const headers of [
+        { "sec-fetch-mode": "cors" },
+        { "sec-fetch-mode": "navigate", "sec-purpose": "prefetch;prerender" },
+      ] as Record<string, string>[]) {
+        const r = await get("/auth/login?to=/notes", { headers });
+        expect(r.status).toBe(401);
+        expect(r.headers.getSetCookie()).toEqual([]);
+      }
+      const open = await get("/auth/login", {
+        headers: { "sec-fetch-mode": "navigate" },
+      });
+      expect(open.status).toBe(303);
+    });
+
+    test("断られたらエラーの画面で止まる (自動で入り直さない)", async () => {
+      const r = await get(
+        "/auth/callback?error=access_denied&error_description=no&state=zzz",
+        { headers: { accept: "text/html" } },
+      );
+      expect(r.status).toBe(400);
+      expect(r.headers.get("location")).toBeNull();
+      const body = await r.text();
+      expect(body).toContain("認可が中断されました");
+      expect(body).toContain('href="/login"');
+      expect(body).not.toContain("http-equiv");
+    });
+
+    test("ログアウトの後はログインの画面で止まる", async () => {
+      const r = await get("/logout", {
+        method: "POST",
+        headers: {
+          cookie: sessionCookie(),
+          origin: `https://${new URL(app.url).host}`,
+          "content-type": "application/x-www-form-urlencoded",
+        },
+      });
+      expect(r.status).toBe(303);
+      expect(r.headers.get("location")).toBe("/login");
+      const login = await get("/login", { headers: { accept: "text/html" } });
+      expect(login.status).toBe(200);
+      expect(await login.text()).toContain("Microsoft でログイン");
     });
 
     test("state が合わなければ 400", async () => {

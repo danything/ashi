@@ -94,7 +94,8 @@ public static partial class App
             await next();
         });
 
-        // ログイン無しで開けるのは、ログインの画面と Entra からの戻り、health だけ
+        // ログイン無しで開けるのは、ログインの画面と Entra からの戻り、health だけ。画面を開いた人は、そのまま Entra へ送る
+        // (/login の画面で止めるのは、ログアウトの後と、Entra が未設定のとき)
         app.Use(async (ctx, next) =>
         {
             var user = auth.ResolveSession(ctx.Request.Cookies[Auth.SessionCookie], Time.Now());
@@ -107,7 +108,7 @@ public static partial class App
                     await AuthEndpoints.Text(ctx, 401, "login required");
                     return;
                 }
-                ctx.Response.Redirect($"/login?to={Uri.EscapeDataString(ctx.Request.Path + ctx.Request.QueryString)}");
+                ctx.Response.Redirect($"{(auth.Configured() ? "/auth/login" : "/login")}?to={Uri.EscapeDataString(ctx.Request.Path + ctx.Request.QueryString)}");
                 return;
             }
             // 中身は持ち主の頭の中なので、どこにもキャッシュさせない

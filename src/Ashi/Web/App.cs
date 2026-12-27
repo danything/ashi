@@ -75,7 +75,7 @@ public static partial class App
         if (!auth.Configured()) Console.Error.WriteLine("ENTRA_* か SESSION_SECRET が空です。誰もログインできません");
 
         // 家の中と VPN からは Cloudflare を通らないので、ここで圧縮する。よそのサイトから始まった要求には圧縮しない (BREACH)
-        app.UseWhen(ctx => ctx.Request.Headers["Sec-Fetch-Site"] != "cross-site", b => b.UseResponseCompression());
+        app.UseWhen(ctx => ctx.Request.Headers["Sec-Fetch-Site"].ToString() is not ("cross-site" or "same-site"), b => b.UseResponseCompression());
         // 画面のファイル (CSS・JS・アイコン) は門の前で配る (ログインの画面にも要る)
         app.UseAssets();
 

@@ -161,6 +161,7 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("画面", () => {
       ).headers.get("content-encoding");
     expect(await encoding("same-origin")).toBe("gzip");
     expect(await encoding("cross-site")).toBeNull();
+    expect(await encoding("same-site")).toBeNull();
   });
 
   describe("開く", () => {

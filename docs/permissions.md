@@ -48,7 +48,7 @@ Ashi が自分で学ぶために要る権限と、弾かれたときの直し方
 | 401                | Claude API の鍵が通らない(`sk-ant-oat…` なら「サブスクのトークンが入っている」) | <https://platform.claude.com/settings/keys> で API キーを作り、`ANTHROPIC_API_KEY` に入れる                              |
 | 残高不足           | Claude API の残高が足りない                                                     | <https://platform.claude.com/settings/billing> でクレジットを足す。自動チャージも設定できる                              |
 | web 検索が使えない | Claude の web 検索が組織で許可されていない                                      | Console の組織の設定(Settings → Privacy)で web search を有効にする。使わせないなら設定の画面の JSON で `allowWeb: false` |
-| 403                | Claude API で権限が足りない                                                     | キーのワークスペースで設定のモデル(既定 `claude-opus-5-5`)が使えるか確かめる                                             |
+| 403                | Claude API で権限が足りない                                                     | キーのワークスペースで設定のモデル(既定 `claude-opus-5-6`)が使えるか確かめる                                             |
 
 使う額の上限は Ashi の側でも決めている(設定の画面の「歩み」、既定 2 ドル / 日)。Console のワークスペースにも月の上限を付けておくと二重に止まる。
 

@@ -119,7 +119,7 @@ ASP.NET Core の Minimal API と RazorSlices を Native AOT で 1 つの実行�
 
 どの権限をどう付けるか、弾かれたときにどう直すかは [docs/permissions.md](docs/permissions.md) にまとめてある。
 
-頭の繋ぎ方は設定の画面の「頭」で選ぶ。`api` は Messages API を API キーで(従量課金、`budget` のドルで止める)、`claude-code` は公式の Claude Code の CLI をサブスクのトークンで(`maxStepsPerDay` の歩数で止める。[`Heads/ClaudeCodeHead.cs`](src/Ashi/Heads/ClaudeCodeHead.cs))。クラスタは `claude-code`。頭のモデルと effort も設定の画面で選ぶ(既定 `claude-opus-5-5`)。拒否されたときはサーバー側のフォールバック(`fallbacks: "default"`)で別のモデルが答え直す。
+頭の繋ぎ方は設定の画面の「頭」で選ぶ。`api` は Messages API を API キーで(従量課金、`budget` のドルで止める)、`claude-code` は公式の Claude Code の CLI をサブスクのトークンで(`maxStepsPerDay` の歩数で止める。[`Heads/ClaudeCodeHead.cs`](src/Ashi/Heads/ClaudeCodeHead.cs))。クラスタは `api`。頭のモデルと effort も設定の画面で選ぶ(既定 `claude-opus-5-6`)。拒否されたときはサーバー側のフォールバック(`fallbacks: "default"`)で別のモデルが答え直す。
 
 ## デプロイ
 

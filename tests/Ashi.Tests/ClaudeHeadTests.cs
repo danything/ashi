@@ -67,6 +67,12 @@ public sealed class ClaudeHeadTests
         Assert.AreEqual(8 + 40 + 0.2, (await Think(fable)).Usage.CostUsd, 1e-6);
         var (sonnet, _, _) = Make("claude-sonnet-5-5", Ok("claude-sonnet-5-5", usage));
         var r = await Think(sonnet);
+        // 5.6 は 5.5 と同じ料金。5.5 の行は、替える前の設定と答え直した先の計算に要る
+        foreach (var (model, usd) in new[] { ("claude-opus-5-6", 24.2), ("claude-opus-5-5", 24.2), ("claude-sonnet-5-6", 12.1) })
+        {
+            var (h, _, _) = Make(model, Ok(model, usage));
+            Assert.AreEqual(usd, (await Think(h)).Usage.CostUsd, 1e-6, model);
+        }
         Assert.AreEqual(2 + 10 + 0.1, r.Usage.CostUsd, 1e-6);
         Assert.AreEqual(2_000_000, r.Usage.InputTokens);
         Assert.AreEqual(1_000_000, r.Usage.CacheReadTokens);
@@ -77,7 +83,7 @@ public sealed class ClaudeHeadTests
     [TestMethod(DisplayName = "要求の形: 構造化出力・strict な道具・キャッシュ・adaptive・effort・fallbacks・web 検索の版")]
     public async Task RequestShape()
     {
-        var (head, api, _) = Make("claude-opus-5-5", Ok("claude-opus-5-5", []));
+        var (head, api, _) = Make("claude-opus-5-6", Ok("claude-opus-5-6", []));
         await Think(head, new ThinkRequest
         {
             Task = "explore",
@@ -93,7 +99,7 @@ public sealed class ClaudeHeadTests
         Assert.AreEqual("2026-10-21", req.Headers.GetValues("anthropic-version").Single());
         Assert.AreEqual("server-side-fallback-2026-07-01", req.Headers.GetValues("anthropic-beta").Single());
         Assert.AreEqual("Bearer", req.Headers.Authorization!.Scheme);
-        Assert.AreEqual("claude-opus-5-5", body["model"]!.GetValue<string>());
+        Assert.AreEqual("claude-opus-5-6", body["model"]!.GetValue<string>());
         Assert.AreEqual(64000, body["max_tokens"]!.GetValue<int>());
         Assert.AreEqual("default", body["fallbacks"]!.GetValue<string>());
         Assert.AreEqual("ephemeral", body["cache_control"]!["type"]!.GetValue<string>());
@@ -123,9 +129,9 @@ public sealed class ClaudeHeadTests
             new JsonObject { ["type"] = "tool_use", ["id"] = "tu_2", ["name"] = "nope", ["input"] = new JsonObject() },
             new JsonObject { ["type"] = "tool_use", ["id"] = "tu_3", ["name"] = "boom", ["input"] = new JsonObject() },
         };
-        var (head, api, _) = Make("claude-opus-5-5",
-            FakeClaudeApi.Stream("claude-opus-5-5", "tool_use", calls),
-            Ok("claude-opus-5-5", []));
+        var (head, api, _) = Make("claude-opus-5-6",
+            FakeClaudeApi.Stream("claude-opus-5-6", "tool_use", calls),
+            Ok("claude-opus-5-6", []));
         var r = await Think(head, new ThinkRequest
         {
             Task = "t",
@@ -156,9 +162,9 @@ public sealed class ClaudeHeadTests
     public async Task TiredNote()
     {
         var calls = new JsonArray { new JsonObject { ["type"] = "tool_use", ["id"] = "tu_1", ["name"] = "x", ["input"] = new JsonObject() } };
-        var (head, api, _) = Make("claude-opus-5-5",
-            FakeClaudeApi.Stream("claude-opus-5-5", "tool_use", calls),
-            Ok("claude-opus-5-5", []));
+        var (head, api, _) = Make("claude-opus-5-6",
+            FakeClaudeApi.Stream("claude-opus-5-6", "tool_use", calls),
+            Ok("claude-opus-5-6", []));
         await Think(head, new ThinkRequest { Task = "t", System = "s", Prompt = "p", Schema = Json.Obj("{}"), Tools = [EchoTool("x")], MaxToolRounds = 1 });
         Assert.AreEqual("auto", api.Requests[0].Body["tool_choice"]!["type"]!.GetValue<string>());
         var second = api.Requests[1].Body;
@@ -166,6 +172,59 @@ public sealed class ClaudeHeadTests
         var last = second["messages"]!.AsArray()[^1]!["content"]!.AsArray();
         Assert.AreEqual("tool_result", last[0]!["type"]!.GetValue<string>());
         Assert.AreEqual(ClaudeHead.TiredNote, last[1]!["text"]!.GetValue<string>());
+    }
+
+    [TestMethod(DisplayName = "web 検索と足の道具を一緒に呼ばれて上限に来たら、TIRED_NOTE は tool_result の中に書く(ほかのブロックは 400)")]
+    public async Task TiredNoteWithPendingSearch()
+    {
+        var calls = new JsonArray
+        {
+            new JsonObject { ["type"] = "server_tool_use", ["id"] = "srv_1", ["name"] = "web_search", ["input"] = new JsonObject { ["query"] = "q" } },
+            new JsonObject { ["type"] = "tool_use", ["id"] = "tu_1", ["name"] = "x", ["input"] = new JsonObject() },
+        };
+        var (head, api, _) = Make("claude-opus-5-6",
+            FakeClaudeApi.Stream("claude-opus-5-6", "tool_use", calls),
+            // 形に合わず送り直しても、添え書きは重ならない
+            FakeClaudeApi.Stream("claude-opus-5-6", "schema_enforcement_failed", []),
+            Ok("claude-opus-5-6", []));
+        await Think(head, new ThinkRequest { Task = "t", System = "s", Prompt = "p", Schema = Json.Obj("{}"), Tools = [EchoTool("x")], AllowWeb = true, MaxToolRounds = 1 });
+        Assert.AreEqual(api.Requests[1].Body["messages"]!.ToJsonString(), api.Requests[2].Body["messages"]!.ToJsonString());
+        var last = api.Requests[1].Body["messages"]!.AsArray()[^1]!["content"]!.AsArray();
+        Assert.HasCount(1, last);
+        Assert.AreEqual("tool_result", last[0]!["type"]!.GetValue<string>());
+        Assert.EndsWith(ClaudeHead.TiredNote, last[0]!["content"]!.GetValue<string>());
+    }
+
+    [TestMethod(DisplayName = "schema_enforcement_failed は応答を捨てて 1 回だけ送り直す。道具は動かさず、使った額は数える")]
+    public async Task SchemaEnforcementFailed()
+    {
+        var ran = 0;
+        var tool = new Tool
+        {
+            Name = "x",
+            Description = "d",
+            InputSchema = [],
+            Run = (_, _) =>
+            {
+                ran++;
+                return Task.FromResult("");
+            },
+        };
+        var cut = new JsonArray { new JsonObject { ["type"] = "tool_use", ["id"] = "tu_1", ["name"] = "x", ["input"] = new JsonObject() } };
+        var usage = new JsonObject { ["output_tokens"] = 1_000_000 };
+        var failed = FakeClaudeApi.Stream("claude-opus-5-6", "schema_enforcement_failed", cut, usage);
+        var req = new ThinkRequest { Task = "t", System = "s", Prompt = "p", Schema = Json.Obj("{}"), Tools = [tool] };
+        var (head, api, _) = Make("claude-opus-5-6", failed, Ok("claude-opus-5-6", usage));
+        var r = await Think(head, req);
+        Assert.AreEqual(40, r.Usage.CostUsd, 1e-6);
+        Assert.AreEqual(0, ran);
+        Assert.HasCount(1, api.Requests[1].Body["messages"]!.AsArray());
+
+        var (never, neverApi, _) = Make("claude-opus-5-6", failed);
+        var e = await Assert.ThrowsExactlyAsync<HeadException>(() => Think(never, req));
+        Assert.AreEqual("答えが決めた形に合わなかった", e.Message);
+        Assert.HasCount(2, neverApi.Requests);
+        Assert.AreEqual(40, e.Usage.CostUsd, 1e-6);
     }
 
     [TestMethod(DisplayName = "pause_turn は assistant をそのまま戻して続けさせ、5 回を超えたらつまずき")]
@@ -176,16 +235,16 @@ public sealed class ClaudeHeadTests
             new JsonObject { ["type"] = "server_tool_use", ["id"] = "srv_1", ["name"] = "web_search", ["input"] = new JsonObject { ["query"] = "q" } },
             new JsonObject { ["type"] = "web_search_tool_result", ["tool_use_id"] = "srv_1", ["content"] = new JsonArray() },
         };
-        var (head, api, _) = Make("claude-opus-5-5",
-            FakeClaudeApi.Stream("claude-opus-5-5", "pause_turn", paused),
-            Ok("claude-opus-5-5", []));
+        var (head, api, _) = Make("claude-opus-5-6",
+            FakeClaudeApi.Stream("claude-opus-5-6", "pause_turn", paused),
+            Ok("claude-opus-5-6", []));
         await Think(head);
         var echoed = api.Requests[1].Body["messages"]!.AsArray()[1]!;
         Assert.AreEqual("assistant", echoed["role"]!.GetValue<string>());
         Assert.AreEqual("web_search_tool_result", echoed["content"]![1]!["type"]!.GetValue<string>());
         Assert.AreEqual("""{"query":"q"}""", echoed["content"]![0]!["input"]!.ToJsonString());
 
-        var (forever, _, _) = Make("claude-opus-5-5", FakeClaudeApi.Stream("claude-opus-5-5", "pause_turn", paused));
+        var (forever, _, _) = Make("claude-opus-5-6", FakeClaudeApi.Stream("claude-opus-5-6", "pause_turn", paused));
         var e = await Assert.ThrowsExactlyAsync<HeadException>(() => Think(forever));
         Assert.AreEqual("web 検索が終わらない", e.Message);
     }
@@ -200,7 +259,7 @@ public sealed class ClaudeHeadTests
             new JsonObject { ["type"] = "tool_use", ["id"] = "tu_old", ["name"] = "x", ["input"] = new JsonObject() },
             new JsonObject { ["type"] = "server_tool_use", ["id"] = "srv_lonely", ["name"] = "web_search", ["input"] = new JsonObject() },
             new JsonObject { ["type"] = "mystery", ["data"] = "?" },
-            new JsonObject { ["type"] = "fallback", ["from"] = new JsonObject { ["model"] = "claude-opus-5-5" }, ["to"] = new JsonObject { ["model"] = "claude-opus-4-8" } },
+            new JsonObject { ["type"] = "fallback", ["from"] = new JsonObject { ["model"] = "claude-opus-5-6" }, ["to"] = new JsonObject { ["model"] = "claude-opus-4-8" } },
             new JsonObject { ["type"] = "thinking", ["signature"] = "sig2" },
             new JsonObject { ["type"] = "tool_use", ["id"] = "tu_new", ["name"] = "x", ["input"] = new JsonObject() },
         };
@@ -216,7 +275,7 @@ public sealed class ClaudeHeadTests
                 return Task.FromResult("ok");
             },
         };
-        var (head, api, _) = Make("claude-opus-5-5",
+        var (head, api, _) = Make("claude-opus-5-6",
             FakeClaudeApi.Stream("claude-opus-4-8", "tool_use", content),
             Ok("claude-opus-4-8", []));
         await Think(head, new ThinkRequest { Task = "t", System = "s", Prompt = "p", Schema = Json.Obj("{}"), Tools = [tool] });
@@ -230,35 +289,35 @@ public sealed class ClaudeHeadTests
     [TestMethod(DisplayName = "断られたら分類を、長すぎたらそう言う。JSON でない答えはつまずき")]
     public async Task StopReasons()
     {
-        var (refused, _, _) = Make("claude-opus-5-5", FakeClaudeApi.Stream("claude-opus-5-5", "refusal", [], stopDetails: new JsonObject { ["type"] = "refusal", ["category"] = "cyber" }));
+        var (refused, _, _) = Make("claude-opus-5-6", FakeClaudeApi.Stream("claude-opus-5-6", "refusal", [], stopDetails: new JsonObject { ["type"] = "refusal", ["category"] = "cyber" }));
         Assert.AreEqual("頭が断った(cyber)", (await Assert.ThrowsExactlyAsync<HeadException>(() => Think(refused))).Message);
-        var (noCategory, _, _) = Make("claude-opus-5-5", FakeClaudeApi.Stream("claude-opus-5-5", "refusal", []));
+        var (noCategory, _, _) = Make("claude-opus-5-6", FakeClaudeApi.Stream("claude-opus-5-6", "refusal", []));
         Assert.AreEqual("頭が断った(分類なし)", (await Assert.ThrowsExactlyAsync<HeadException>(() => Think(noCategory))).Message);
-        var (cut, _, _) = Make("claude-opus-5-5", FakeClaudeApi.Stream("claude-opus-5-5", "max_tokens", FakeClaudeApi.Text("{")));
+        var (cut, _, _) = Make("claude-opus-5-6", FakeClaudeApi.Stream("claude-opus-5-6", "max_tokens", FakeClaudeApi.Text("{")));
         Assert.AreEqual("答えが長すぎて途中で切れた", (await Assert.ThrowsExactlyAsync<HeadException>(() => Think(cut))).Message);
-        var (prose, _, _) = Make("claude-opus-5-5", FakeClaudeApi.Stream("claude-opus-5-5", "end_turn", FakeClaudeApi.Text("ふつうの文")));
+        var (prose, _, _) = Make("claude-opus-5-6", FakeClaudeApi.Stream("claude-opus-5-6", "end_turn", FakeClaudeApi.Text("ふつうの文")));
         Assert.AreEqual("答えが JSON ではない: ふつうの文", (await Assert.ThrowsExactlyAsync<HeadException>(() => Think(prose))).Message);
     }
 
     [TestMethod(DisplayName = "529・5xx・流れの途中の overloaded・切れた流れは 2 回までやり直す")]
     public async Task Retries()
     {
-        var (head, api, waits) = Make("claude-opus-5-5",
+        var (head, api, waits) = Make("claude-opus-5-6",
             FakeClaudeApi.Error(529, "overloaded_error", "Overloaded"),
-            FakeClaudeApi.Stream("claude-opus-5-5", "end_turn", FakeClaudeApi.Text("""{"ok":true}"""), errorType: "overloaded_error"),
-            Ok("claude-opus-5-5", []));
+            FakeClaudeApi.Stream("claude-opus-5-6", "end_turn", FakeClaudeApi.Text("""{"ok":true}"""), errorType: "overloaded_error"),
+            Ok("claude-opus-5-6", []));
         var r = await Think(head);
         Assert.IsTrue(r.Output["ok"]!.GetValue<bool>());
         Assert.HasCount(3, api.Requests);
         Assert.HasCount(2, waits);
 
-        var (cut, cutApi, _) = Make("claude-opus-5-5",
-            FakeClaudeApi.Stream("claude-opus-5-5", "end_turn", FakeClaudeApi.Text("{}"), cutBeforeStop: true),
-            Ok("claude-opus-5-5", []));
+        var (cut, cutApi, _) = Make("claude-opus-5-6",
+            FakeClaudeApi.Stream("claude-opus-5-6", "end_turn", FakeClaudeApi.Text("{}"), cutBeforeStop: true),
+            Ok("claude-opus-5-6", []));
         await Think(cut);
         Assert.HasCount(2, cutApi.Requests);
 
-        var (down, downApi, _) = Make("claude-opus-5-5", FakeClaudeApi.Error(500, "api_error", "Internal"));
+        var (down, downApi, _) = Make("claude-opus-5-6", FakeClaudeApi.Error(500, "api_error", "Internal"));
         var e = await Assert.ThrowsExactlyAsync<ClaudeApiException>(() => Think(down));
         Assert.AreEqual(500, e.Status);
         Assert.HasCount(3, downApi.Requests);
@@ -267,7 +326,7 @@ public sealed class ClaudeHeadTests
     [TestMethod(DisplayName = "鍵が通らなければやり直さず、直し方つきで弾かれたことにする")]
     public async Task AuthIsBlockage()
     {
-        var (head, api, waits) = Make("claude-opus-5-5", FakeClaudeApi.Error(401, "authentication_error", "invalid x-api-key"));
+        var (head, api, waits) = Make("claude-opus-5-6", FakeClaudeApi.Error(401, "authentication_error", "invalid x-api-key"));
         var e = await Assert.ThrowsExactlyAsync<HeadAccessException>(() => Think(head));
         Assert.AreEqual("head:auth", e.Blockage.Key);
         Assert.HasCount(1, api.Requests);

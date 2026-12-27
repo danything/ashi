@@ -95,7 +95,7 @@ function sse(content: Record<string, unknown>[], stop: string): Response {
       id: "msg_e2e",
       type: "message",
       role: "assistant",
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       content: [],
       stop_reason: null,
       stop_sequence: null,

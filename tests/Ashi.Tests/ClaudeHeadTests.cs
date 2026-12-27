@@ -184,8 +184,11 @@ public sealed class ClaudeHeadTests
         };
         var (head, api, _) = Make("claude-opus-5-6",
             FakeClaudeApi.Stream("claude-opus-5-6", "tool_use", calls),
+            // 形に合わず送り直しても、添え書きは重ならない
+            FakeClaudeApi.Stream("claude-opus-5-6", "schema_enforcement_failed", []),
             Ok("claude-opus-5-6", []));
         await Think(head, new ThinkRequest { Task = "t", System = "s", Prompt = "p", Schema = Json.Obj("{}"), Tools = [EchoTool("x")], AllowWeb = true, MaxToolRounds = 1 });
+        Assert.AreEqual(api.Requests[1].Body["messages"]!.ToJsonString(), api.Requests[2].Body["messages"]!.ToJsonString());
         var last = api.Requests[1].Body["messages"]!.AsArray()[^1]!["content"]!.AsArray();
         Assert.HasCount(1, last);
         Assert.AreEqual("tool_result", last[0]!["type"]!.GetValue<string>());

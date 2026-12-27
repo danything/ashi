@@ -130,7 +130,11 @@ public sealed partial class ClaudeHead : IHead
                 // web 検索と足の道具を一緒に呼ばれたときは、web 検索の結果がまだ無い。続きに置けるのは tool_result
                 // だけ (ほかのブロックがあると 400) なので、最後の道具の結果の中に書く
                 if (messages.Count > 1 && HasPendingServerTool(messages[^2]?["content"] as JsonArray) && lastContent[^1] is JsonObject lastResult)
-                    lastResult["content"] = $"{BlockBuilder.Str(lastResult["content"])}\n\n{TiredNote}";
+                {
+                    // 送り直しでもう一度通っても、重ねて書かない
+                    var said = BlockBuilder.Str(lastResult["content"]) ?? "";
+                    if (!said.EndsWith(TiredNote, StringComparison.Ordinal)) lastResult["content"] = $"{said}\n\n{TiredNote}";
+                }
                 else
                     lastContent.Put(new JsonObject { ["type"] = "text", ["text"] = TiredNote });
             }

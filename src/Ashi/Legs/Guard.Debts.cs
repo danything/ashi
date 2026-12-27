@@ -63,15 +63,19 @@ public static partial class Guard
             : q;
 
     /// <summary>言い切りを強める語。言い換えのときに足されやすいもの</summary>
-    [GeneratedRegex("報告されて|知られて|示され|示した|証明|確立|明らかに|主に|ほとんど|最も|唯一|初めて|原因")]
+    [GeneratedRegex("報告されて|知られて|示され|示した|証明|確立|明らかに|(?<!持ち)主に|ほとんど|最も|唯一|初めて|原因")]
     private static partial Regex Strengthening();
 
     /// <summary>言った文には無いのに、借りの主張に足されている強い語</summary>
-    public static List<string> StrongerWords(Question q) =>
-        q.Quote is not { } quote
-            ? []
-            : Strengthening().Matches(q.Text).Concat(Style.Sweeping().Matches(q.Text)).Select(m => m.Value).Distinct()
-                .Where(w => !quote.Contains(w, StringComparison.Ordinal)).ToList();
+    public static List<string> StrongerWords(Question q)
+    {
+        if (q.Quote is not { } quote) return [];
+        // 「…」は本当か(持ち主に言ったこと) の、主張の部分だけを見る
+        var end = q.Text.IndexOf("」は本当か", StringComparison.Ordinal);
+        var claim = end < 0 ? q.Text : q.Text[..end];
+        return Strengthening().Matches(claim).Concat(Style.Sweeping().Matches(claim)).Select(m => m.Value).Distinct()
+            .Where(w => !quote.Contains(w, StringComparison.Ordinal)).ToList();
+    }
 
     /// <summary>二次資料だけで閉じた借りのうち、一次の出典が見つかれば読み直すもの (新しい順に 5 本)</summary>
     public static List<Question> SecondaryShelf(IReadOnlyList<Question> qs) =>

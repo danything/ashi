@@ -59,6 +59,8 @@ public sealed class DebtTests
         });
         Assert.AreSequenceEqual(new[] { "主に", "報告されて" }, Guard.StrongerWords(q));
         Assert.IsEmpty(Guard.StrongerWords(q with { Quote = null }));
+        // 「持ち主に」の「主に」は数えない (問いの後ろの説明でも、主張の中でも)
+        Assert.IsEmpty(Guard.StrongerWords(q with { Text = "「持ち主に土星の環の話をした」は本当か(持ち主に言ったこと)" }));
         var prompt = Prompts.ExplorePrompt(q, "verify", new WalkContext());
         Assert.Contains("言った文: 「土星の環は氷だったと思う。」(問いの「主に」「報告されて」はこの文に無い", prompt);
         Assert.Contains($"「{Both}」", prompt);

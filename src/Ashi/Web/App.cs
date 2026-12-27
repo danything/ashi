@@ -51,6 +51,8 @@ public static partial class App
         // 既定の HtmlEncoder は ASCII の外を全部 &#x..; にする。日本語はそのまま出す (< > & " は変わらず逃がす)
         builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All));
 
+        builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
+
         var app = builder.Build();
         var store = app.Services.GetRequiredService<Store>();
         if (!store.Exists()) store.Init();
@@ -72,6 +74,8 @@ public static partial class App
         var auth = app.Services.GetRequiredService<Auth>();
         if (!auth.Configured()) Console.Error.WriteLine("ENTRA_* か SESSION_SECRET が空です。誰もログインできません");
 
+        // 家の中と VPN からは Cloudflare を通らないので、ここで圧縮する。よそのサイトから始まった要求には圧縮しない (BREACH)
+        app.UseWhen(ctx => ctx.Request.Headers["Sec-Fetch-Site"].ToString() is not ("cross-site" or "same-site"), b => b.UseResponseCompression());
         // 画面のファイル (CSS・JS・アイコン) は門の前で配る (ログインの画面にも要る)
         app.UseAssets();
 

@@ -146,6 +146,24 @@ describe.skipIf(!process.env.ASHI_E2E_CMD)("画面", () => {
   const state = (name: string) =>
     JSON.parse(readFileSync(join(home, name), "utf8"));
 
+  test("圧縮して返す。よそのサイトから始まった要求には圧縮しない", async () => {
+    const encoding = async (site: string) =>
+      (
+        await fetch(`${app.url}/notes`, {
+          decompress: false,
+          headers: {
+            accept: "text/html",
+            "accept-encoding": "gzip",
+            "sec-fetch-site": site,
+            cookie: sessionCookie(),
+          },
+        })
+      ).headers.get("content-encoding");
+    expect(await encoding("same-origin")).toBe("gzip");
+    expect(await encoding("cross-site")).toBeNull();
+    expect(await encoding("same-site")).toBeNull();
+  });
+
   describe("開く", () => {
     test("ログインの画面 (Cookie 無し)", async () => {
       const r = await get("/login", false);

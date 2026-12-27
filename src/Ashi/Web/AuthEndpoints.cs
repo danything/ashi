@@ -10,8 +10,10 @@ public static class AuthEndpoints
         app.MapGet("/auth/login", (HttpContext ctx) =>
         {
             if (!auth.Configured()) return Error(503, "Entra ID のログインが設定されていません");
+            // 裏の読み込みと先読みでは始めない (使わない Cookie が残る)。sutto は 401 を見て、普通の移動で開き直す
+            if (!Opening(ctx.Request)) return Error(401, "login required");
             var (url, pending) = auth.StartLogin($"{Origin(ctx)}/auth/callback", Auth.SafeTo(First(ctx, "to")));
-            ctx.Response.Cookies.Append(Auth.LoginCookie, auth.Seal(auth.PendingNode(pending)), new CookieOptions
+            ctx.Response.Cookies.Append(Auth.LoginCookie(pending.State), auth.Seal(auth.PendingNode(pending)), new CookieOptions
             {
                 Path = "/auth",
                 HttpOnly = true,
@@ -24,8 +26,9 @@ public static class AuthEndpoints
 
         app.MapGet("/auth/callback", async (HttpContext ctx) =>
         {
-            var pending = Auth.PendingOf(auth.Unseal(ctx.Request.Cookies[Auth.LoginCookie]));
-            ctx.Response.Cookies.Delete(Auth.LoginCookie, Deleted(ctx, "/auth"));
+            // Entra は断ったときも state を返す
+            var pending = Auth.PendingOf(auth.Unseal(ctx.Request.Cookies[Auth.LoginCookie(First(ctx, "state") ?? "")]));
+            if (pending is not null) ctx.Response.Cookies.Delete(Auth.LoginCookie(pending.State), Deleted(ctx, "/auth"));
             if (!string.IsNullOrEmpty(First(ctx, "error")))
                 return Error(400, $"認可が中断されました: {First(ctx, "error_description") ?? First(ctx, "error")}");
             var code = First(ctx, "code");
@@ -59,6 +62,10 @@ public static class AuthEndpoints
             return Status303("/login");
         });
     }
+
+    /// <summary>人が画面を開いた要求か。ヘッダーを送らない古いブラウザは通す</summary>
+    private static bool Opening(HttpRequest req) =>
+        req.Headers["Sec-Fetch-Mode"].ToString() is "" or "navigate" && !req.Headers["Sec-Purpose"].ToString().Contains("prefetch", StringComparison.Ordinal);
 
     /// <summary>URLSearchParams.get と同じく、同じ名前が並んだら先頭だけ</summary>
     private static string? First(HttpContext ctx, string name) =>

@@ -19,7 +19,12 @@ namespace Ashi.Web;
 public sealed class Auth(Func<string, string?> getEnv, Func<HttpClient> http)
 {
     public const string SessionCookie = "ashi_session";
-    public const string LoginCookie = "ashi_login";
+    /// <summary>
+    /// ログインの途中の Cookie。state ごとに分ける (セッションが切れたまま複数のタブを開くと、同時に何本もログインが走る。
+    /// 1 つの名前だと後の 1 本が上書きし、ほかの戻りの state が合わなくなる。ASP.NET Core の相関 Cookie と同じ形)
+    /// </summary>
+    public static string LoginCookie(string state) => $"ashi_login_{state}";
+
     private const int SessionHours = 12;
 
     private string? Env(string k) => getEnv(k)?.Trim() is { Length: > 0 } v ? v : null;

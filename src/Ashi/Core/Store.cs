@@ -662,11 +662,28 @@ public sealed partial class Store(string home)
         AppendLine("log.jsonl", Json.Stringify(line));
     }
 
+    /// <summary>空でない行を、末尾の n 行が入るところまで後ろから読む (log.jsonl は増え続けるので、全部は読まない)</summary>
+    private List<string> TailLines(string name, int n)
+    {
+        static List<string> Lines(string text) => text.TrimEnd().Split('\n').Where(l => l != "").ToList();
+        using (var file = File.OpenRead(P(name)))
+            for (var size = 64L * 1024; size < file.Length; size *= 4)
+            {
+                var tail = new byte[size];
+                file.Seek(-size, SeekOrigin.End);
+                file.ReadExactly(tail);
+                // 途中から始まる行は捨てる
+                var lines = Lines(Encoding.UTF8.GetString(tail.AsSpan(tail.IndexOf((byte)'\n') + 1)));
+                if (lines.Count >= n && tail.Contains((byte)'\n')) return lines;
+            }
+        return Lines(ReadText(name));
+    }
+
     /// <summary>jsonl の末尾から n 行。新しい順。書きかけの行 (落ちた直後など) は飛ばす</summary>
     private List<T> TailJsonl<T>(string name, int n, JsonTypeInfo<T> type)
     {
         if (!File.Exists(P(name))) return [];
-        var lines = ReadText(name).TrimEnd().Split('\n').Where(l => l != "").ToList();
+        var lines = TailLines(name, n);
         var output = new List<T>();
         for (var i = lines.Count - 1; i >= Math.Max(0, lines.Count - n); i--)
         {

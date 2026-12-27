@@ -28,7 +28,7 @@ public sealed class WastedWalkTests
         return over is null ? q : over(q);
     }
 
-    private static async Task<(StepOutcome Outcome, string Prompt)> Walk(Store store, DateTimeOffset at, JsonObject? reply = null, GetDeps? net = null, IReadOnlyList<Tool>? tools = null, Func<ThinkRequest, Task>? during = null)
+    private static async Task<(StepOutcome Outcome, string Prompt)> Walk(Store store, DateTimeOffset at, JsonObject? reply = null, GetDeps? net = null, IReadOnlyList<Tool>? tools = null, Func<ThinkRequest, Task>? during = null, bool fails = false)
     {
         store.UpdateWalk(w => w with { SleepingUntil = null });
         var head = new FakeHead(new()
@@ -41,7 +41,7 @@ public sealed class WastedWalkTests
             ["seed"] = _ => new JsonObject { ["new_questions"] = new JsonArray(), ["tiredness"] = 0, ["sleep_minutes"] = 10 },
         });
         var o = await Walking.Step(new WalkLegs { Store = store, Head = head, Tools = tools ?? [], Now = () => at, Rng = () => 0.99, Net = net });
-        Assert.AreNotEqual("failed", o.Kind, o.Error);
+        Assert.AreEqual(fails, o.Kind == "failed", o.Error);
         return (o, head.Calls.FirstOrDefault(c => c.Task == "explore")?.Prompt ?? "");
     }
 
@@ -102,6 +102,30 @@ public sealed class WastedWalkTests
         Assert.IsNull(a.RetryAfter);
         Assert.AreEqual(2, a.Stalls);
         Assert.AreEqual("open", a.Status);
+    }
+
+    [TestMethod(DisplayName = "道具の不調で書き損じになった歩みでも、約束は残す")]
+    public async Task StalledBlank()
+    {
+        var store = Fresh(Q("aaaaaaaa", q => q with { Promised = 2 }));
+        await Walk(store, Now, new JsonObject { ["findings"] = "" }, tools: [Broken(() => "503 https://a/")], during: r => r.Tools![0].Call([]), fails: true);
+        var a = Of(store, "aaaaaaaa");
+        Assert.AreEqual(2, a.Promised);
+        Assert.AreEqual(1, a.Stalls);
+        Assert.AreEqual(1, a.BlankNotes);
+        Assert.IsTrue(Stalls.Waiting(a, Now));
+    }
+
+    [TestMethod(DisplayName = "書き直しは、空・元のまま・ほかの問いとほぼ同じものを受け取らない")]
+    public void Rewrite()
+    {
+        var q = Q("aaaaaaaa", x => x with { Text = Distinct(1) });
+        List<Question> qs = [q, Q("bbbbbbbb", x => x with { Text = Distinct(2), Status = "answered" })];
+        Assert.AreEqual(Distinct(3), Guard.AcceptRewrite(JsonValue.Create($" {Distinct(3)} "), q, qs));
+        Assert.IsNull(Guard.AcceptRewrite(JsonValue.Create(" "), q, qs));
+        Assert.IsNull(Guard.AcceptRewrite(null, q, qs));
+        Assert.IsNull(Guard.AcceptRewrite(JsonValue.Create(Distinct(1)), q, qs));
+        Assert.IsNull(Guard.AcceptRewrite(JsonValue.Create(Distinct(2)), q, qs));
     }
 
     [TestMethod(DisplayName = "道具が動いていて見つからなかった約束は、これまでどおり果たしたことにする")]

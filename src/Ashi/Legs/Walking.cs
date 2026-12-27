@@ -426,14 +426,14 @@ public static partial class Walking
         // 書き損じ (本文が空・埋め草) はノートにせず、問いも閉じない。歩いた回数だけ足して約束の印を消し
         // (同じ問いを先回しで何度も引かない)、失敗として残す
         var blank = Guard.BlankNote(Js.Str(Js.Get(output, "title")), Js.Str(Js.Get(output, "summary")), findings);
-        // 前提が崩れていた問い。書き直しは 1 回まで、2 回目か書き直しが無ければ手放す
+        // 前提が崩れていた問い。書き直しは 1 回まで、2 回目か受け取れる書き直しが無ければ手放す
         var broken = premises.Count > 0 && !debt && Js.IsTrue(Js.Get(Js.Get(output, "premise"), "broken"))
             && (blank is not null || !Js.IsTrue(Js.Get(output, "answered")));
-        var rewrite = broken && q.PremiseNote is null ? Js.Slice(Js.Trim(Js.String(Js.Get(Js.Get(output, "premise"), "rewrite"))), 0, 500) : "";
+        var rewrite = broken && q.PremiseNote is null ? Guard.AcceptRewrite(Js.Get(Js.Get(output, "premise"), "rewrite"), q, store.Questions()) : null;
         Question Repremise(Question x) => !broken ? x : x with
         {
-            Text = rewrite != "" ? rewrite : x.Text,
-            Status = rewrite != "" ? "open" : "dropped",
+            Text = rewrite ?? x.Text,
+            Status = rewrite is not null ? "open" : "dropped",
             Promised = null,
             RetryAfter = null,
             Watch = null,
@@ -446,7 +446,7 @@ public static partial class Walking
                 ["questionId"] = q.Id,
                 ["question"] = q.Text,
                 ["premises"] = Js.JArr(premises.Select(p => $"{p.Ref}: {p.State}")),
-                ["rewrite"] = rewrite,
+                ["rewrite"] = rewrite ?? "",
             });
         }
         // 調べずに終えた (ノートを書いていない) なら、問いを直すだけの歩み
@@ -468,14 +468,18 @@ public static partial class Walking
                 WakeAt = Time.FromMs(Time.Ms(now) + Guard.ClampSleep(Js.Get(output, "sleep_minutes"), cfg) * 60_000),
             }, Guard.Unit(Js.Get(output, "tiredness")));
         }
+        // 道具の不調で空振りした約束は果たしたことにせず、道具が戻るのを待って先に回す (Stalls.Max 回まで)
+        bool Stalled(bool trouble) => trouble && q.Promised is >= 2 && (q.Stalls ?? 0) < Stalls.Max;
+        Question Hold(Question x) => x with { Stalls = (x.Stalls ?? 0) + 1, RetryAfter = Time.Iso(now.AddHours(Stalls.RetryHours)) };
         if (blank is not null)
         {
+            var hold = Stalled(trouble > 0);
             store.UpdateQuestions(qs => qs.Select(x => x.Id != q.Id
                 ? x
-                : x with
+                : (hold ? Hold(x) : x with { Promised = null, RetryAfter = null }) with
                 {
-                    Promised = null,
-                    RetryAfter = null,
+                    // 空振りは、棚に移す回数から引けるように見つからなかった回数にも足す
+                    Misses = hold ? (x.Misses ?? 0) + 1 : x.Misses,
                     Watch = null,
                     Visits = x.Visits + 1,
                     LastVisitedAt = Time.Iso(now),
@@ -522,9 +526,7 @@ public static partial class Walking
         var missed = incomplete || (Js.Str(found) == "none" && !answered);
         var parked = false;
         var watch = observable && !answered && !broken ? Observations.Accept(Js.Get(output, "observe"), cfg, now) : null;
-        // 道具の不調で空振りした約束は果たしたことにせず、道具が戻るのを待って先に回す (Stalls.Max 回まで)
-        var stalled = q.Promised is >= 2 && missed && !answered && !broken && watch is null
-            && (incomplete || trouble > 0) && (q.Stalls ?? 0) < Stalls.Max;
+        var stalled = missed && !answered && !broken && watch is null && Stalled(incomplete || trouble > 0);
         var batch = Select.BatchResults(Js.Get(output, "checked"), siblings);
         // 新しく確かめられなかった歩みでは、束ねた問いの結果も読めなかった扱い (閉じない)
         if (incomplete)
@@ -562,11 +564,8 @@ public static partial class Walking
                 var misses = (x.Misses ?? 0) + (missed || (verifyResult == "unreadable" && !answered) ? 1 : 0);
                 parked = !answered && !stalled && watch is null && misses - (x.Stalls ?? 0) >= cfg.MissesToPark;
                 // 歩いたら、次の一歩の約束の印は消す (約束は果たした)
-                return Repremise(x with
+                return Repremise((stalled ? Hold(x) : x with { Promised = null, RetryAfter = null }) with
                 {
-                    Promised = stalled ? x.Promised : null,
-                    Stalls = stalled ? (x.Stalls ?? 0) + 1 : x.Stalls,
-                    RetryAfter = stalled ? Time.Iso(now.AddHours(Stalls.RetryHours)) : null,
                     Watch = watch,
                     Visits = x.Visits + 1,
                     LastVisitedAt = Time.Iso(now),

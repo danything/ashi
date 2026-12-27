@@ -211,6 +211,18 @@ public static partial class Guard
         return output;
     }
 
+    /// <summary>前提が変わった問いの書き直し。空・元のまま・ほかの問いとほぼ同じなら受け取らない</summary>
+    public static string? AcceptRewrite(JsonNode? raw, Question q, IReadOnlyList<Question> qs)
+    {
+        if (Js.Str(raw) is not { } s) return null;
+        var text = Js.Slice(Js.Trim(s), 0, 300);
+        var key = NormalizeText(text);
+        if (key == "" || key == NormalizeText(q.Text)) return null;
+        var g = Bigrams(text);
+        var twin = qs.Any(x => x.Id != q.Id && x.Status != "dropped" && Jaccard(g, Bigrams(x.Text)) >= NearDuplicate);
+        return twin ? null : text;
+    }
+
     /// <summary>統合で手放した問いの行き先をたどる (統合先がさらに統合されていることがある)</summary>
     private static Question MergedTarget(Question q, Dictionary<string, Question> byId)
     {

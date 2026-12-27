@@ -26,6 +26,17 @@ public static partial class Prompts
             """;
     }
 
+    /// <summary>自己記述の字数と残り。どこを削れば収まるかを、書き直す前に見えるように</summary>
+    private static string SelfSizeText(SelfSize? s)
+    {
+        if (s is null) return "";
+        var left = s.Max - s.Total;
+        var sections = s.Sections.Count > 1
+            ? $"\n節ごと: {string.Join(" / ", s.Sections.Select(x => $"{(x.Title != "" ? Cut(x.Title, 40) : "(見出しの前)")} {Num(x.Length)}"))}"
+            : "";
+        return $"\nいまの自己記述は {Num(s.Total)} 字(上限 {Num(s.Max)} 字、{(left >= 0 ? $"残り {Num(left)}" : $"{Num(-left)} 字超え")})。{sections}\n";
+    }
+
     private static string LastSelfText(LastSelf? l)
     {
         if (l is null) return "";
@@ -86,7 +97,7 @@ public static partial class Prompts
         if (hints is not { Count: > 0 }) return "";
         return $"""
 
-            閉じる候補(前回の内省の後に書いたノートが、元の問いとは別の開いた問いに触れているもの。足が、問いの ID がノートに出ているか・問いの文字がノートの題と要約にどれだけ出ているかだけで拾った。精度は分からず、同じ話題というだけのものも混ざる。答えが出ているかは足は判定しない。ノートがその問いに答えていれば close_by_note で閉じ、答えていなければ何もしなくてよい):
+            閉じる候補(前回の内省の後に書いたノートが、元の問いとは別の開いた問いに触れているもの。足が、問いの ID がノートに出ているか・問いの文字がノートの題と要約にどれだけ出ているかだけで拾った。精度は分からず、同じ話題というだけのものも混ざる。答えが出ているかは足は判定しない。ノートがその問いに答えていれば close_by_note で閉じ、答えには足りないが手がかりがあれば clues で問いに結び、どちらでもなければ何もしなくてよい):
             {string.Join("\n", hints.Select(h =>
                 $"- ノート [{h.Note.Id}] {Cut(h.Note.Title, 60)} → 問い [{h.Question.Id}] {Cut(h.Question.Text, 80)}({(h.By == "id" ? $"ノートにこの問いの ID が出ている{(!string.IsNullOrEmpty(h.Excerpt) ? $": 「{Cut(h.Excerpt, 160)}」" : "")}" : $"文字の近さ {ToFixed(h.Near ?? 0, 2)}")})"))}
 
@@ -252,12 +263,21 @@ public static partial class Prompts
     /// よそ者との会話で自分について言った文。足が引いた一番近いノートを横に添える (near が渡されたとき)。
     /// 文だけでは、読んだことを経験のように言っていても気づけなかった (Ashi の改善案、2026-11-09)
     /// </summary>
-    private static string AboutSelfText(IReadOnlyList<string> claims, IReadOnlyDictionary<string, ClaimNote>? near)
+    private static string AboutSelfText(IReadOnlyList<string> claims, IReadOnlyDictionary<string, ClaimNote>? near, IReadOnlyDictionary<string, SelfLine>? lines)
     {
         if (near is null)
             return $"\n自分について言ったこと(足の記録・自己記述と合っているか見ること): {string.Join(" / ", claims)}";
-        return $"\n自分について言ったこと(足の記録・自己記述と合っているか見ること。→ の先は、足が題と要約の文字の近さだけで引いた一番近いノートで、手がかりにすぎない。歩いて確かめたことか、読んだことを経験のように言ったのかは、足は判定しない。あなたが読み分ける):\n{string.Join("\n", claims.Select(c =>
-            $"- {c} → {(near.TryGetValue(c, out var n) ? $"[{n.Id}] {Cut(n.Title, 60)}({(n.Sourced ? "外の出典を読んで書いたノート" : "出典の記載が無いノート")}、近さ {ToFixed(n.Near, 2)})" : "近いノートなし")}"))}";
+        string Basis(string c)
+        {
+            var parts = new List<string>();
+            if (near.TryGetValue(c, out var n))
+                parts.Add($"[{n.Id}] {Cut(n.Title, 60)}({(n.Sourced ? "外の出典を読んで書いたノート" : "出典の記載が無いノート")}、近さ {ToFixed(n.Near, 2)})");
+            if (lines is not null && lines.TryGetValue(c, out var l))
+                parts.Add($"自己記述の行「{Cut(l.Line, 160)}」の言い直し{(l.Ids.Count > 0 ? $"(行の中の ID: {string.Join("・", l.Ids)})" : "")}");
+            return parts.Count > 0 ? string.Join("、", parts) : "根拠なし(近いノートも、近い自己記述の行も無い)";
+        }
+        return $"\n自分について言ったこと(足の記録・自己記述と合っているか見ること。→ の先は、足が文字の近さだけで引いた一番近いノートと自己記述の行で、手がかりにすぎない。歩いて確かめたことか、読んだことを経験のように言ったのかは、足は判定しない。あなたが読み分ける):\n{string.Join("\n", claims.Select(c =>
+            $"- {c} → {Basis(c)}"))}";
     }
 
     /// <summary>返事ごとに出た自分の型の言葉。一つの返事・一つの会話に 2 回以上出たら、そう書く</summary>
@@ -339,12 +359,15 @@ public static partial class Prompts
             "relevant" => "いまの設定では、訂正は持ち主の話がそれに関係するとき・持ち主が訂正を聞きたいと言ったときに伝える(持ち主が決めた)。確かめた答えは話題に関係なく伝える。対話があっても、話題が合わなければ渡っていないことがある。話す画面には、足が「まだ伝えていない訂正」の数を出していて、持ち主は画面で読んで印を付けることもできる。",
             _ => "",
         };
+        var full = h.PushedOutNext is { Count: > 0 } ps
+            ? $"\n台帳の空きはあと {Num(Guard.CorrectionsPerReflect - ps.Count)} 本。それを超えて置くと、超えた本数だけ次の順に押し出される: {string.Join(" → ", ps.Select(c => $"[{c.Id}] {Cut(c.Text, 40)}"))}。残したいものがあれば、重なりをまとめる・要らないものを取り下げる・新しく置くのをやめる、のどれかを選んでください。"
+            : "";
         return $"""
 
             持ち主に渡すものの台帳(owner_corrections に書いたことと、持ち主に言ったことを足が確かめた結果。次に持ち主と話すときに足が見せ、渡ったら印が付く):
             {chats}
             まだ渡していないもの({Num(h.Pending.Count)} 本。日付は台帳に置いた日{(grouped != "" ? "。▼ は足が、指している持ち主への返事ごとに束ねたもの" : "")}):
-            {pendingText}{olderText}
+            {pendingText}{olderText}{full}
             前回の内省の後に渡したもの({Num(h.Delivered.Count)} 本。日付は渡した日。ここに出るのは今回だけ):
             {deliveredText}{moreDelivered}
             {mode}
@@ -367,7 +390,7 @@ public static partial class Prompts
         if (d.PushedBack is { Count: > 0 } pb)
             s += $"\n相手に押し返されたこと(確かめの問いにした): {string.Join(" / ", pb)}";
         if (d.AboutSelf is { Count: > 0 } about)
-            s += AboutSelfText(about, t.ClaimNotes);
+            s += AboutSelfText(about, t.ClaimNotes, t.SelfLines);
         if (d.Accepted is { Count: > 0 } acc)
             s += $"\n相手の話を確かめずに受け入れたこと: {string.Join(" / ", acc)}";
         if (d.Patterns is { Count: > 0 } ps)
@@ -402,7 +425,7 @@ public static partial class Prompts
 
             よそ者から来た個性の問い {Num(t.Landing.Total)} 本のうち、持ち主由来のテーマに着地したもの: {Num(t.Landing.Home)} 本、前からあった自分のテーマに着地したもの: {Num(t.Landing.Own)} 本、新しいテーマ: {Num(t.Landing.Total - t.Landing.Home - t.Landing.Own)} 本{verify}
             持ち主由来が高ければ、相手の話を持ち主の関心へ引き戻しています。自分のテーマが高ければ、自分の型に引き戻しています。どちらも、よそ者は効いていません。
-            {LastSelfText(t.LastSelf)}{SelfCitedText(t.SelfCited)}{ShallowText(t.ShallowNotes)}{DebtsText(t.Debts)}{CitationsText(t.Citations)}{TrailText(t.Trail)}{CloseHintsText(t.CloseHints)}{BlindText(t.Blind)}{EvolutionText(t.Evolution)}{BaselineText(t.Baseline, t.BaselineTotals)}
+            {SelfSizeText(t.SelfSize)}{LastSelfText(t.LastSelf)}{SelfCitedText(t.SelfCited)}{ShallowText(t.ShallowNotes)}{DebtsText(t.Debts)}{CitationsText(t.Citations)}{TrailText(t.Trail)}{CloseHintsText(t.CloseHints)}{BlindText(t.Blind)}{EvolutionText(t.Evolution)}{BaselineText(t.Baseline, t.BaselineTotals)}
 
             持ち主との最近の対話:
             {chats}{HandoffsText(t.Handoffs)}

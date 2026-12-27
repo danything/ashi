@@ -208,6 +208,9 @@ public static partial class Prompts
         var notes = noted.Count > 0
             ? $"\nこの問いについて、内省の次の一歩に書いたこと(補足で確かめると書いたことも、この歩みでやり、ノートに書いてください):\n{string.Join("\n", noted.Select(i => $"- {i}"))}"
             : "";
+        var clues = q.Clues is { Count: > 0 } cl
+            ? $"\n途中の手がかり(別の問いを歩いたノートにあったもの。内省で結んだ。詳しくは read_note で読み、答えに足りないところから歩いてください):\n{string.Join("\n", cl.Select(x => $"- [{x.NoteId}] {x.Text}"))}"
+            : "";
         var why = reason switch
         {
             "detour" => "(足がさいころを振って選んだ寄り道です)",
@@ -226,7 +229,7 @@ public static partial class Prompts
             問い({q.Id}): {q.Text}
             テーマ: {q.Theme}
             系統: {q.Track}
-            これまでに歩いた回数: {Num(q.Visits)}{misses}{searched}{notes}{batch}{near}{said}
+            これまでに歩いた回数: {Num(q.Visits)}{misses}{searched}{clues}{notes}{batch}{near}{said}
 
             {TrackHint(q.Track)}
             {origin}

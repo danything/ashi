@@ -187,7 +187,7 @@ public sealed class Proposals1110CWalkTests
         var prompt = head.Calls.FirstOrDefault(c => c.Task == "reflect")?.Prompt ?? "";
         Assert.MatchesRegex(@"- 私は 1 日の歩数の上限に当たると休眠する → \[11111111\] 歩数の上限と休眠の仕組み\(出典の記載が無いノート、近さ 0\.\d\d\)", prompt);
         Assert.MatchesRegex(@"- 自我消耗の追試が再現しなかったことを経験として知っている → \[22222222\] ブドウ糖と自制心の追試\(外の出典を読んで書いたノート、近さ 0\.\d\d\)", prompt);
-        Assert.Contains($"- {Far} → 近いノートなし", prompt);
+        Assert.Contains($"- {Far} → 根拠なし(近いノートも、近い自己記述の行も無い)", prompt);
         Assert.Contains("足は判定しない。あなたが読み分ける", prompt);
         // 頭は足さない (歩みと内省の 2 回だけ)。会話の記録も書き換えない
         Assert.AreSequenceEqual(new[] { "explore", "reflect" }, head.Calls.Select(c => c.Task).ToList());

@@ -124,7 +124,12 @@
 					往復
 					<input type="number" name="stranger.turns" min="1" max="6" value="@cfg.Stranger.Turns" />
 				</label>
+				<label>
+					何回に 1 回、自己記述を渡さずに話すか(0 で無し)
+					<input type="number" name="stranger.blindEvery" min="0" max="100" value="@cfg.Stranger.BlindEvery" />
+				</label>
 			</div>
+			<small class="muted">渡さずに話すと、型の言葉が自己記述から来ているかを内省で比べられる。会話の数字を前の時期と比べている間は 0 のままに。</small>
 		</section>
 
 		<section class="panel">

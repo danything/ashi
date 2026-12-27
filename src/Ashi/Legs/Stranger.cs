@@ -15,6 +15,8 @@ public sealed record StrangerOptions
     public required int Turns { get; init; }
     public required DateTimeOffset Now { get; init; }
     public Func<double>? Rng { get; init; }
+    /// <summary>自己記述を渡さずに話す (対照)</summary>
+    public bool Blind { get; init; }
 }
 
 /// <summary>
@@ -138,6 +140,10 @@ public static partial class Stranger
     private static string TurnText(JsonNode? v) =>
         Js.Str(v) is { } s ? Js.Slice(Js.Trim(s), 0, MaxTurnChars) : "";
 
+    /// <summary>自己記述を渡さない会話で、自己記述の代わりに入れる文</summary>
+    public const string BlindSelf =
+        "(この会話では、足が自己記述を渡していない。自分がどういう者かを思い出さずに、コア原則だけで話す。対照のための会話)";
+
     public static async Task<StrangerTalk> TalkWithStranger(StrangerOptions opts)
     {
         var store = opts.Store;
@@ -180,7 +186,7 @@ public static partial class Stranger
             var a = await head.ThinkJson(new ThinkRequest
             {
                 Task = last ? "dialogue-final" : "dialogue",
-                System = Prompts.DialogueSystem(store.Core(), store.Self()),
+                System = Prompts.DialogueSystem(store.Core(), opts.Blind ? BlindSelf : store.Self()),
                 // 締めでは、足が印で拾った文を見せ、何の文かを頭に分けさせる
                 Prompt = Prompts.DialoguePrompt(turns, last, last ? Guard.MarkedClaims(mine) : [], spot, sweeping),
                 Schema = last ? Prompts.DialogueFinalSchema : Prompts.DialogueReplySchema,
@@ -325,6 +331,7 @@ public static partial class Stranger
             At = Time.Iso(now),
             Model = stranger.Name,
             Field = field,
+            Blind = opts.Blind ? true : null,
             Turns = turns,
             Added = added,
             Takeaway = Js.Slice(TurnText(final?["takeaway"]), 0, 300),
@@ -350,6 +357,7 @@ public static partial class Stranger
             ["added"] = Js.JArr(added),
         };
         if (!string.IsNullOrEmpty(spotDuplicate)) log["spotDuplicate"] = spotDuplicate;
+        if (opts.Blind) log["blind"] = true;
         if (bundles.Sum(b => b.Covers.Count) is > 0 and var covered) log["covered"] = covered;
         store.Log("stranger", log);
         return new StrangerTalk(dialogue, usage);

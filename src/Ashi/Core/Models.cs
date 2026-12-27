@@ -35,7 +35,7 @@ public sealed record Question : IStateRecord
     public string? Via { get; set; }
     public int? Echoes { get; set; }
     public bool? Verify { get; set; }
-    /// <summary>pushback / spot / sweeping / retract</summary>
+    /// <summary>pushback / spot / sweeping / retract / moved</summary>
     public string? VerifyKind { get; set; }
     public string? PairOf { get; set; }
     /// <summary>確かめの問いの元の返事の、言った文 (主張と同じなら無し)</summary>
@@ -314,6 +314,8 @@ public sealed record Walk : IStateRecord
     public List<string>? Intentions { get; set; }
     public List<Stance>? Stances { get; set; }
     public int? SelfWalks { get; set; }
+    /// <summary>よそ者と話した回数 (自己記述を渡さない順番を数える。blindEvery が 0 の間は数えない)</summary>
+    public int? StrangerTalks { get; set; }
     public List<string>? SelfPatterns { get; set; }
     public List<OwnerCorrection>? OwnerCorrections { get; set; }
     public string? LastBaselineDay { get; set; }
@@ -527,6 +529,8 @@ public sealed record Dialogue : IStateRecord
     public string At { get; set; } = "";
     public string Model { get; set; } = "";
     public string Field { get; set; } = "";
+    /// <summary>自己記述を渡さずに話した (対照)</summary>
+    public bool? Blind { get; set; }
     public List<DialogueTurn> Turns { get; set; } = [];
     public List<string> Added { get; set; } = [];
     public string Takeaway { get; set; } = "";

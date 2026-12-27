@@ -51,6 +51,14 @@ public sealed record Question : IStateRecord
     public string? VerifyNote { get; set; }
     public int? Misses { get; set; }
     public int? BlankNotes { get; set; }
+    /// <summary>道具の不調で空振りし、約束の先回しを取っておいた回数 (Misses にも数えてある)</summary>
+    public int? Stalls { get; set; }
+    /// <summary>道具が戻るのを待つ間、選ばない</summary>
+    public string? RetryAfter { get; set; }
+    /// <summary>前提の PR・issue の状態が変わって、書き直したか手放した理由</summary>
+    public string? PremiseNote { get; set; }
+    /// <summary>足が数日おきに見に行く先と、その結果</summary>
+    public Watch? Watch { get; set; }
     public List<string>? SearchedWhere { get; set; }
     /// <summary>別の問いを歩いたノートにあった、途中の手がかり (内省の clues)</summary>
     public List<Clue>? Clues { get; set; }
@@ -60,6 +68,33 @@ public sealed record Question : IStateRecord
 
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
     public bool Equals(Question? other) => ReferenceEquals(this, other);
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
+}
+
+public sealed record Watch : IStateRecord
+{
+    public string Url { get; set; } = "";
+    public string LookFor { get; set; } = "";
+    public int Days { get; set; }
+    public int Times { get; set; }
+    public string NextAt { get; set; } = "";
+    public List<Sighting> Seen { get; set; } = [];
+
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+    public bool Equals(Watch? other) => ReferenceEquals(this, other);
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
+}
+
+public sealed record Sighting : IStateRecord
+{
+    public string At { get; set; } = "";
+    /// <summary>文字があったか。読めなかったら null</summary>
+    public bool? Found { get; set; }
+    /// <summary>見つけた所の前後の文字、または読めなかった理由</summary>
+    public string? Note { get; set; }
+
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+    public bool Equals(Sighting? other) => ReferenceEquals(this, other);
     public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
 }
 

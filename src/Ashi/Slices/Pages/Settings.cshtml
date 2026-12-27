@@ -133,6 +133,25 @@
 		</section>
 
 		<section class="panel">
+			<div class="panel-head"><h2>観測</h2></div>
+			<div class="grid">
+				<label>
+					同時に見る問いの数(0 で止める)
+					<input type="number" name="observe.max" min="0" max="10" value="@cfg.Observe.Max" />
+				</label>
+				<label>
+					いちばん短い間隔(日)
+					<input type="number" name="observe.minDays" min="1" max="30" value="@cfg.Observe.MinDays" />
+				</label>
+				<label>
+					1 本で見に行く回数の上限
+					<input type="number" name="observe.maxTimes" min="1" max="10" value="@cfg.Observe.MaxTimes" />
+				</label>
+			</div>
+			<small class="muted">日を置かないと分からない問いで、同じ公開ページを数日おきに読むだけ。頭は使わないので費用は掛からない。</small>
+		</section>
+
+		<section class="panel">
 			<div class="panel-head"><h2>X</h2></div>
 			<input type="hidden" name="x.enabled:shown" value="1" />
 			<label>

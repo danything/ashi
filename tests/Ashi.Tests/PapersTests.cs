@@ -37,6 +37,20 @@ public sealed class PapersTests
         Assert.Contains(x => x.Contains("europepmc", StringComparison.Ordinal), h.Hits);
     }
 
+    [TestMethod(DisplayName = "find_papers: どちらの検索からも返事が無いのは、見つからないのと分ける")]
+    public async Task FindPapersDown()
+    {
+        Task<string> Find(int epmc, int openAlex)
+        {
+            var (_, deps) = Net.Prefix(
+                ("https://www.ebi.ac.uk/", () => Res.Text("x", status: epmc)),
+                ("https://api.openalex.org/", () => Res.Text("x", status: openAlex)));
+            return Papers.PaperTools(Cfg, deps)[0].Call(new JsonObject { ["query"] = "q" });
+        }
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() => Find(503, 429));
+        Assert.StartsWith("見つからない", await Find(503, 404));
+    }
+
     [TestMethod(DisplayName = "find_papers: DOI なら DOI で引く")]
     public async Task FindByDoi()
     {

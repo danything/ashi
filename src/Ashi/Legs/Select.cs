@@ -11,7 +11,7 @@ public sealed record Choice : Selection
     public required Question Question { get; init; }
     /// <summary>さいころで決めた系統 (owner / self)</summary>
     public required string Track { get; init; }
-    /// <summary>score: 点数の順 / detour: 寄り道 / echo: 言い換えが繰り返し出た問いを一度歩く / verify / promised</summary>
+    /// <summary>score: 点数の順 / detour: 寄り道 / echo: 言い換えが繰り返し出た問いを一度歩く / verify / observed: 観測が終わった / promised</summary>
     public required string Reason { get; init; }
     public required double Score { get; init; }
 }
@@ -181,9 +181,11 @@ public static partial class Select
         // 先に系統を決める。その系統が空でも、もう一方には回さない (2026-09-25)
         var dice = rng() < cfg.OwnerShare ? "owner" : "self";
         var other = dice == "owner" ? "self" : "owner";
+        // 観測の途中と、道具が戻るのを待っている問いは選ばない
+        bool Held(Question q) => Observations.Waiting(q, cfg) || Stalls.Waiting(q, at);
         Question? PromisedIn(string t) =>
             questions
-                .Where(q => q.Status == "open" && q.Track == t && (q.Promised ?? 0) >= 2)
+                .Where(q => q.Status == "open" && q.Track == t && (q.Promised ?? 0) >= 2 && !Held(q))
                 .OrderByDescending(q => q.Promised ?? 0)
                 .FirstOrDefault();
         // 次の一歩に 2 回書いた問いがもう一方の系統にあり、その系統が PROMISE_WAIT 歩続けて出ていなければ、
@@ -194,7 +196,7 @@ public static partial class Select
             return new Choice { Question = handover, Score = Score(handover), Track = other, Reason = "promised" };
         var track = dice;
         var candidates = questions
-            .Where(q => q.Status == "open" && !avoid.Contains(q.Theme) && q.Track == track)
+            .Where(q => q.Status == "open" && !avoid.Contains(q.Theme) && q.Track == track && !Held(q))
             .Select(q => (Question: q, Score: Score(q)))
             .OrderBy(c => c.Question, RankComparer)
             .ToList();
@@ -219,6 +221,9 @@ public static partial class Select
             .FirstOrDefault();
         if (overdue is not null)
             return new Choice { Question = overdue, Score = Score(overdue), Track = overdue.Track, Reason = "verify" };
+        // 観測が終わった問いは、結果を渡して歩く
+        if (questions.FirstOrDefault(q => q.Status == "open" && q.Track == track && Observations.Ripe(q)) is { } ripe)
+            return new Choice { Question = ripe, Score = Score(ripe), Track = track, Reason = "observed" };
         // 内省の次の一歩に 2 回続けて書かれた問いは、1 回必ず歩く (Ashi の改善案、2026-09-26)
         var promised = PromisedIn(track);
         if (promised is not null)

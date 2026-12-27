@@ -48,6 +48,11 @@
         "everyHours": 12,
         "keepDays": 3
       },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
+      },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
       "maxNewQuestions": 3,
@@ -108,6 +113,11 @@
         ],
         "everyHours": 12,
         "keepDays": 3
+      },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
       },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
@@ -226,6 +236,11 @@
         "everyHours": 12,
         "keepDays": 3
       },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
+      },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
       "maxNewQuestions": 3,
@@ -291,6 +306,11 @@
         ],
         "everyHours": 12,
         "keepDays": 3
+      },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
       },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
@@ -358,6 +378,11 @@
         ],
         "everyHours": 12,
         "keepDays": 3
+      },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
       },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
@@ -428,6 +453,11 @@
         "everyHours": 12,
         "keepDays": 3
       },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
+      },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
       "maxNewQuestions": 3,
@@ -495,6 +525,11 @@
         "everyHours": 12,
         "keepDays": 3
       },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
+      },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
       "maxNewQuestions": 3,
@@ -559,6 +594,11 @@
         ],
         "everyHours": 12,
         "keepDays": 3
+      },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
       },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
@@ -670,6 +710,11 @@
         "everyHours": 12,
         "keepDays": 3
       },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
+      },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
       "maxNewQuestions": 3,
@@ -732,6 +777,11 @@
         "feeds": ["https://n.example", "http://m"],
         "everyHours": 12,
         "keepDays": 3
+      },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
       },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
@@ -799,6 +849,11 @@
         ],
         "everyHours": 1,
         "keepDays": 30
+      },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
       },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
@@ -868,6 +923,11 @@
         "everyHours": 12,
         "keepDays": 3
       },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
+      },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
       "maxNewQuestions": 3,
@@ -935,6 +995,11 @@
         "everyHours": 12,
         "keepDays": 3
       },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
+      },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
       "maxNewQuestions": 3,
@@ -1000,6 +1065,11 @@
         "everyHours": 12,
         "keepDays": 3
       },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
+      },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
       "maxNewQuestions": 3,
@@ -1064,6 +1134,11 @@
         ],
         "everyHours": 12,
         "keepDays": 3
+      },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
       },
       "ownerCorrections": "first",
       "selfBlindEvery": 0,
@@ -1132,6 +1207,11 @@
         "everyHours": 12,
         "keepDays": 3
       },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
+      },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
       "maxNewQuestions": 3,
@@ -1198,6 +1278,11 @@
         "everyHours": 12,
         "keepDays": 3
       },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
+      },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,
       "maxNewQuestions": 3,
@@ -1263,6 +1348,11 @@
         ],
         "everyHours": 12,
         "keepDays": 3
+      },
+      "observe": {
+        "max": 3,
+        "minDays": 1,
+        "maxTimes": 5
       },
       "ownerCorrections": "relevant",
       "selfBlindEvery": 5,

@@ -54,6 +54,8 @@ public static partial class Papers
     private static async Task<JsonNode?> GetJson(string url, Config cfg, GetDeps? deps, CancellationToken ct)
     {
         var r = await Tools.SafeGet(url, cfg, deps, new Dictionary<string, string> { ["accept"] = "application/json" }, ct: ct);
+        // 相手の不調は、見つからない (404 など) と分ける
+        if (r.Status == 429 || r.Status >= 500) throw new HttpRequestException($"{r.Status} が返った");
         if (r.Status != 200 || r.Body == "") return null;
         return Json.TryParse(r.Body);
     }
@@ -152,10 +154,15 @@ public static partial class Papers
                 if (q == "") return "語が空";
                 var doi = DoiLike().IsMatch(q) ? NormDoi(q) : null;
                 var epmcQuery = doi is not null ? $"DOI:\"{doi}\"" : q;
+                var failed = 0;
                 async Task<JsonNode?> Safe(string url)
                 {
                     try { return await GetJson(url, cfg, deps, ct); }
-                    catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested) { return null; }
+                    catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
+                    {
+                        Interlocked.Increment(ref failed);
+                        return null;
+                    }
                 }
                 var epmcTask = Safe($"{Epmc}/search?{Js.SearchParams(("query", epmcQuery), ("format", "json"), ("resultType", "core"), ("pageSize", "5"))}");
                 var oaTask = Safe(doi is not null
@@ -164,6 +171,8 @@ public static partial class Papers
                 await Task.WhenAll(epmcTask, oaTask);
                 var epmc = epmcTask.Result;
                 var oa = oaTask.Result;
+                // どちらからも返事が無いのは、見つからないのとは違う
+                if (failed == 2) throw new HttpRequestException("論文検索(Europe PMC・OpenAlex)から返事が無い。見つからなかったのではないので、結論にしない");
                 var lines = new List<string>();
                 var results = Js.Get(Js.Get(epmc, "resultList"), "result") as JsonArray ?? [];
                 foreach (var r in results)

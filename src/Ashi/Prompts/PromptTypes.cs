@@ -44,6 +44,10 @@ public sealed record WalkContext
     public List<string> Resting { get; set; } = [];
     /// <summary>テーマごとの開いた問いの上限</summary>
     public int? MaxOpenPerTheme { get; set; }
+    /// <summary>問いが前提にしている PR・issue の、取り直した状態</summary>
+    public List<Premise> Premises { get; set; } = [];
+    /// <summary>この問いを観測にしてよいとき、足の上限</summary>
+    public ObserveConfig? Observe { get; set; }
 
     public bool Equals(WalkContext? other) => ReferenceEquals(this, other);
     public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);

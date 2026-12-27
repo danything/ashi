@@ -53,6 +53,17 @@ public sealed record NewsConfig
     public double KeepDays { get; set; }
 }
 
+/// <summary>観測 (足が同じ URL を数日おきに見に行く) の上限</summary>
+public sealed record ObserveConfig
+{
+    /// <summary>同時に見る問いの数。0 で止める</summary>
+    public int Max { get; set; }
+    /// <summary>いちばん短い間隔 (日)</summary>
+    public int MinDays { get; set; }
+    /// <summary>1 本の問いで見に行く回数</summary>
+    public int MaxTimes { get; set; }
+}
+
 public sealed record FetchConfig
 {
     public int MaxBytes { get; set; }
@@ -87,6 +98,7 @@ public sealed record Config
     public XConfig X { get; set; } = new();
     public StrangerConfig Stranger { get; set; } = new();
     public NewsConfig News { get; set; } = new();
+    public ObserveConfig Observe { get; set; } = new();
     /// <summary>first / relevant</summary>
     public string OwnerCorrections { get; set; } = "relevant";
     public int SelfBlindEvery { get; set; }
@@ -132,6 +144,7 @@ public static partial class ConfigRules
         X = new() { Enabled = false, DailyUsd = 1, MaxPostsPerDay = 3, MaxRepliesPerDay = 10, MentionsEveryMinutes = 60 },
         Stranger = new() { Enabled = true, Model = "claude-sonnet-5-6", Turns = 3 },
         SelfBlindEvery = 5,
+        Observe = new() { Max = 3, MinDays = 1, MaxTimes = 5 },
         // 持ち主の判断で、関係する話題のときだけ (2026-09-27)
         OwnerCorrections = "relevant",
         News = new()
@@ -184,6 +197,7 @@ public static partial class ConfigRules
         var x = r["x"] as JsonObject;
         var stranger = r["stranger"] as JsonObject;
         var news = r["news"] as JsonObject;
+        var observe = r["observe"] as JsonObject;
         var minMinutes = Clamp(sleep?["minMinutes"], 1, 24 * 60, d.Sleep.MinMinutes);
         var dailyUsd = Clamp(budget?["dailyUsd"], 0, 1000, d.Budget.DailyUsd);
         var model = Str(r["model"]);
@@ -241,6 +255,12 @@ public static partial class ConfigRules
                     : d.News.Feeds,
                 EveryHours = Clamp(news?["everyHours"], 1, 24 * 7, d.News.EveryHours),
                 KeepDays = Clamp(news?["keepDays"], 1, 30, d.News.KeepDays),
+            },
+            Observe = new()
+            {
+                Max = Round(Clamp(observe?["max"], 0, 10, d.Observe.Max)),
+                MinDays = Round(Clamp(observe?["minDays"], 1, 30, d.Observe.MinDays)),
+                MaxTimes = Round(Clamp(observe?["maxTimes"], 1, 10, d.Observe.MaxTimes)),
             },
             OwnerCorrections = Str(r["ownerCorrections"]) == "first" ? "first" : "relevant",
             SelfBlindEvery = Round(Clamp(r["selfBlindEvery"], 0, 100, d.SelfBlindEvery)),
@@ -358,6 +378,9 @@ public static partial class ConfigRules
         Raw("verifyBatch", Num("verifyBatch"));
         Raw("stranger.turns", Num("stranger.turns"));
         Raw("stranger.blindEvery", Num("stranger.blindEvery"));
+        Raw("observe.max", Num("observe.max"));
+        Raw("observe.minDays", Num("observe.minDays"));
+        Raw("observe.maxTimes", Num("observe.maxTimes"));
         Raw("x.maxPostsPerDay", Num("x.maxPostsPerDay"));
         Raw("x.maxRepliesPerDay", Num("x.maxRepliesPerDay"));
         Raw("x.mentionsEveryMinutes", Num("x.mentionsEveryMinutes"));

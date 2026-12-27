@@ -132,6 +132,40 @@
         },
         "description": "歩いていて浮かんだ次の問い、持ち越す問い。ここに入れた問いは問いの一覧に残り、後で足が選ぶ"
       },
+      "premise": {
+        "type": "object",
+        "description": "PR・issue のいまの状態を渡されたときだけ使う。問いの前提がその状態と合わないなら broken を true にし、いまの状態から問い直すなら rewrite に新しい問いの文、もう問う意味が無いなら空。ほかは false と空",
+        "properties": {
+          "broken": {
+            "type": "boolean"
+          },
+          "rewrite": {
+            "type": "string"
+          }
+        },
+        "required": ["broken", "rewrite"],
+        "additionalProperties": false
+      },
+      "observe": {
+        "type": "object",
+        "description": "日を置いて見る頼み。本文で勧められたときだけ使う。url: ログイン無しで読める公開ページか API / look_for: そこに出たら条件に合ったと言える文字(そのまま探す) / days: 何日おきか / times: 何回か。頼まないなら url と look_for を空、数は 0",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "look_for": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer"
+          },
+          "times": {
+            "type": "integer"
+          }
+        },
+        "required": ["url", "look_for", "days", "times"],
+        "additionalProperties": false
+      },
       "bridge_ideas": {
         "type": "array",
         "description": "橋の候補。個性の側で思いついた、持ち主の関心に効きそうだがまだ推測で問いにできない見方。足が置いておき、その持ち主のテーマを歩くときに見せる。無ければ空",
@@ -206,6 +240,8 @@
       "checked",
       "also_answered",
       "new_questions",
+      "premise",
+      "observe",
       "bridge_ideas",
       "crawl",
       "blocked",

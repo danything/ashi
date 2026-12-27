@@ -116,7 +116,7 @@ public sealed partial class Store(string home)
             "head", "model", "maxStepsPerDay", "effort", "budget", "sleep", "themeStreakLimit", "themeWindow",
             "themeWindowMax", "missesToPark", "verifyBatch", "maxOpenPerTheme", "detourRate", "ownerShare",
             "profileEvery", "reflectEvery", "feeds", "feedMinHours", "x", "stranger", "selfBlindEvery",
-            "ownerCorrections", "news", "maxNewQuestions", "maxOpenQuestions", "maxToolRounds", "allowWeb", "fetch",
+            "ownerCorrections", "news", "observe", "maxNewQuestions", "maxOpenQuestions", "maxToolRounds", "allowWeb", "fetch",
         ];
         var o = new JsonObject();
         foreach (var k in order.Concat(d.Select(p => p.Key)).Distinct().ToList())

@@ -181,7 +181,8 @@ public static partial class Guard
             // 点数の低さで上限から手放されていた問いは、次の一歩に書かれたら開き直す (Ashi の改善案、2026-10-05)
             if (ids.Contains(q.Id) && Reopenable(q)) return q with { Status = "open", Promised = 1 };
             if (ids.Contains(q.Id)) return q with { Promised = (q.Promised ?? 0) + 1 };
-            if (q.Promised is > 0) return q with { Promised = null };
+            // 道具の不調で待っている約束は、書き直されなくても取っておく
+            if (q.Promised is > 0 && q.RetryAfter is null) return q with { Promised = null };
             return q;
         }).ToList();
     }
@@ -231,6 +232,7 @@ public static partial class Guard
             if (q.Status == "dropped")
                 return new MissedPromise(id, !string.IsNullOrEmpty(q.MergedInto)
                     ? $"内省で統合された → [{q.MergedInto}]"
+                    : q.PremiseNote is { } broken ? $"前提が変わって手放した({broken})"
                     : "開いた問いの上限で、点数が低いものとして手放された");
             var same = qs.Where(x => x.Status == "open" && x.Track == q.Track).OrderBy(x => x, Select.RankComparer).ToList();
             var rank = same.FindIndex(x => x.Id == id) + 1;
@@ -242,6 +244,8 @@ public static partial class Guard
                 $"点数 {ScoreBreakdown(q)}{(top is not null && top.Id != q.Id ? $"。1 位は {Js.Fixed(Select.Score(top), 2)}" : "")}",
                 $"次の一歩に続けて書かれた回数 {q.Promised ?? 0}(2 回で先に歩く)",
             };
+            if (q.RetryAfter is { } retry) reasons.Add($"道具の不調で空振りしたので、{Time.LocalStamp(retry)} まで待って先に歩く");
+            if (q.Watch is { } w) reasons.Add($"観測中({w.Seen.Count} / {w.Times} 回)");
             if (resting.Contains(q.Theme)) reasons.Add($"テーマ「{q.Theme}」を休ませていた");
             // 代わりに何が選ばれ、何が決め手だったか (Ashi の改善案、2026-10-13・10-16)
             reasons.Add(ChoiceStory(q, steps));
@@ -259,6 +263,7 @@ public static partial class Guard
         ["detour"] = "さいころの寄り道",
         ["echo"] = "言い換えが続いた問いの先回し",
         ["verify"] = "確かめの先回し",
+        ["observed"] = "観測の終わり",
         ["promised"] = "次の一歩に 2 回書かれた問いの先回し",
     };
 

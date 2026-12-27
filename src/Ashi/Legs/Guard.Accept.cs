@@ -229,10 +229,10 @@ public static partial class Guard
     /// <summary>抱えている問いが多すぎたら、点の低いものから手放す</summary>
     public static List<Question> TrimOpenQuestions(List<Question> qs, Config cfg)
     {
-        // 次の一歩に書かれている問いは手放さない (点数が低くても、頭が歩くと約束したもの)
+        // 次の一歩に書かれている問いと観測中の問いは手放さない (点数が低くても、頭が歩くと約束したもの)
         var open = qs
             .Where(q => q.Status == "open")
-            .OrderBy(q => q.Promised is > 0 ? 0 : 1)
+            .OrderBy(q => q.Promised is > 0 || q.Watch is not null ? 0 : 1)
             .ThenByDescending(Select.Score)
             .ToList();
         var drop = open.Skip(cfg.MaxOpenQuestions).Select(q => q.Id).ToHashSet();

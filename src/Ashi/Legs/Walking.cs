@@ -194,6 +194,8 @@ public static partial class Walking
             store.UpdateWalk(ww => ww with { CrawlRequests = [] });
             await Feeds.CrawlRequested(store, walk.CrawlRequests, now, legs.Net, legs.Env, notify, ct);
         }
+        // 観測の順番が来た URL も同じく GET だけ
+        await Observations.Run(store, cfg, now, legs.Net, ct);
 
         // 読み取り専用の道具しか頭に渡さない
         var tools = legs.Tools.Where(t => t.ReadOnly).ToList();
@@ -401,13 +403,19 @@ public static partial class Walking
         var ownerReplies = store.ChatsAround(
             new[] { q }.Concat(siblings).Where(x => x.Verify == true && x.Source == "chat" && x.Origin is null).Select(x => x.CreatedAt).ToList(),
             Prompts.OwnerRepliesMax);
+        // 前提の PR・issue の状態を取り直して渡す。確かめの借りは、前提が変わっても手放さない
+        var premises = await Premises.Look(Premises.RefsOf(q, store), cfg, legs.Net, ct);
+        var debt = q.Verify == true || q.Origin is not null;
+        var observable = Observations.Allowed(q, store.Questions(), cfg);
+        // 道具の不調 (応答なし・429・5xx) を数える。道具は並んで呼ばれることがある
+        var trouble = 0;
         var (output, usage) = await legs.Head.ThinkJson(new ThinkRequest
         {
             Task = "explore",
             System = blind ? Prompts.System(core, BlindSelf, store.Owner()) : sys(),
-            Prompt = Prompts.ExplorePrompt(q, choice.Reason, ctx(), siblings, related, ownerReplies),
+            Prompt = Prompts.ExplorePrompt(q, choice.Reason, ctx() with { Premises = premises, Observe = observable ? cfg.Observe : null }, siblings, related, ownerReplies),
             Schema = Prompts.ExploreSchema,
-            Tools = legs.Tools.Where(t => t.ReadOnly).ToList(),
+            Tools = Stalls.Count(legs.Tools.Where(t => t.ReadOnly), () => Interlocked.Increment(ref trouble)),
             AllowWeb = cfg.AllowWeb,
             MaxToolRounds = cfg.MaxToolRounds,
             MaxCostUsd = left(),
@@ -418,6 +426,48 @@ public static partial class Walking
         // 書き損じ (本文が空・埋め草) はノートにせず、問いも閉じない。歩いた回数だけ足して約束の印を消し
         // (同じ問いを先回しで何度も引かない)、失敗として残す
         var blank = Guard.BlankNote(Js.Str(Js.Get(output, "title")), Js.Str(Js.Get(output, "summary")), findings);
+        // 前提が崩れていた問い。書き直しは 1 回まで、2 回目か書き直しが無ければ手放す
+        var broken = premises.Count > 0 && !debt && Js.IsTrue(Js.Get(Js.Get(output, "premise"), "broken"))
+            && (blank is not null || !Js.IsTrue(Js.Get(output, "answered")));
+        var rewrite = broken && q.PremiseNote is null ? Js.Slice(Js.Trim(Js.String(Js.Get(Js.Get(output, "premise"), "rewrite"))), 0, 500) : "";
+        Question Repremise(Question x) => !broken ? x : x with
+        {
+            Text = rewrite != "" ? rewrite : x.Text,
+            Status = rewrite != "" ? "open" : "dropped",
+            Promised = null,
+            RetryAfter = null,
+            Watch = null,
+            PremiseNote = string.Join("、", premises.Select(p => $"{p.Ref}: {p.State}")),
+        };
+        if (broken)
+        {
+            store.Log("premise", new JsonObject
+            {
+                ["questionId"] = q.Id,
+                ["question"] = q.Text,
+                ["premises"] = Js.JArr(premises.Select(p => $"{p.Ref}: {p.State}")),
+                ["rewrite"] = rewrite,
+            });
+        }
+        // 調べずに終えた (ノートを書いていない) なら、問いを直すだけの歩み
+        if (broken && blank is not null)
+        {
+            store.UpdateQuestions(qs => qs.Select(x => x.Id == q.Id ? Repremise(x) with { LastVisitedAt = Time.Iso(now) } : x).ToList());
+            store.UpdateWalk(ww => ww with
+            {
+                Steps = walk.Steps + 1,
+                RecentThemes = [.. new[] { q.Theme }.Concat(walk.RecentThemes).Take(20)],
+                RecentTracks = [.. new[] { q.Track }.Concat(walk.RecentTracks ?? []).Take(20)],
+            });
+            return (new StepOutcome
+            {
+                Kind = "walked",
+                QuestionId = q.Id,
+                Reason = choice.Reason,
+                Profiled = profiled,
+                WakeAt = Time.FromMs(Time.Ms(now) + Guard.ClampSleep(Js.Get(output, "sleep_minutes"), cfg) * 60_000),
+            }, Guard.Unit(Js.Get(output, "tiredness")));
+        }
         if (blank is not null)
         {
             store.UpdateQuestions(qs => qs.Select(x => x.Id != q.Id
@@ -425,6 +475,8 @@ public static partial class Walking
                 : x with
                 {
                     Promised = null,
+                    RetryAfter = null,
+                    Watch = null,
                     Visits = x.Visits + 1,
                     LastVisitedAt = Time.Iso(now),
                     BlankNotes = (x.BlankNotes ?? 0) + 1,
@@ -469,6 +521,10 @@ public static partial class Walking
         var found = Js.Get(output, "found");
         var missed = incomplete || (Js.Str(found) == "none" && !answered);
         var parked = false;
+        var watch = observable && !answered && !broken ? Observations.Accept(Js.Get(output, "observe"), cfg, now) : null;
+        // 道具の不調で空振りした約束は果たしたことにせず、道具が戻るのを待って先に回す (Stalls.Max 回まで)
+        var stalled = q.Promised is >= 2 && missed && !answered && !broken && watch is null
+            && (incomplete || trouble > 0) && (q.Stalls ?? 0) < Stalls.Max;
         var batch = Select.BatchResults(Js.Get(output, "checked"), siblings);
         // 新しく確かめられなかった歩みでは、束ねた問いの結果も読めなかった扱い (閉じない)
         if (incomplete)
@@ -495,7 +551,7 @@ public static partial class Walking
                         Misses = m,
                         VerifyResult = r,
                         VerifyNote = VerdictNote(x, r),
-                        Status = r == "unreadable" ? (m >= cfg.MissesToPark ? "parked" : x.Status) : "answered",
+                        Status = r == "unreadable" ? (m - (x.Stalls ?? 0) >= cfg.MissesToPark ? "parked" : x.Status) : "answered",
                     };
                 }
                 if (x.Id != q.Id) return x;
@@ -504,11 +560,14 @@ public static partial class Walking
                 // 見つからなかった回数を数え、上限に達したら未測定の棚へ (同じ所をぐるぐる探さない)。1 本で歩いた
                 // 確かめの問いが自分の ID で unreadable のときも、束ねた相手と同じく数える
                 var misses = (x.Misses ?? 0) + (missed || (verifyResult == "unreadable" && !answered) ? 1 : 0);
-                parked = !answered && misses >= cfg.MissesToPark;
+                parked = !answered && !stalled && watch is null && misses - (x.Stalls ?? 0) >= cfg.MissesToPark;
                 // 歩いたら、次の一歩の約束の印は消す (約束は果たした)
-                return x with
+                return Repremise(x with
                 {
-                    Promised = null,
+                    Promised = stalled ? x.Promised : null,
+                    Stalls = stalled ? (x.Stalls ?? 0) + 1 : x.Stalls,
+                    RetryAfter = stalled ? Time.Iso(now.AddHours(Stalls.RetryHours)) : null,
+                    Watch = watch,
                     Visits = x.Visits + 1,
                     LastVisitedAt = Time.Iso(now),
                     Misses = misses,
@@ -516,7 +575,7 @@ public static partial class Walking
                     VerifyResult = verifyResult ?? x.VerifyResult,
                     VerifyNote = verifyResult is not null ? VerdictNote(x, verifyResult) : x.VerifyNote,
                     Status = answered ? "answered" : parked ? "parked" : x.Status,
-                };
+                });
             }).ToList();
             var got = Guard.AcceptNewQuestions(Js.Get(output, "new_questions"), updated, cfg, q.Id, now, new QuestionFrom("explore"));
             added = got.Select(a => a.Text).ToList();
@@ -605,6 +664,9 @@ public static partial class Walking
         log["noteId"] = noteId;
         log["answered"] = answered;
         if (incomplete) log["incomplete"] = true;
+        if (trouble > 0) log["toolTrouble"] = trouble;
+        if (stalled) log["stalled"] = true;
+        if (watch is not null) log["observe"] = $"{watch.Url} ({watch.Days} 日おき {watch.Times} 回)";
         log["added"] = Js.JArr(added);
         log["bridged"] = Js.JArr(bridged);
         if (found is not null) log["found"] = found.DeepClone();

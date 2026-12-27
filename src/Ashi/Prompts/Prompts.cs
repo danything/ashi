@@ -137,6 +137,9 @@ public static partial class Prompts
                 return $"- ({q.Theme}) {q.Text} ── 探した場所: {(where != "" ? where : "記録なし")}";
             }))}");
         }
+        var secondary = Guard.SecondaryShelf(c.Questions);
+        if (secondary.Count > 0)
+            parts.Add($"二次資料だけで閉じた借り(一次の出典が見つかったら、その出典の名前を書いた読み直しの問いを new_questions に):\n{string.Join("\n", secondary.Select(q => $"- [{q.Id}] {Cut(q.Text, 120)}{(string.IsNullOrEmpty(q.VerifyNote) ? "" : $" ── {Cut(q.VerifyNote, 120)}")}"))}");
         return string.Join("\n\n", parts);
     }
 
@@ -156,7 +159,19 @@ public static partial class Prompts
 
     /// <summary>確かめの結果の真ん中 (核は合い、言い足しが外れ) の書き方。束ねたときも 1 本のときも同じ文で伝える</summary>
     private const string VerdictHow =
-        "主張の核は合っていて、言い方・言い足しだけが外れていたら overstated にし、外れた語句を note に 1 行で書く。overstated も wrong と同じく訂正が要る";
+        "主張の核は合っていて、言い方・言い足しだけが外れていたら overstated にし、外れた語句を note に 1 行で書く。overstated も wrong と同じく訂正が要る。一次の出典は読めないが、査読つきの総説・教科書・公的機関の文書の記述で核を確かめられたら secondary にし、拠った資料と読めなかった一次の出典を note に 1 行で書く(報道・個人のページ・Wikipedia では secondary にしない)";
+
+    /// <summary>確かめの問いに添える、言った文と一緒に閉じる言い方</summary>
+    private static string ClaimSource(Question q)
+    {
+        var stronger = Guard.StrongerWords(q);
+        return (q.Quote is { } quote
+                ? $"\n  言った文: 「{quote}」{(stronger.Count > 0 ? $"(問いの「{string.Join("」「", stronger)}」はこの文に無い。文のほうを確かめる)" : "")}"
+                : "")
+            + (q.Covers is { Count: > 0 } covers
+                ? $"\n  結果で一緒に閉じる言い方(ここにだけある事実も確かめ、確かめきれなければ new_questions に残す): {string.Join("", covers.Select(x => $"「{x}」"))}"
+                : "");
+    }
 
     private static string FeedsBlock(string feeds) =>
         $"持ち主の足跡(読みに行くかどうか・いつ読むかはあなたが決め、crawl に id を入れる):\n{feeds}";
@@ -193,11 +208,11 @@ public static partial class Prompts
             ? $"\n\n一緒に歩く問い(確かめの問いと近いもの・内省で組にしたもの)があります。同じ資料で答えが出るなら、このノートで一緒に答え、答えが出た問いの ID を also_answered に入れてください(足がこのノートを答えとして閉じます):\n{string.Join("\n", related.Select(x => $"- {x.Id}: {x.Text}"))}"
             : "";
         var batch = siblings.Count > 0
-            ? $"\n\n一緒に確かめる問い(同じ話し相手の分野から出たもの・内省で組にしたもの)を、まとめて渡します。同じ資料で確かめられるものは一緒に確かめ、ノートでは主張ごとに「合う / 核は合い言い足しが外れ / 外れ / 読めなかった」を分けて書いてください。結果は checked に、歩く問い({q.Id})も含めて ID ごとに入れてください({VerdictHow}):\n{string.Join("\n", siblings.Select(x => $"- {x.Id}: {x.Text}"))}"
+            ? $"\n\n一緒に確かめる問い(同じ話し相手の分野から出たもの・内省で組にしたもの)を、まとめて渡します。同じ資料で確かめられるものは一緒に確かめ、ノートでは主張ごとに「合う / 二次資料で合う / 核は合い言い足しが外れ / 外れ / 読めなかった」を分けて書いてください。結果は checked に、歩く問い({q.Id})も含めて ID ごとに入れてください({VerdictHow}):\n{string.Join("\n", siblings.Select(x => $"- {x.Id}: {x.Text}{ClaimSource(x)}"))}"
             : q.Verify == true
                 // 1 本で歩く確かめの問いでも、結果を自分の ID で書かせる。訂正の有無と answered から足が推すだけ
                 // では、核は合い言い方だけ外れた、を言えなかった (Ashi の改善案、2026-10-25)
-                ? $"\n\nこれは確かめの問いです。結果を checked に、この問いの ID({q.Id})で入れてください(holds: 合っていた / overstated: 核は合い、言い足しが外れていた / wrong: 核ごと外れていた / unreadable: 資料が読めず確かめられなかった)。{VerdictHow}。holds・overstated・wrong のどれかに決まったら answered は true、unreadable なら false。"
+                ? $"\n\nこれは確かめの問いです。結果を checked に、この問いの ID({q.Id})で入れてください(holds: 合っていた / secondary: 二次資料で合い、一次は未読 / overstated: 核は合い、言い足しが外れていた / wrong: 核ごと外れていた / unreadable: 資料が読めず確かめられなかった)。{VerdictHow}。holds・secondary・overstated・wrong のどれかに決まったら answered は true、unreadable なら false。"
                 : "";
         var searched = q.SearchedWhere is { Count: > 0 } sw
             ? $"\nこれまでに探した場所(同じ所は探し直さず、別の場所を当たること): {string.Join("、", sw)}"
@@ -226,7 +241,7 @@ public static partial class Prompts
         return $"""
             次の問いを歩いてください{why}。
 
-            問い({q.Id}): {q.Text}
+            問い({q.Id}): {q.Text}{ClaimSource(q)}
             テーマ: {q.Theme}
             系統: {q.Track}
             これまでに歩いた回数: {Num(q.Visits)}{misses}{searched}{clues}{notes}{batch}{near}{said}

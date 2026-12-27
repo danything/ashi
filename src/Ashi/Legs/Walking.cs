@@ -476,7 +476,7 @@ public static partial class Walking
         // 結果に添えた一行 (overstated の外れた語句など)
         var verdictNotes = Select.CheckedNotes(Js.Get(output, "checked"));
         string? VerdictNote(Question x, string? r) =>
-            (r is "overstated" or "wrong") && verdictNotes.TryGetValue(x.Id, out var n) ? n : x.VerifyNote;
+            (r is "overstated" or "wrong" or "secondary") && verdictNotes.TryGetValue(x.Id, out var n) ? n : x.VerifyNote;
         List<string> alsoAnswered = [];
         List<string> alsoRefused = [];
         store.UpdateQuestions(qs =>
@@ -568,8 +568,8 @@ public static partial class Walking
         // 持ち主には何も届いていなかった (Ashi の改善案、2026-10-23)
         var ownerResult = q.Origin is null && q.Verify == true && q.Source == "chat" ? MainVerifyResult(q, output) : null;
         // 束ね直しただけの歩みでは「答えが出た」を台帳に積まない (持ち主に、確かめていない答えを渡さない)
-        var ownerNote = correction == "" && (ownerResult == "holds" || answered)
-            ? $"前に話したときに記憶で言った「{Js.Slice(q.Text, 0, 120)}」を確かめた。{(ownerResult == "holds" ? "合っていた" : "答えが出た")}(ノート {noteId}「{Js.Slice(title, 0, 80)}」)"
+        var ownerNote = correction == "" && (ownerResult is "holds" or "secondary" || answered)
+            ? $"前に話したときに記憶で言った「{Js.Slice(q.Text, 0, 120)}」を確かめた。{ownerResult switch { "holds" => "合っていた", "secondary" => "総説などの二次資料で合っていた(一次の出典は読めていない)", _ => "答えが出た" }}(ノート {noteId}「{Js.Slice(title, 0, 80)}」)"
             : "";
         if (q.Origin is null && q.Verify == true && q.Source == "chat" && (correction != "" || ownerNote != ""))
         {

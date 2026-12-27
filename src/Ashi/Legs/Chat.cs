@@ -126,14 +126,15 @@ public static partial class Chat
                 var claims = Guard.MergeClaims(
                     Guard.AcceptClaims(output?["unverified"]),
                     Guard.MarkedClaims([Js.JsStringOr(output?["reply"], "")]));
+                var bundles = Guard.BundleClaims(claims, [Js.JsStringOr(output?["reply"], "")]);
                 var checks = Guard.AcceptNewQuestions(
-                        Guard.ClaimQuestions(claims, "持ち主に"),
+                        Guard.ClaimQuestions(bundles.Select(b => b.Claim), "持ち主に"),
                         [.. qs, .. got],
                         cfg with { MaxNewQuestions = claims.Count },
                         null,
                         now,
                         new QuestionFrom("chat"))
-                    .Select(q => q with { Verify = true })
+                    .Select(q => Guard.WithSource(q, bundles) with { Verify = true })
                     .ToList();
                 added = [.. got.Concat(checks).Select(q => q.Text)];
                 return Guard.TrimOpenQuestions([.. qs, .. got, .. checks], cfg);

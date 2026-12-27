@@ -178,6 +178,7 @@ public sealed class StrangerTests
         var checks = store.Questions().Where(x => x.Verify == true).ToList();
         Assert.AreSequenceEqual(new[] { "pushback", "spot" }, checks.Select(x => x.VerifyKind ?? "").Order(StringComparer.Ordinal).ToList());
         Assert.Contains("押し返されたこと", checks.First(x => x.VerifyKind == "pushback").Text);
+        Assert.AreEqual("土星の環はほとんどが岩石でできています。", checks.First(x => x.VerifyKind == "spot").Quote);
         Assert.HasCount(1, r.Dialogue.PushedBack ?? []);
         Assert.IsNotNull(r.Dialogue.Spot);
         Assert.Contains("17 世紀", r.Dialogue.Spot.Claim);

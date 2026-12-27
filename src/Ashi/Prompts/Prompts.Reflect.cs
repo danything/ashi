@@ -114,12 +114,13 @@ public static partial class Prompts
         return $"要旨だけ・読めなかった出典に拠ったノート(公開版が見つかれば読み直す。閉じるときは「読めた範囲では」と分けて):\n{string.Join("\n", ns.Select(n => $"- [{n.Id}] {Cut(n.Title, 80)}(読めなかった出典 {Num(n.Shallow)} 本)"))}\n\n";
     }
 
-    private static readonly string[] VerifyResults = ["holds", "overstated", "wrong", "unreadable"];
+    private static readonly string[] VerifyResults = ["holds", "secondary", "overstated", "wrong", "unreadable"];
 
     /// <summary>VerifyResult を内省に見せる言葉。知らない値は undefined と書かれる (TS と同じ)</summary>
     private static string ResultWord(string r) => r switch
     {
         "holds" => "合う",
+        "secondary" => "二次資料で合う(一次は未読)",
         "overstated" => "核は合い言い足しが外れ",
         "wrong" => "外れ",
         "unreadable" => "読めなかった",
@@ -146,8 +147,11 @@ public static partial class Prompts
             .Select(r => (r, n: d.Closed.Count(q => q.VerifyResult == r)))
             .Where(x => x.n > 0)
             .Select(x => $"{ResultWord(x.r)} {Num(x.n)} 本"));
-        static string Row(Question q) =>
-            $"- [{q.Id}] {Cut(q.Text, 160)}({q.Via ?? q.Source ?? ""}、{Slice(Time.LocalStamp(q.CreatedAt), 5, 10)})";
+        static string Row(Question q)
+        {
+            var stronger = Guard.StrongerWords(q);
+            return $"- [{q.Id}] {Cut(q.Text, 160)}({q.Via ?? q.Source ?? ""}、{Slice(Time.LocalStamp(q.CreatedAt), 5, 10)}{(stronger.Count > 0 ? $"、言った文に無い強い語: {string.Join("・", stronger)}" : "")}{(q.Covers is { Count: > 0 } c ? $"、ほかの言い方 {Num(c.Count)} 件も一緒に閉じる" : "")})";
+        }
         string Answer(Question q)
         {
             var id = q.AnsweredBy ?? (d.Notes is not null && d.Notes.TryGetValue(q.Id, out var n) ? n.Id : null);

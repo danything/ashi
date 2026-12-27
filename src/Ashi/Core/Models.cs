@@ -38,11 +38,15 @@ public sealed record Question : IStateRecord
     /// <summary>pushback / spot / sweeping / retract</summary>
     public string? VerifyKind { get; set; }
     public string? PairOf { get; set; }
+    /// <summary>確かめの問いの元の返事の、言った文 (主張と同じなら無し)</summary>
+    public string? Quote { get; set; }
+    /// <summary>この問いの結果で一緒に閉じる言い方 (同じ文から出た主張・この主張を含む複合文)</summary>
+    public List<string>? Covers { get; set; }
     public int? Promised { get; set; }
     public string? MergedInto { get; set; }
     public string? AnsweredBy { get; set; }
     public int? Reestimated { get; set; }
-    /// <summary>holds / overstated / wrong / unreadable</summary>
+    /// <summary>holds / secondary (二次資料で合う、一次は未読) / overstated / wrong / unreadable</summary>
     public string? VerifyResult { get; set; }
     public string? VerifyNote { get; set; }
     public int? Misses { get; set; }

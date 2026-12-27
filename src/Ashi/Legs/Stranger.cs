@@ -236,6 +236,21 @@ public static partial class Stranger
                 .FirstOrDefault(c => Guard.SameClaim(spotRaw, c))
             : null;
         var spotClaim = !string.IsNullOrEmpty(spotDuplicate) ? "" : spotRaw;
+        // 同じ返事から出た主張は束ねる。印は、束ねたどれかに付いていれば本体に付ける
+        List<string> replies = [.. turns.Where(t => t.By == "ashi").Select(t => t.Text)];
+        var bundles = Guard.BundleClaims([.. claims, .. pushedBack], replies);
+        // 引っ込めた主張とさいころの文は、引用だけ付ける
+        List<ClaimBundle> sources =
+        [
+            .. bundles,
+            .. asked.Select(r => Guard.BundleClaims([r.Mine], replies)[0]),
+            .. (spotClaim != "" ? [new ClaimBundle(spotClaim, spot, [])] : Array.Empty<ClaimBundle>()),
+        ];
+        string? KindOf(ClaimBundle b) =>
+            new[] { b.Claim }.Concat(b.Covers).Any(pushedBack.Contains) ? "pushback"
+            : new[] { b.Claim }.Concat(b.Covers).Any(c => Style.Sweeping().IsMatch(c)) ? "sweeping"
+            : null;
+        IEnumerable<string> Of(string? kind) => bundles.Where(b => KindOf(b) == kind).Select(b => b.Claim);
         if (raw.Count > 0 || claims.Count > 0 || pushedBack.Count > 0 || spotClaim != "" || asked.Count > 0)
         {
             var cfg = store.Config();
@@ -254,12 +269,12 @@ public static partial class Stranger
                             null,
                             now,
                             from)
-                        .Select(q => kind is not null ? q with { Verify = true, VerifyKind = kind } : q with { Verify = true }));
+                        .Select(q => Guard.WithSource(q, sources) with { Verify = true, VerifyKind = kind }));
                 }
                 // 総称・全称・確度の語を含む主張には印を付ける (あとで誤りの率を印の有無で数える)
-                Put(Guard.ClaimQuestions(claims.Where(c => !Style.Sweeping().IsMatch(c)).ToList(), $"{field}の話し相手に"));
-                Put(Guard.ClaimQuestions(claims.Where(c => Style.Sweeping().IsMatch(c)).ToList(), $"{field}の話し相手に"), "sweeping");
-                Put(Guard.ClaimQuestions(pushedBack, "", $"{field}の話し相手に言って、押し返されたこと"), "pushback");
+                Put(Guard.ClaimQuestions(Of(null), $"{field}の話し相手に"));
+                Put(Guard.ClaimQuestions(Of("sweeping"), $"{field}の話し相手に"), "sweeping");
+                Put(Guard.ClaimQuestions(Of("pushback"), "", $"{field}の話し相手に言って、押し返されたこと"), "pushback");
                 foreach (var r in asked)
                 {
                     Put(Guard.ClaimQuestions([r.Mine], "", $"{field}の話し相手の言葉で引っ込めた、自分の主張"), "retract");
@@ -279,7 +294,7 @@ public static partial class Stranger
                     b.PairOf ??= a.Id;
                 }
                 foreach (var r in asked) Pair(Asking(r.Mine), Asking(r.Because));
-                List<string> all = [.. claims, .. pushedBack, .. asked.Select(r => r.Mine), .. (spotClaim != "" ? [spotClaim] : Array.Empty<string>())];
+                List<string> all = [.. bundles.Select(b => b.Claim), .. asked.Select(r => r.Mine), .. (spotClaim != "" ? [spotClaim] : Array.Empty<string>())];
                 foreach (var (back, original) in Guard.RetractionPairs(all))
                     Pair(Asking(back), Asking(original));
                 added = [.. got.Concat(checks).Select(q => q.Text)];
@@ -291,7 +306,7 @@ public static partial class Stranger
         // 自己記述と、直前 24 時間の別のよそ者との会話の自分の返事から、言い回しを持ち込んでいないか
         var dayAgo = Time.Ms(now) - 86400e3;
         var ashiTexts = turns.Where(t => t.By == "ashi").Select(t => t.Text).ToList();
-        List<(string Label, string Text)> sources =
+        List<(string Label, string Text)> carriedFrom =
         [
             ("自己記述", store.Self()),
             .. store.RecentDialogues(5)
@@ -300,7 +315,7 @@ public static partial class Stranger
                     $"{d.Field}の会話({ReplaceFirstT(Js.Slice(d.At, 5, 16))})",
                     string.Join("\n", d.Turns.Where(t => t.By == "ashi").Select(t => t.Text)))),
         ];
-        var carried = Style.CarriedPhrases(ashiTexts, sources).Select(c => new CarriedPhrase { Reply = c.Reply, Phrase = c.Phrase, From = c.From }).ToList();
+        var carried = Style.CarriedPhrases(ashiTexts, carriedFrom).Select(c => new CarriedPhrase { Reply = c.Reply, Phrase = c.Phrase, From = c.From }).ToList();
         // 文字が少し違っても、返事の文の冒頭が自己記述の行に近ければ拾う (0d80a74d)
         var carriedNear = Style.NearOpenings(ashiTexts, store.Self()).Select(c => new CarriedNear { Reply = c.Reply, Sentence = c.Sentence, Line = c.Line, Lead = c.Lead }).ToList();
         // 型の言葉は、全部の返事についても数える (最初の返事だけだと、後の返事に並べた型が見えなかった)
@@ -335,6 +350,7 @@ public static partial class Stranger
             ["added"] = Js.JArr(added),
         };
         if (!string.IsNullOrEmpty(spotDuplicate)) log["spotDuplicate"] = spotDuplicate;
+        if (bundles.Sum(b => b.Covers.Count) is > 0 and var covered) log["covered"] = covered;
         store.Log("stranger", log);
         return new StrangerTalk(dialogue, usage);
     }

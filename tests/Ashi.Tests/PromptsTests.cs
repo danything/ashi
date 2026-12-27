@@ -79,7 +79,7 @@ public sealed class PromptsTests
     {
         var item = Prompts.ExploreSchema["properties"]!["checked"]!["items"]!;
         Assert.AreSequenceEqual(
-            new[] { "holds", "overstated", "wrong", "unreadable" },
+            new[] { "holds", "secondary", "overstated", "wrong", "unreadable" },
             item["properties"]!["result"]!["enum"]!.AsArray().Select(x => x!.GetValue<string>()).ToList());
         Assert.AreSequenceEqual(
             item["properties"]!.AsObject().Select(kv => kv.Key).Order(StringComparer.Ordinal).ToList(),

@@ -36,7 +36,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -105,7 +106,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -173,7 +175,8 @@
       "stranger": {
         "enabled": false,
         "model": "claude-opus-5-6",
-        "turns": 2
+        "turns": 2,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -240,7 +243,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -331,7 +335,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,

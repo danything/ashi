@@ -36,7 +36,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -96,7 +97,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -212,7 +214,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -277,7 +280,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -343,7 +347,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -411,7 +416,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -477,7 +483,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -541,7 +548,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -650,7 +658,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -715,7 +724,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -778,7 +788,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": false,
@@ -845,7 +856,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -911,7 +923,8 @@
       "stranger": {
         "enabled": false,
         "model": "claude-sonnet-5-6",
-        "turns": 6
+        "turns": 6,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -975,7 +988,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -1039,7 +1053,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -1105,7 +1120,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -1170,7 +1186,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,
@@ -1235,7 +1252,8 @@
       "stranger": {
         "enabled": true,
         "model": "claude-sonnet-5-6",
-        "turns": 3
+        "turns": 3,
+        "blindEvery": 0
       },
       "news": {
         "enabled": true,

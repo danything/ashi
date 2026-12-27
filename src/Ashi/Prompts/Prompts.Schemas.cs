@@ -352,6 +352,11 @@ public static partial class Prompts
                 "additionalProperties": false
               }
             },
+            "moved_by": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "よそ者との会話で確かめずに受け入れた話のうち、自己記述や見方を実際に動かしたものの ID(m1 など)。足が 1 本を確かめの問いに積む。無ければ空"
+            },
             "next_steps": {
               "type": "array",
               "items": { "type": "string" },
@@ -497,6 +502,7 @@ public static partial class Prompts
             "withdrawn_corrections",
             "patterns",
             "self_changes",
+            "moved_by",
             "next_steps",
             "bridge_ideas",
             "proposals",

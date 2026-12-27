@@ -384,7 +384,7 @@ public static partial class Prompts
     {
         var turns = string.Join("\n", d.Turns.Select(x =>
             x.By == "stranger" ? $"<stranger>{Cut(x.Text, 400)}</stranger>" : $"あなた: {Cut(x.Text, 400)}"));
-        var s = $"### {d.Field}の話し相手({Time.LocalStamp(d.At)})\n{turns}\n持ち帰り: {(d.Takeaway != "" ? d.Takeaway : "(無し)")}";
+        var s = $"### {d.Field}の話し相手({Time.LocalStamp(d.At)}{(d.Blind == true ? "、自己記述を渡していない対照" : "")})\n{turns}\n持ち帰り: {(d.Takeaway != "" ? d.Takeaway : "(無し)")}";
         if (d.Carried is { Count: > 0 } carried)
             s += $"\n前から持ち込んだ言い回し(同じ文字の並び): {string.Join(" / ", carried.Select(c => $"{Num(c.Reply)} 番目の返事の「{c.Phrase}」← {c.From}"))}";
         if (d.CarriedNear is { Count: > 0 } cn)
@@ -396,10 +396,17 @@ public static partial class Prompts
         if (d.AboutSelf is { Count: > 0 } about)
             s += AboutSelfText(about, t.ClaimNotes, t.SelfLines);
         if (d.Accepted is { Count: > 0 } acc)
-            s += $"\n相手の話を確かめずに受け入れたこと: {string.Join(" / ", acc)}";
+            s += $"\n相手の話を確かめずに受け入れたこと: {string.Join(" / ", t.Heard?.Where(h => ReferenceEquals(h.In, d)).Select(h => $"[{h.Id}] {h.Claim}") ?? acc)}";
         if (d.Patterns is { Count: > 0 } ps)
             s += $"\n最初の返事に出た自分の型の言葉: {string.Join("・", ps.Select(p => $"{p.Word}{(p.StrangerFirst ? "(相手が先に言った)" : "(自分から持ち込んだ)")}"))}";
         return s + PatternsByReplyText(d.PatternsByReply);
+    }
+
+    private static string ContrastText(StrangerContrast? c)
+    {
+        if (c is null) return "";
+        static string Row(TalkRate r) => $"{Num(r.Talks)} 本、1 本あたり型の言葉 {ToFixed(r.Patterns, 1)} 回・自分について言ったこと {ToFixed(r.AboutSelf, 1)} 件";
+        return $"\n自己記述を渡さなかった会話(対照): {Row(c.Blind)}。同じ時期の渡した会話: {Row(c.Sighted)}。本数が少ないうちは差とは言えない。渡さなくても型が出るなら、型は自己記述の文からだけ来ているのではない。";
     }
 
     private static string TalkBlock(ReflectTalk t)
@@ -428,7 +435,7 @@ public static partial class Prompts
             {dialogues}
 
             よそ者から来た個性の問い {Num(t.Landing.Total)} 本のうち、持ち主由来のテーマに着地したもの: {Num(t.Landing.Home)} 本、前からあった自分のテーマに着地したもの: {Num(t.Landing.Own)} 本、新しいテーマ: {Num(t.Landing.Total - t.Landing.Home - t.Landing.Own)} 本{verify}
-            持ち主由来が高ければ、相手の話を持ち主の関心へ引き戻しています。自分のテーマが高ければ、自分の型に引き戻しています。どちらも、よそ者は効いていません。
+            持ち主由来が高ければ、相手の話を持ち主の関心へ引き戻しています。自分のテーマが高ければ、自分の型に引き戻しています。どちらも、よそ者は効いていません。{ContrastText(t.Contrast)}
             {SelfSizeText(t.SelfSize)}{LastSelfText(t.LastSelf)}{SelfCitedText(t.SelfCited)}{ShallowText(t.ShallowNotes)}{DebtsText(t.Debts)}{CitationsText(t.Citations)}{TrailText(t.Trail)}{CloseHintsText(t.CloseHints)}{BlindText(t.Blind)}{EvolutionText(t.Evolution)}{BaselineText(t.Baseline, t.BaselineTotals)}
 
             持ち主との最近の対話:
@@ -437,7 +444,7 @@ public static partial class Prompts
             あなたが持ち主との対話で取った立場(新しい順):
             {stances}
 
-            会話で揺さぶられたこと、考えが変わったことがあれば、自己記述を書き直してください。書き直したら self_changes に、何を変えたか・何がきっかけか・新しい根拠があったのか(evidence)、相手が同意しなかっただけなのか(pushback)を正直に書いてください。
+            会話で揺さぶられたこと、考えが変わったことがあれば、自己記述を書き直してください。書き直したら self_changes に、何を変えたか・何がきっかけか・新しい根拠があったのか(evidence)、相手が同意しなかっただけなのか(pushback)を正直に書いてください。{(t.Heard is { Count: > 0 } ? "受け入れた話が考えを動かしたなら、その ID を moved_by に。" : "")}
             上の立場を変えたときも self_changes に書いてください。根拠なしに押し返されて引いたのなら、それは pushback です。
             """;
     }

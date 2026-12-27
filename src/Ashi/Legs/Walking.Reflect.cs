@@ -17,6 +17,9 @@ public static partial class Walking
         // つまずいても歩み自体は失敗にしない (個性の種が 1 回減るだけ)
         if (legs.Stranger is not null && cfg.Stranger.Enabled)
         {
+            // blindEvery 回に 1 回、自己記述を渡さずに話す (対照。既定は 0 で無し)
+            var talks = cfg.Stranger.BlindEvery > 0 ? (store.Walk().StrangerTalks ?? 0) + 1 : 0;
+            if (talks > 0) store.UpdateWalk(ww => ww with { StrangerTalks = talks });
             try
             {
                 var talk = await Stranger.TalkWithStranger(new StrangerOptions
@@ -27,6 +30,7 @@ public static partial class Walking
                     Turns = cfg.Stranger.Turns,
                     Now = now,
                     Rng = rng,
+                    Blind = talks > 0 && talks % cfg.Stranger.BlindEvery == 0,
                 });
                 charge(talk.Usage);
             }
@@ -92,9 +96,13 @@ public static partial class Walking
         var landing = Guard.StrangerLanding(store.Questions(), Guard.OwnerHandles(cfg));
         var blindNotes = Guard.BlindComparison(store.Notes(), store.Questions());
         var evolution = Guard.SelfEvolution(store.SelfHistory());
+        // 相手の話のうち考えを動かしたものを、内省で ID で指させる
+        var heard = Guard.HeardClaims(dialogues);
         var talkMaterial = new ReflectTalk
         {
             Dialogues = dialogues,
+            Heard = heard,
+            Contrast = Guard.CompareStrangers(store.RecentDialogues(100)),
             ClaimNotes = Guard.ClaimNotes(dialogues.SelectMany(d => d.AboutSelf ?? []).ToList(), store.Notes(), id => store.NoteBody(id)),
             SelfLines = Guard.SelfLines(dialogues.SelectMany(d => d.AboutSelf ?? []).ToList(), store.Self()),
             Handoffs = new Handoffs
@@ -253,6 +261,9 @@ public static partial class Walking
         List<QuestionNote> closeRefused = [];
         List<Reestimate> reestimated = [];
         List<QuestionNote> clued = [];
+        // 考えを動かした相手の話。1 本だけ確かめの借りに積む
+        var moved = Guard.MovedBy(Js.Get(output, "moved_by"), heard);
+        Question? movedQuestion = null;
         store.UpdateQuestions(qs =>
         {
             var r = Guard.ApplyMerges(qs, Js.Get(output, "merges"), Js.Get(output, "themes"));
@@ -268,7 +279,8 @@ public static partial class Walking
             // 答えまでは出ていないノートを、途中の手がかりとして問いに結ぶ (閉じた後に見るので、閉じた問いには付かない)
             var (withClues, linked) = Guard.LinkClues(e.Questions, Js.Get(output, "clues"), store.Notes());
             clued = linked;
-            return withClues;
+            movedQuestion = Guard.MovedQuestion(moved, withClues, cfg, now);
+            return movedQuestion is null ? withClues : Guard.TrimOpenQuestions([.. withClues, movedQuestion], cfg);
         });
         Guard.AddBridgeIdeas(store, Js.Get(output, "bridge_ideas"), null, now);
         // 著者の食い違いの決着 (別の論文だった・どちらかの誤りをノートで確かめた) は、それ以後一覧から外す
@@ -351,6 +363,9 @@ public static partial class Walking
         static JsonArray Nums(IEnumerable<double> xs) => new([.. xs.Select(v => (JsonNode?)v)]);
         if (closedByNote.Count > 0) log["closedByNote"] = Pairs(closedByNote);
         if (clued.Count > 0) log["clues"] = Pairs(clued);
+        if (moved.Count > 0)
+            log["moved"] = new JsonArray([.. moved.Select(m => (JsonNode?)new JsonObject { ["at"] = m.In.At, ["claim"] = m.Claim })]);
+        if (movedQuestion is not null) log["movedQuestion"] = movedQuestion.Id;
         if (closeRefused.Count > 0) log["closeRefused"] = Pairs(closeRefused);
         if (reestimated.Count > 0)
             log["reestimated"] = new JsonArray([.. reestimated.Select(e => (JsonNode?)new JsonObject

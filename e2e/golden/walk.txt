@@ -1262,6 +1262,13 @@
         },
         "type": "array"
        },
+       "moved_by": {
+        "description": "よそ者との会話で確かめずに受け入れた話のうち、自己記述や見方を実際に動かしたものの ID(m1 など)。足が 1 本を確かめの問いに積む。無ければ空",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
        "next_steps": {
         "description": "次の数歩でやりたいこと(0〜3 件)。日記に書くだけだと次の問い選びに届かないので、ここに書く。足が次の内省まで、問いを探す・歩くたびに見せる。抱えている問いを指すときは ID(8 桁)を書く(次の内省で、足が歩いたかを照合する。ID を書いた問いは歩く約束に数え、2 回続けて書くと足が先に歩く)。持ち主に渡したいだけのことは、ここではなく owner_corrections に書く(ここに書いても持ち主との対話には届かず、渡ったかを照合できない)",
         "items": {
@@ -1484,6 +1491,7 @@
        "withdrawn_corrections",
        "patterns",
        "self_changes",
+       "moved_by",
        "next_steps",
        "bridge_ideas",
        "proposals",
@@ -2439,6 +2447,13 @@
         },
         "type": "array"
        },
+       "moved_by": {
+        "description": "よそ者との会話で確かめずに受け入れた話のうち、自己記述や見方を実際に動かしたものの ID(m1 など)。足が 1 本を確かめの問いに積む。無ければ空",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
        "next_steps": {
         "description": "次の数歩でやりたいこと(0〜3 件)。日記に書くだけだと次の問い選びに届かないので、ここに書く。足が次の内省まで、問いを探す・歩くたびに見せる。抱えている問いを指すときは ID(8 桁)を書く(次の内省で、足が歩いたかを照合する。ID を書いた問いは歩く約束に数え、2 回続けて書くと足が先に歩く)。持ち主に渡したいだけのことは、ここではなく owner_corrections に書く(ここに書いても持ち主との対話には届かず、渡ったかを照合できない)",
         "items": {
@@ -2661,6 +2676,7 @@
        "withdrawn_corrections",
        "patterns",
        "self_changes",
+       "moved_by",
        "next_steps",
        "bridge_ideas",
        "proposals",

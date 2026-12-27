@@ -41,6 +41,8 @@ public sealed record StrangerConfig
     public bool Enabled { get; set; }
     public string Model { get; set; } = "";
     public int Turns { get; set; }
+    /// <summary>この回数に 1 回、自己記述を渡さずに話す (対照)。0 で無し</summary>
+    public int BlindEvery { get; set; }
 }
 
 public sealed record NewsConfig
@@ -229,6 +231,7 @@ public static partial class ConfigRules
                 Enabled = Bool(stranger?["enabled"]) ?? d.Stranger.Enabled,
                 Model = strangerModel is not null && ModelName().IsMatch(strangerModel) ? strangerModel : d.Stranger.Model,
                 Turns = Round(Clamp(stranger?["turns"], 1, 6, d.Stranger.Turns)),
+                BlindEvery = Round(Clamp(stranger?["blindEvery"], 0, 100, d.Stranger.BlindEvery)),
             },
             News = new()
             {
@@ -308,6 +311,7 @@ public static partial class ConfigRules
         if (Flag("stranger.enabled") is { } se) next.Stranger.Enabled = se;
         if (Text("stranger.model") is { } sm) next.Stranger.Model = sm;
         if (Num("stranger.turns") is { } st) next.Stranger.Turns = (int)st;
+        if (Num("stranger.blindEvery") is { } sb) next.Stranger.BlindEvery = (int)sb;
         if (Flag("x.enabled") is { } xe) next.X.Enabled = xe;
         if (Num("x.dailyUsd") is { } xd) next.X.DailyUsd = xd;
         if (Num("x.maxPostsPerDay") is { } xp) next.X.MaxPostsPerDay = (int)xp;
@@ -353,6 +357,7 @@ public static partial class ConfigRules
         Raw("maxToolRounds", Num("maxToolRounds"));
         Raw("verifyBatch", Num("verifyBatch"));
         Raw("stranger.turns", Num("stranger.turns"));
+        Raw("stranger.blindEvery", Num("stranger.blindEvery"));
         Raw("x.maxPostsPerDay", Num("x.maxPostsPerDay"));
         Raw("x.maxRepliesPerDay", Num("x.maxRepliesPerDay"));
         Raw("x.mentionsEveryMinutes", Num("x.mentionsEveryMinutes"));

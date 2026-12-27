@@ -209,6 +209,10 @@ public sealed record SelfEvolution
 public sealed record ReflectTalk
 {
     public List<Dialogue> Dialogues { get; set; } = [];
+    /// <summary>会話で確かめずに受け入れた話 (moved_by で指す ID つき)</summary>
+    public List<HeardClaim>? Heard { get; set; }
+    /// <summary>自己記述を渡さなかった会話と渡した会話の比べ</summary>
+    public StrangerContrast? Contrast { get; set; }
     public List<ChatView> Chats { get; set; } = [];
     public Handoffs? Handoffs { get; set; }
     /// <summary>よそ者との会話で自分について言った文ごとの、一番近いノート (guard.ts の claimNotes)</summary>

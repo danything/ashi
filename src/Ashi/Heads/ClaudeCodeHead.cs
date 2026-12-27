@@ -55,7 +55,7 @@ public sealed record ClaudeCodeHeadOptions
 /// </summary>
 public sealed partial class ClaudeCodeHead(ClaudeCodeHeadOptions opts) : IHead
 {
-    public string Name { get; } = opts.Model ?? "claude-opus-5-5";
+    public string Name { get; } = opts.Model ?? "claude-opus-5-6";
 
     private static string ToolHint(bool mcp) =>
         "\n道具について: 過去のノートは notes/<id>.md にある(id は最近のノートの一覧の [ ] の中)。Read で読める。"

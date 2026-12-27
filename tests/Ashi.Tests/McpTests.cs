@@ -98,10 +98,10 @@ public sealed class MakeTests
         var cfg = ConfigRules.Default();
         Assert.IsInstanceOfType<ClaudeHead>(Make.MakeHead(cfg, "/tmp/h"));
         cfg.Head = "claude-code";
-        cfg.Model = "claude-sonnet-5-5";
+        cfg.Model = "claude-sonnet-5-6";
         var head = Make.MakeHead(cfg, "/tmp/h");
         Assert.IsInstanceOfType<ClaudeCodeHead>(head);
-        Assert.AreEqual("claude-sonnet-5-5", head.Name);
+        Assert.AreEqual("claude-sonnet-5-6", head.Name);
         var mcp = Make.McpServer("/tmp/h");
         Assert.IsNotNull(mcp);
         Assert.Contains("mcp", mcp.Args);

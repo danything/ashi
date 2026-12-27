@@ -15,9 +15,9 @@ public sealed class ClaudeClientTests
     [TestMethod(DisplayName = "鍵は Authorization: Bearer で、版は anthropic-version で送る")]
     public async Task SendsBearerAndVersion()
     {
-        var api = new FakeClaudeApi(FakeClaudeApi.Stream("claude-opus-5-5", "end_turn", FakeClaudeApi.Text("{}")));
+        var api = new FakeClaudeApi(FakeClaudeApi.Stream("claude-opus-5-6", "end_turn", FakeClaudeApi.Text("{}")));
         var client = new ClaudeClient(api.Client(), Env);
-        await client.Stream(new JsonObject { ["model"] = "claude-opus-5-5" }, ["b1"], TestContext.CancellationToken);
+        await client.Stream(new JsonObject { ["model"] = "claude-opus-5-6" }, ["b1"], TestContext.CancellationToken);
         var req = api.Requests.Single().Request;
         var auth = req.Headers.Authorization;
         Assert.IsNotNull(auth);
@@ -67,7 +67,7 @@ public sealed class ClaudeClientTests
         var handler = new Silent();
         var client = new ClaudeClient(new HttpClient(handler), Env, (_, _) => Task.CompletedTask) { IdleTimeout = TimeSpan.FromMilliseconds(100) };
         var e = await Assert.ThrowsAsync<IOException>(() =>
-            client.Stream(new JsonObject { ["model"] = "claude-opus-5-5" }, [], TestContext.CancellationToken));
+            client.Stream(new JsonObject { ["model"] = "claude-opus-5-6" }, [], TestContext.CancellationToken));
         Assert.Contains("途切れた", e.Message);
         Assert.AreEqual(ClaudeClient.MaxRetries + 1, handler.Calls);
     }

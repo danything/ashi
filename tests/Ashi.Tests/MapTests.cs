@@ -1,4 +1,5 @@
 using Ashi.Core;
+using Ashi.Legs;
 using static Ashi.Tests.Helpers;
 
 namespace Ashi.Tests;
@@ -44,5 +45,14 @@ public sealed class MapTests
         Assert.AreEqual("q:s1", near.Source);
         Assert.AreEqual("q:s2", near.Target);
         Assert.AreEqual("2026-09-25T03:00:00Z", near.At);
+    }
+
+    [TestMethod(DisplayName = "つながりの地図: ゆるい連想の線は、全部の組の近さを比べたのと同じ")]
+    public void NearAll()
+    {
+        var r = new Random(1);
+        var qs = Enumerable.Range(0, 60).Select(i => new Question { Id = $"{i}", Text = new string([.. Enumerable.Range(0, r.Next(0, 12)).Select(_ => "あいうえ"[r.Next(4)])]) }).ToList();
+        var want = from a in qs from b in qs where int.Parse(a.Id) < int.Parse(b.Id) && Guard.Jaccard(Guard.Bigrams(a.Text), Guard.Bigrams(b.Text)) >= Map.Near select ($"q:{a.Id}", $"q:{b.Id}");
+        Assert.AreSequenceEqual(want.ToArray(), Map.BuildThoughtMap(qs, [], []).Links.Select(l => (l.Source, l.Target)).ToArray());
     }
 }

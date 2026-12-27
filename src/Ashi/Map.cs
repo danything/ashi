@@ -188,14 +188,28 @@ public static class Map
         }
 
         // 文字の近さの線。問いどうしだけ、閉じた・統合済みの問いも含めて (連想の跡として)
+        // 全部の組を突き合わせると問いが増えたときに遅いので、同じ bigram を持つ問いの索引から、重なりの数 (Guard.Jaccard の分子) を数える
         var grams = questions.Select(q => (q, g: Guard.Bigrams(q.Text))).ToList();
+        var having = new Dictionary<string, List<int>>(StringComparer.Ordinal);
         for (var i = 0; i < grams.Count; i++)
+            foreach (var g in grams[i].g)
+                if (having.TryGetValue(g, out var list)) list.Add(i);
+                else having[g] = [i];
+        for (var i = 0; i < grams.Count; i++)
+        {
+            var shared = new int[grams.Count];
+            foreach (var g in grams[i].g)
+            {
+                var list = having[g];
+                for (var k = list.Count - 1; list[k] > i; k--) shared[list[k]]++;
+            }
             for (var j = i + 1; j < grams.Count; j++)
             {
+                if (shared[j] == 0) continue;
                 var a = grams[i];
                 var b = grams[j];
                 if (a.q.MergedInto == b.q.Id || b.q.MergedInto == a.q.Id) continue;
-                var s = Guard.Jaccard(a.g, b.g);
+                var s = (double)shared[j] / (a.g.Count + b.g.Count - shared[j]);
                 if (s < Near) continue;
                 links.Add(new MapLink
                 {
@@ -206,6 +220,7 @@ public static class Map
                     At = Later(a.q.CreatedAt, b.q.CreatedAt),
                 });
             }
+        }
 
         var themes = questions.Select(q => q.Theme).Distinct().ToList();
         return new ThoughtMap { Nodes = [.. nodes.Values], Links = links, Themes = themes };

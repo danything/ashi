@@ -38,6 +38,16 @@ public sealed class StoreEdgeTests
         Assert.AreEqual("上書き", log[0].At);
     }
 
+    [TestMethod(DisplayName = "長い jsonl も、末尾から数えた行が全部読むのと同じになる")]
+    public void LongTail()
+    {
+        var s = Helpers.FreshStore();
+        // 1 行およそ 3 KB で 1.5 MB。読む切れ目が行や文字の途中に来る
+        File.WriteAllLines(Path.Combine(s.Home, "log.jsonl"), Enumerable.Range(0, 500).Select(i => $$"""{"event":"{{i}}","text":"{{new string('あ', 900 + i % 7)}}"}"""));
+        foreach (var n in new[] { 1, 12, 300, 1000 })
+            Assert.AreSequenceEqual(Enumerable.Range(0, 500).Reverse().Take(n).Select(i => $"{i}").ToArray(), s.RecentLog(n).Select(l => l.Event).ToArray());
+    }
+
     [TestMethod(DisplayName = "絵文字・書式の字は \\u で書くが、読み戻すと同じ文字")]
     public void Emoji()
     {

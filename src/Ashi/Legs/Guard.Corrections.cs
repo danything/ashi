@@ -61,7 +61,7 @@ public static partial class Guard
         IReadOnlyList<ChatEntry>? chats = null)
     {
         var output = new List<OwnerCorrection>(prev ?? []);
-        foreach (var t in Js.SliceList(Js.ArrOrOne(texts), 0, 5))
+        foreach (var t in Js.SliceList(Js.ArrOrOne(texts), 0, CorrectionsPerReflect))
         {
             // 文だけ (前の形) か、{ text, reply_at }
             JsonNode? text0;

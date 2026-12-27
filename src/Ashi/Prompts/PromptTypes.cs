@@ -149,6 +149,8 @@ public sealed record Handoffs
     public List<CorrectionGroup>? Groups { get; set; }
     /// <summary>訂正の ID ごとに、置いた日より後に書いた同じ件のノート (guard.ts の correctionFollowups)</summary>
     public Dictionary<string, List<NoteRef>>? Later { get; set; }
+    /// <summary>新しく置くと押し出される順 (空きが足りていれば空)</summary>
+    public List<OwnerCorrection>? PushedOutNext { get; set; }
     /// <summary>前回の内省の後に渡したもの (id・text・at・deliveredAt・deliveredBy を見る)</summary>
     public List<OwnerCorrection> Delivered { get; set; } = [];
     public ChatCount Chats { get; set; } = new(0, null);
@@ -211,6 +213,8 @@ public sealed record ReflectTalk
     public Handoffs? Handoffs { get; set; }
     /// <summary>よそ者との会話で自分について言った文ごとの、一番近いノート (guard.ts の claimNotes)</summary>
     public Dictionary<string, ClaimNote>? ClaimNotes { get; set; }
+    /// <summary>自分について言った文が言い直していそうな自己記述の行</summary>
+    public Dictionary<string, SelfLine>? SelfLines { get; set; }
     public List<AdviceFollowup>? Followups { get; set; }
     public List<Stance> Stances { get; set; } = [];
     public Landing Landing { get; set; } = new();
@@ -224,6 +228,7 @@ public sealed record ReflectTalk
     public List<CitationConflict>? Citations { get; set; }
     public List<SelfCitedFollowup>? SelfCited { get; set; }
     public LastSelf? LastSelf { get; set; }
+    public SelfSize? SelfSize { get; set; }
     public SelfEvolution? Evolution { get; set; }
 
     public bool Equals(ReflectTalk? other) => ReferenceEquals(this, other);

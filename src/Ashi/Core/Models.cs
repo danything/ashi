@@ -48,12 +48,24 @@ public sealed record Question : IStateRecord
     public int? Misses { get; set; }
     public int? BlankNotes { get; set; }
     public List<string>? SearchedWhere { get; set; }
+    /// <summary>別の問いを歩いたノートにあった、途中の手がかり (内省の clues)</summary>
+    public List<Clue>? Clues { get; set; }
     public string? ParentId { get; set; }
     public QuestionOrigin? Origin { get; set; }
     public string? RepliedAt { get; set; }
 
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
     public bool Equals(Question? other) => ReferenceEquals(this, other);
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
+}
+
+public sealed record Clue : IStateRecord
+{
+    public string NoteId { get; set; } = "";
+    public string Text { get; set; } = "";
+
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+    public bool Equals(Clue? other) => ReferenceEquals(this, other);
     public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
 }
 

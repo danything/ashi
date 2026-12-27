@@ -484,6 +484,27 @@
           "additionalProperties": false
         }
       },
+      "clues": {
+        "type": "array",
+        "description": "別の問いを歩いたノートに、開いた問いの途中の手がかり(答えには足りないもの)があれば結ぶ。足がその問いを歩くときに見せる。歩いた回数には数えない。答えが出ているなら close_by_note に。無ければ空",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question_id": {
+              "type": "string"
+            },
+            "note_id": {
+              "type": "string"
+            },
+            "clue": {
+              "type": "string",
+              "description": "ノートの中の該当部分。分かっていることと、まだ足りないこと"
+            }
+          },
+          "required": ["question_id", "note_id", "clue"],
+          "additionalProperties": false
+        }
+      },
       "themes": {
         "type": "array",
         "description": "割れているテーマ名を 1 つにまとめる(from の名前を全部 to に付け替える)。無ければ空",
@@ -564,6 +585,7 @@
       "posts",
       "merges",
       "close_by_note",
+      "clues",
       "walk_together",
       "reestimate",
       "conflicts_settled",

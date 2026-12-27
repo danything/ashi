@@ -96,6 +96,7 @@ public static partial class Walking
         {
             Dialogues = dialogues,
             ClaimNotes = Guard.ClaimNotes(dialogues.SelectMany(d => d.AboutSelf ?? []).ToList(), store.Notes(), id => store.NoteBody(id)),
+            SelfLines = Guard.SelfLines(dialogues.SelectMany(d => d.AboutSelf ?? []).ToList(), store.Self()),
             Handoffs = new Handoffs
             {
                 Pending = handoffs.Pending,
@@ -103,6 +104,7 @@ public static partial class Walking
                 Chats = handoffs.Chats,
                 Groups = Guard.GroupCorrections(handoffs.Pending, ownerChats, store.Questions()),
                 Later = Guard.CorrectionFollowups(handoffs.Pending, store.Notes(), id => store.NoteBody(id)),
+                PushedOutNext = Guard.PushedOutNext(handoffs.Pending),
                 Mode = cfg.OwnerCorrections,
             },
             CloseHints = Guard.ShownCloseHints(hints),
@@ -126,6 +128,7 @@ public static partial class Walking
             Blind = new BlindNotes { Blind = blindNotes.Blind, Sighted = blindNotes.Sighted },
             Evolution = new SelfEvolution { First = evolution.First, Versions = evolution.Versions },
             LastSelf = w.LastSelf,
+            SelfSize = Guard.MeasureSelf(store.Self()),
             SelfCited = Guard.SelfCitedFollowups(store.Self(), store.Notes(), id => store.NoteBody(id)),
             Baseline = Baseline.RecentBaselines(store.RecentLog(1000), 2),
             BaselineTotals = store.Walk().BaselineTotals ?? Baseline.BaselineTotalsFromLog(store.RecentLog(100_000)),
@@ -249,6 +252,7 @@ public static partial class Walking
         // 束ね直しただけのノート (incomplete) で閉じようとして、足が断ったもの
         List<QuestionNote> closeRefused = [];
         List<Reestimate> reestimated = [];
+        List<QuestionNote> clued = [];
         store.UpdateQuestions(qs =>
         {
             var r = Guard.ApplyMerges(qs, Js.Get(output, "merges"), Js.Get(output, "themes"));
@@ -261,7 +265,10 @@ public static partial class Walking
             // 見立ての付け直し (作ったときの値のまま、ずれて残っていた)
             var e = Guard.ApplyReestimates(c.Questions, Js.Get(output, "reestimate"));
             reestimated = e.Changed;
-            return e.Questions;
+            // 答えまでは出ていないノートを、途中の手がかりとして問いに結ぶ (閉じた後に見るので、閉じた問いには付かない)
+            var (withClues, linked) = Guard.LinkClues(e.Questions, Js.Get(output, "clues"), store.Notes());
+            clued = linked;
+            return withClues;
         });
         Guard.AddBridgeIdeas(store, Js.Get(output, "bridge_ideas"), null, now);
         // 著者の食い違いの決着 (別の論文だった・どちらかの誤りをノートで確かめた) は、それ以後一覧から外す
@@ -343,6 +350,7 @@ public static partial class Walking
             new([.. xs.Select(c => (JsonNode?)new JsonObject { ["id"] = c.Id, ["note"] = c.Note })]);
         static JsonArray Nums(IEnumerable<double> xs) => new([.. xs.Select(v => (JsonNode?)v)]);
         if (closedByNote.Count > 0) log["closedByNote"] = Pairs(closedByNote);
+        if (clued.Count > 0) log["clues"] = Pairs(clued);
         if (closeRefused.Count > 0) log["closeRefused"] = Pairs(closeRefused);
         if (reestimated.Count > 0)
             log["reestimated"] = new JsonArray([.. reestimated.Select(e => (JsonNode?)new JsonObject

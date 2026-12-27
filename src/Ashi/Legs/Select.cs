@@ -63,7 +63,7 @@ public static partial class Select
 
     /// <summary>頭の checked の result が、足の知っている値か</summary>
     public static bool IsVerifyResult(JsonNode? v) =>
-        Js.Str(v) is "holds" or "overstated" or "wrong" or "unreadable";
+        Js.Str(v) is "holds" or "secondary" or "overstated" or "wrong" or "unreadable";
 
     /// <summary>頭の checked のうち、束ねて渡した問いの結果だけ</summary>
     public static Dictionary<string, string> BatchResults(JsonNode? raw, IReadOnlyList<Question> siblings)

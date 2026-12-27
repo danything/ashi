@@ -56,7 +56,7 @@
       },
       "checked": {
         "type": "array",
-        "description": "確かめの問い(外で確かめずに言ったこと)を歩いたときだけ。1 本だけのときも、まとめて渡されたときも、歩いた問いを含めて問いの ID ごとに結果。holds: 合っていた / overstated: 主張の核は合っていて、言い方・言い足しだけが外れていた / wrong: 核ごと外れていた / unreadable: 資料が読めず確かめられなかった。overstated も wrong と同じく訂正が要る。確かめの問いでなければ空",
+        "description": "確かめの問い(外で確かめずに言ったこと)を歩いたときだけ。1 本だけのときも、まとめて渡されたときも、歩いた問いを含めて問いの ID ごとに結果。holds: 合っていた / secondary: 一次の出典は読めないが、査読つきの総説・教科書・公的機関の文書で核を確かめられた / overstated: 主張の核は合っていて、言い方・言い足しだけが外れていた / wrong: 核ごと外れていた / unreadable: 資料が読めず確かめられなかった。overstated も wrong と同じく訂正が要る。確かめの問いでなければ空",
         "items": {
           "type": "object",
           "properties": {
@@ -65,11 +65,17 @@
             },
             "result": {
               "type": "string",
-              "enum": ["holds", "overstated", "wrong", "unreadable"]
+              "enum": [
+                "holds",
+                "secondary",
+                "overstated",
+                "wrong",
+                "unreadable"
+              ]
             },
             "note": {
               "type": "string",
-              "description": "overstated のとき、外れた語句・言い方を 1 行で(例: 「現在まで引き延ばした」が言い過ぎ)。ほかは空でよい"
+              "description": "overstated のとき、外れた語句・言い方を 1 行で(例: 「現在まで引き延ばした」が言い過ぎ)。secondary のとき、拠った資料と読めなかった一次の出典。ほかは空でよい"
             }
           },
           "required": ["id", "result", "note"],

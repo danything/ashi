@@ -215,7 +215,7 @@ public static partial class Style
     private static partial Regex OnlyMarks();
 
     /// <summary>文に分ける (句点・感嘆・問い・改行)</summary>
-    private static List<string> Sentences(string t) =>
+    public static List<string> Sentences(string t) =>
         SentenceBreak().Split(t).Select(Trim).Where(x => x.Length > 0 && !OnlyMarks().IsMatch(x)).ToList();
 
     [GeneratedRegex(@"(?:と思います|かもしれません|でしょう|気がします)[。!?!?]*\z")]

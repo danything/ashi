@@ -10,7 +10,7 @@
 			<span class="pane-name">ノート</span>
 			<span class="count">@Model.Notes.Count 件</span>
 			<!-- Pico の role="group" で入力欄とボタンを 1 つにつなげる -->
-			<form method="GET" class="search">
+			<form method="GET" class="search" hx-preload="none">
 				<input type="hidden" name="day" value="@(Model.Diary.Day ?? "")" />
 				<fieldset role="group">
 					<input name="q" type="text" value="@Model.Q" placeholder="ノートを探す(題・要約・テーマ)" aria-label="探す" />

@@ -1,29 +1,33 @@
-// ページの移動は sutto が本文を入れ替えるので、JS は 1 回しか動かない。要素に付けるふるまいは、ここから始める
+// ページの移動は htmx が本文を入れ替えるので、JS は 1 回しか動かない。要素に付けるふるまいは、ここから始める
 
-const RELOADED = "sutto:load";
+declare global {
+  interface Window {
+    htmx?: {
+      config: { transitions: boolean };
+      process: (el: Element) => void;
+    };
+  }
+}
 
-/** sel の要素が画面に来るたびに start を呼ぶ。戻る・進むで戻った要素は、付けたものが残っているので呼ばない */
+/** sel の要素が画面に来るたびに start を呼ぶ */
 export function onPage(sel: string, start: (el: HTMLElement) => void): void {
-  const seen = new WeakSet<Element>();
   const run = () => {
-    let el = document.querySelector<HTMLElement>(sel);
-    if (!el) return;
-    // 同じ画面を開き直すと要素が残る。写しに替えて、前に付けたものを外す
-    if (seen.has(el)) {
-      const copy = el.cloneNode(true) as HTMLElement;
-      el.replaceWith(copy);
-      el = copy;
-    }
-    seen.add(el);
-    start(el);
+    const el = document.querySelector<HTMLElement>(sel);
+    if (el) start(el);
   };
   run();
-  document.addEventListener(RELOADED, (e) => {
-    if (!(e as CustomEvent<{ restored: boolean }>).detail.restored) run();
-  });
+  onMove(run);
 }
 
 /** 画面が替わるたびに fn を呼ぶ */
 export function onMove(fn: () => void): void {
-  document.addEventListener(RELOADED, fn);
+  document.addEventListener("htmx:after:settle", fn);
+}
+
+/** 先に読んだ画面を捨てる (書き込む前のものなので)。htmx の hx-preload がリンクごとに持っている */
+export function forget(): void {
+  for (const a of document.querySelectorAll<
+    HTMLAnchorElement & { _htmx?: { preload?: unknown } }
+  >("a"))
+    delete a._htmx?.preload;
 }

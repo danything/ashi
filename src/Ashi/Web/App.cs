@@ -100,6 +100,15 @@ public static partial class App
         {
             var user = auth.ResolveSession(ctx.Request.Cookies[Auth.SessionCookie], Time.Now());
             ctx.Items["user"] = user;
+            // 画面の入れ替え (htmx) では済まないとき (開いたままの画面の JS が古い・ログインが切れた) は、ブラウザで開き直させる
+            if (ctx.Request.Headers["HX-Request"] == "true" && (user is null || (ctx.Request.Method == "GET" && ctx.Request.Headers["HX-Version"] != Assets.Version)))
+            {
+                ctx.Response.Headers.CacheControl = "no-store";
+                if (ctx.Request.Method == "GET")
+                    ctx.Response.Headers["HX-Redirect"] = AuthEndpoints.Origin(ctx) + ctx.Request.Path.ToUriComponent() + ctx.Request.QueryString.ToUriComponent();
+                else ctx.Response.Headers["HX-Refresh"] = "true";
+                return;
+            }
             if (!PublicPath().IsMatch(ctx.Request.Path.Value ?? "") && user is null)
             {
                 var wantsHtml = ctx.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.Ordinal);
@@ -108,6 +117,8 @@ public static partial class App
                     await AuthEndpoints.Text(ctx, 401, "login required");
                     return;
                 }
+                // 戻るときに古い控えを使わせない (ログインし直した後に、もう一度 Entra へ送られる)
+                ctx.Response.Headers.CacheControl = "no-store";
                 ctx.Response.Redirect($"{(auth.Configured() ? "/auth/login" : "/login")}?to={Uri.EscapeDataString(ctx.Request.Path + ctx.Request.QueryString)}");
                 return;
             }

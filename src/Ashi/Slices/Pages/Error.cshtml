@@ -9,5 +9,5 @@
 @* ログインの失敗。自動では入り直さない (断られ続けると輪になる) *@
 @if (Model.Chrome.User is null)
 {
-<p><a href="/login" data-no-sutto>ログインの画面へ</a></p>
+<p><a href="/login" hx-boost="false">ログインの画面へ</a></p>
 }

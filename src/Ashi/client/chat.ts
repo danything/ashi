@@ -2,6 +2,7 @@
 // 返事は /api/chat が Markdown を HTML にして返す (中身はサーバーで生の HTML を字にしてある)
 
 import { esc, when } from "./format.ts";
+import { forget } from "./page.ts";
 
 interface Turn {
   role: "user" | "assistant";
@@ -111,6 +112,7 @@ export function startChat(root: HTMLElement): void {
     unsaidEl.innerHTML = `前に言ったことの訂正が ${u.count} 件、まだ伝えられていない${
       u.oldest ? `(いちばん古いのは ${esc(when(u.oldest).slice(5, 10))})` : ""
     }。「訂正を聞かせて」と送るか、<a href="/context">一覧</a>で読める。`;
+    window.htmx?.process(unsaidEl);
   };
 
   // 開いたとき・ほかの画面から移ってきたときは、最後の自分の発言から見せる
@@ -155,6 +157,8 @@ export function startChat(root: HTMLElement): void {
       };
       thinking?.remove();
       log.append(ashi(r.html, r.added));
+      window.htmx?.process(log);
+      forget();
       history.push({ role: "assistant", text: r.reply });
       if (r.unsaid) showUnsaid(r.unsaid);
     } catch (err) {
@@ -179,7 +183,7 @@ export function startChat(root: HTMLElement): void {
   // 返事が保存されるまで数秒おきに読み直す。保存されたら対話を読み直した分で置き換える
   if (waiting) {
     const timer = setInterval(async () => {
-      if (!root.isConnected) return;
+      if (!root.isConnected) return clearInterval(timer);
       try {
         const res = await fetch(location.pathname, {
           headers: { accept: "text/html" },

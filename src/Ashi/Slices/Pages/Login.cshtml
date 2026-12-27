@@ -12,7 +12,7 @@
 	</p>
 @if (Model.Configured)
 {
-	<a class="button big" href="/auth/login?to=@Uri.EscapeDataString(Model.To)" data-no-sutto>
+	<a class="button big" href="/auth/login?to=@Uri.EscapeDataString(Model.To)" hx-boost="false">
 		Microsoft でログイン
 	</a>
 	<p class="tiny">

@@ -28,6 +28,10 @@ public static class Assets
         }
     }
 
+    /// <summary>画面のファイル全体の版。開いたままの画面が古いかを見る</summary>
+    public static string Version { get; } = Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+        string.Concat(new[] { "/app.css", "/app.js", "/map.js", "/htmx.js" }.Select(Url)))))[..8];
+
     public static void UseAssets(this WebApplication app) => app.UseStaticFiles(new StaticFileOptions
     {
         FileProvider = Files,

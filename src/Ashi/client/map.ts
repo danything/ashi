@@ -166,11 +166,9 @@ function saveZoom(pos: Vec, target: Vec, nodes: number) {
 }
 
 /** 今の図。1 つだけ持つ */
-let live: { move: () => void; end: () => void } | undefined;
+let live: { root: HTMLElement; end: () => void } | undefined;
 
 function start(root: HTMLElement) {
-  live?.end();
-  live = undefined;
   const q = <T extends Element>(sel: string) => root.querySelector<T>(sel);
   const el = q<HTMLDivElement>("[data-canvas]");
   const playButton = q<HTMLButtonElement>("[data-play]");
@@ -371,14 +369,7 @@ function start(root: HTMLElement) {
   });
 
   live = {
-    // ほかの画面にいる間は描かない。戻る・進むで戻ったら続ける
-    move: () => {
-      if (root.isConnected) graph.resumeAnimation();
-      else {
-        setPlaying(false);
-        graph.pauseAnimation();
-      }
-    },
+    root,
     end: () => {
       setPlaying(false);
       size.disconnect();
@@ -388,5 +379,10 @@ function start(root: HTMLElement) {
   };
 }
 
+// ほかの画面へ移ったら片付ける (次の図より先に)
+onMove(() => {
+  if (!live || live.root.isConnected) return;
+  live.end();
+  live = undefined;
+});
 onPage("[data-map]", start);
-onMove(() => live?.move());

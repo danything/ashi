@@ -38,6 +38,32 @@ public sealed class ConfigTests
         }
     }
 
+    [TestMethod(DisplayName = "モデルを替えて保存したら、いつ何から何に替えたかがログに残る(替えなければ書かない)")]
+    public void ModelChangeIsLogged()
+    {
+        var store = Helpers.FreshStore();
+        var old = store.Config();
+        old.Model = "claude-opus-5-5";
+        old.Stranger.Model = "claude-sonnet-5-5";
+        store.SaveConfig(old);
+        // 前のモデルのままの設定は、書き換えずに読める
+        Assert.AreEqual("claude-opus-5-5", store.Config().Model);
+        var runtime = new Runtime(store);
+        var next = store.Config();
+        next.Model = "claude-opus-5-6";
+        runtime.SaveConfig(next, "持ち主");
+        next.Stranger.Model = "claude-sonnet-5-6";
+        runtime.SaveConfig(next, "持ち主");
+        var logs = store.RecentLog(10).Where(l => l.Event == "settings").Select(l => l.Raw).ToList();
+        Assert.HasCount(2, logs);
+        var first = logs.Single(l => l["model"] is not null);
+        Assert.AreEqual("""{"from":"claude-opus-5-5","to":"claude-opus-5-6"}""", first["model"]!.ToJsonString());
+        Assert.IsNull(first["strangerModel"]);
+        var second = logs.Single(l => l["strangerModel"] is not null);
+        Assert.AreEqual("""{"from":"claude-sonnet-5-5","to":"claude-sonnet-5-6"}""", second["strangerModel"]!.ToJsonString());
+        Assert.IsNull(second["model"]);
+    }
+
     [TestMethod(DisplayName = "桁あふれの数は既定に戻す (JS では Infinity で範囲の外)")]
     public void Overflow() => Assert.AreEqual(30, ConfigRules.Normalize(JsonNode.Parse("""{"maxStepsPerDay":1e400}""")).MaxStepsPerDay);
 

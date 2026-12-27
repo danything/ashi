@@ -71,7 +71,15 @@ public sealed class Runtime(Store store, Func<string, string?>? env = null)
         var after = Json.Node(afterCfg, Json.Line.Config) as JsonObject ?? [];
         // 何を変えたかだけを残す
         var changed = after.Where(kv => Json.Stringify(before[kv.Key]) != Json.Stringify(kv.Value)).Select(kv => kv.Key);
-        Store.Log("settings", new JsonObject { ["by"] = by, ["changed"] = Js.JArr(changed) });
+        var log = new JsonObject { ["by"] = by, ["changed"] = Js.JArr(changed) };
+        // モデルが変わると個性の数字の前後を比べられなくなるので、いつ何から何に替えたかも残す
+        void Swap(string key, JsonNode? from, string to)
+        {
+            if (Js.Str(from) != to) log[key] = new JsonObject { ["from"] = from?.DeepClone(), ["to"] = to };
+        }
+        Swap("model", before["model"], afterCfg.Model);
+        Swap("strangerModel", before["stranger"]?["model"], afterCfg.Stranger.Model);
+        Store.Log("settings", log);
         if (!afterCfg.X.Enabled) CancelStream();
     }
 

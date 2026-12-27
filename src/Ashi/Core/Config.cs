@@ -101,7 +101,7 @@ public sealed record Config
 public static partial class ConfigRules
 {
     /// <summary>画面で選べるモデル (頭・よそ者)。いまの設定がこれ以外でも、そのまま残す</summary>
-    public static readonly string[] Models = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-haiku-5-5"];
+    public static readonly string[] Models = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-haiku-5-5"];
 
     public static readonly string[] Efforts = ["low", "medium", "high", "xhigh", "max"];
 
@@ -110,7 +110,7 @@ public static partial class ConfigRules
     public static Config Default() => new()
     {
         Head = "api",
-        Model = "claude-opus-5-5",
+        Model = "claude-opus-5-6",
         MaxStepsPerDay = 30,
         Effort = "high",
         Budget = new() { DailyUsd = 2, StepUsd = 0.5 },
@@ -128,7 +128,7 @@ public static partial class ConfigRules
         Feeds = [],
         FeedMinHours = 6,
         X = new() { Enabled = false, DailyUsd = 1, MaxPostsPerDay = 3, MaxRepliesPerDay = 10, MentionsEveryMinutes = 60 },
-        Stranger = new() { Enabled = true, Model = "claude-sonnet-5-5", Turns = 3 },
+        Stranger = new() { Enabled = true, Model = "claude-sonnet-5-6", Turns = 3 },
         SelfBlindEvery = 5,
         // 持ち主の判断で、関係する話題のときだけ (2026-09-27)
         OwnerCorrections = "relevant",

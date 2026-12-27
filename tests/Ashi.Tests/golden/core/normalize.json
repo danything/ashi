@@ -3,7 +3,7 @@
     "input": null,
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -35,7 +35,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -63,7 +63,7 @@
     "input": {},
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -95,7 +95,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -122,7 +122,7 @@
   {
     "input": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -154,7 +154,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "selfBlindEvery": 5,
@@ -179,7 +179,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -211,7 +211,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -244,7 +244,7 @@
     },
     "output": {
       "head": "claude-code",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 3,
       "effort": "high",
       "budget": {
@@ -276,7 +276,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -310,7 +310,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -342,7 +342,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -378,7 +378,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -410,7 +410,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -444,7 +444,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -476,7 +476,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -508,7 +508,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -540,7 +540,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -600,7 +600,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -649,7 +649,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -682,7 +682,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -714,7 +714,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -745,7 +745,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -777,7 +777,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -812,7 +812,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -844,7 +844,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -878,7 +878,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -910,7 +910,7 @@
       },
       "stranger": {
         "enabled": false,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 6
       },
       "news": {
@@ -942,7 +942,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -1006,7 +1006,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -1038,7 +1038,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -1072,7 +1072,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -1104,7 +1104,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -1137,7 +1137,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -1169,7 +1169,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {
@@ -1202,7 +1202,7 @@
     },
     "output": {
       "head": "api",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "maxStepsPerDay": 30,
       "effort": "high",
       "budget": {
@@ -1234,7 +1234,7 @@
       },
       "stranger": {
         "enabled": true,
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
         "turns": 3
       },
       "news": {

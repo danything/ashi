@@ -33,9 +33,11 @@ public sealed partial class ClaudeHead : IHead
         ["claude-fable-5-2"] = (8, 40, 0.2),
         ["claude-fable-5-1"] = (10, 50, 0.25),
         ["claude-fable-5"] = (10, 50, null),
+        ["claude-opus-5-6"] = (4, 20, 0.2),
         ["claude-opus-5-5"] = (4, 20, 0.2),
         ["claude-opus-5"] = (5, 25, null),
         ["claude-opus-4-8"] = (5, 25, null),
+        ["claude-sonnet-5-6"] = (2, 10, 0.1),
         ["claude-sonnet-5-5"] = (2, 10, 0.1),
         ["claude-sonnet-5"] = (2, 10, null),
         ["claude-haiku-5-5"] = (0.1, 0.5, null),
@@ -70,6 +72,11 @@ public sealed partial class ClaudeHead : IHead
     /// <summary>サーバー側の道具 (web 検索) が途中で止まったときに続けさせる回数の上限</summary>
     private const int MaxContinuations = 5;
 
+    /// <summary>
+    /// 答えか道具の引数が決めた形に合わずに止まった (schema_enforcement_failed。5.6 から) とき、送り直す回数の上限
+    /// </summary>
+    private const int MaxSchemaRetries = 1;
+
     public string Name { get; }
     private readonly string _effort;
     private readonly ClaudeClient _client;
@@ -77,7 +84,7 @@ public sealed partial class ClaudeHead : IHead
     public ClaudeHead(ClaudeHeadOptions? opts = null)
     {
         opts ??= new ClaudeHeadOptions();
-        Name = opts.Model ?? "claude-opus-5-5";
+        Name = opts.Model ?? "claude-opus-5-6";
         _effort = opts.Effort ?? "high";
         _client = new ClaudeClient(opts.Http ?? ClaudeClient.DefaultHttp, opts.Env ?? Environment.GetEnvironmentVariable, opts.Delay);
     }
@@ -105,6 +112,7 @@ public sealed partial class ClaudeHead : IHead
         var usage = Usage.None();
         var rounds = 0;
         var continuations = 0;
+        var schemaRetries = 0;
 
         while (true)
         {
@@ -119,12 +127,17 @@ public sealed partial class ClaudeHead : IHead
                 && last["content"] is JsonArray lastContent
                 && !lastContent.Any(b => BlockBuilder.Str(b?["type"]) == "text"))
             {
-                lastContent.Put(new JsonObject { ["type"] = "text", ["text"] = TiredNote });
+                // web 検索と足の道具を一緒に呼ばれたときは、web 検索の結果がまだ無い。続きに置けるのは tool_result
+                // だけ (ほかのブロックがあると 400) なので、最後の道具の結果の中に書く
+                if (messages.Count > 1 && HasPendingServerTool(messages[^2]?["content"] as JsonArray) && lastContent[^1] is JsonObject lastResult)
+                    lastResult["content"] = $"{BlockBuilder.Str(lastResult["content"])}\n\n{TiredNote}";
+                else
+                    lastContent.Put(new JsonObject { ["type"] = "text", ["text"] = TiredNote });
             }
             var body = new JsonObject
             {
                 ["model"] = Name,
-                // 考える分も max_tokens に数える (Opus 5.5 は考えるのを止められない)。長いのでストリームで受ける
+                // 考える分も max_tokens に数える (5.6 は考えるのを止められない)。長いのでストリームで受ける
                 ["max_tokens"] = 64000,
                 ["fallbacks"] = "default",
                 ["cache_control"] = new JsonObject { ["type"] = "ephemeral" },
@@ -152,6 +165,10 @@ public sealed partial class ClaudeHead : IHead
                     throw new HeadException($"頭が断った({BlockBuilder.Str(res.StopDetails?["category"]) ?? "分類なし"})", usage);
                 case "max_tokens":
                     throw new HeadException("答えが長すぎて途中で切れた", usage);
+                case "schema_enforcement_failed":
+                    // 途中で切れた JSON や道具の呼び出しが入っている。応答は捨て (履歴にも入れない)、同じ要求を送り直す
+                    if (++schemaRetries > MaxSchemaRetries) throw new HeadException("答えが決めた形に合わなかった", usage);
+                    continue;
                 case "pause_turn":
                     // web 検索の途中。続きを頼むときは assistant をそのまま戻すだけ
                     if (++continuations > MaxContinuations) throw new HeadException("web 検索が終わらない", usage);
@@ -182,6 +199,14 @@ public sealed partial class ClaudeHead : IHead
                     }
             }
         }
+    }
+
+    /// <summary>応答に、結果のまだ無いサーバー側の道具 (web 検索) の呼び出しが残っているか</summary>
+    private static bool HasPendingServerTool(JsonArray? content)
+    {
+        if (content is null) return false;
+        var answered = content.Select(b => BlockBuilder.Str(b?["tool_use_id"])).OfType<string>().ToHashSet();
+        return content.Any(b => BlockBuilder.Str(b?["type"]) == "server_tool_use" && !answered.Contains(BlockBuilder.Str(b?["id"]) ?? ""));
     }
 
     private static async Task<JsonNode> RunTool(JsonObject call, Dictionary<string, Tool> byName, CancellationToken ct)
@@ -348,7 +373,7 @@ public sealed partial class ClaudeHead : IHead
                 Key = "head:permission",
                 Title = "Claude API で権限が足りない",
                 Detail = msg,
-                Remedy = $"API キーの属するワークスペースで、設定のモデル(既定 claude-opus-5-5)が使えるか {ConsoleUrl}/settings/workspaces で確かめる。",
+                Remedy = $"API キーの属するワークスペースで、設定のモデル(既定 claude-opus-5-6)が使えるか {ConsoleUrl}/settings/workspaces で確かめる。",
             };
         }
         return null;
